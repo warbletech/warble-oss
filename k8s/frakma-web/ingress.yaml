@@ -1,0 +1,41 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: frakma-ingress
+  namespace: frakma
+  annotations:
+    kubernetes.io/ingress.class: "gce"
+    kubernetes.io/ingress.global-static-ip-name: "frakma-ingress-ip"
+    networking.gke.io/managed-certificates: "frakma-cert"
+spec:
+  rules:
+    - host: frakma.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frakma-web
+                port:
+                  number: 80
+    - host: www.frakma.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frakma-web
+                port:
+                  number: 80
+---
+apiVersion: networking.gke.io/v1
+kind: ManagedCertificate
+metadata:
+  name: frakma-cert
+  namespace: frakma
+spec:
+  domains:
+    - frakma.io
+    - www.frakma.io
