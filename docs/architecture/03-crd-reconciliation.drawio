@@ -1,0 +1,133 @@
+<mxfile host="app.diagrams.net" modified="2026-04-24T00:00:00.000Z" agent="warble-oss" version="24.0.0" type="github">
+  <diagram id="crd-reconciliation" name="WarbleApp CRD Reconciliation Loop">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title -->
+        <mxCell id="2" value="warble.io/v1alpha1 WarbleApp — Operator Reconciliation Loop" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=16;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="200" y="30" width="1200" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- User / GitOps -->
+        <mxCell id="10" value="Developer / Argo CD" style="shape=mxgraph.general.user;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="80" y="200" width="120" height="120" as="geometry" />
+        </mxCell>
+
+        <!-- kubectl apply -->
+        <mxCell id="11" value="kubectl apply&#xa;WarbleApp manifest&#xa;(via Argo CD sync)" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="240" y="230" width="180" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- API Server -->
+        <mxCell id="20" value="kube-apiserver&#xa;(etcd)" style="shape=mxgraph.kubernetes.apiserver;fillColor=#326ce5;fontColor=#ffffff;strokeColor=none;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="480" y="200" width="140" height="120" as="geometry" />
+        </mxCell>
+
+        <!-- Warble Operator -->
+        <mxCell id="30" value="Warble Operator&#xa;controller-runtime&#xa;Reconcile()" style="rounded=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="680" y="200" width="180" height="120" as="geometry" />
+        </mxCell>
+
+        <!-- Decision: desired vs actual -->
+        <mxCell id="40" value="Desired == Actual?" style="rhombus;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="700" y="400" width="160" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- Reconcile actions -->
+        <mxCell id="50" value="Create / Update&#xa;Deployment" style="rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="480" y="560" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="51" value="Create / Update&#xa;Service + Ingress" style="rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="660" y="560" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="52" value="Create KServe&#xa;InferenceService&#xa;(if mlServing: enabled)" style="rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="840" y="560" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="53" value="Trigger Airflow DAG&#xa;(if airflow.dagId set)" style="rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="560" width="160" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Status update -->
+        <mxCell id="60" value="Patch WarbleApp.Status&#xa;phase: Running / Degraded&#xa;availableReplicas: N" style="rounded=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="680" y="700" width="200" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- Watch events -->
+        <mxCell id="70" value="Watch: Deployment events&#xa;(availableReplicas change)" style="rounded=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=10;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="480" y="700" width="180" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- Requeue -->
+        <mxCell id="80" value="Requeue after 30s" style="rounded=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="920" y="700" width="140" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Owned resources box -->
+        <mxCell id="90" value="Owned K8s Resources (SetControllerReference)" style="swimlane;fillColor=#f0f0f0;strokeColor=#666666;fontSize=10;fontStyle=1;startSize=30;" vertex="1" parent="1">
+          <mxGeometry x="420" y="840" width="840" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="91" value="apps/v1&#xa;Deployment" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=9;" vertex="1" parent="90">
+          <mxGeometry x="20" y="50" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="92" value="core/v1&#xa;Service" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=9;" vertex="1" parent="90">
+          <mxGeometry x="160" y="50" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="93" value="networking.k8s.io&#xa;Ingress" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=9;" vertex="1" parent="90">
+          <mxGeometry x="300" y="50" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="94" value="serving.kserve.io&#xa;InferenceService" style="rounded=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=9;" vertex="1" parent="90">
+          <mxGeometry x="440" y="50" width="140" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="95" value="autoscaling&#xa;HPA" style="rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=9;" vertex="1" parent="90">
+          <mxGeometry x="600" y="50" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="96" value="cert-manager&#xa;Certificate (via Ingress)" style="rounded=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=9;" vertex="1" parent="90">
+          <mxGeometry x="700" y="50" width="120" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Edges -->
+        <mxCell id="100" style="edgeStyle=orthogonalEdgeStyle;" edge="1" source="10" target="11" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="101" style="edgeStyle=orthogonalEdgeStyle;" edge="1" source="11" target="20" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="102" value="Watch / Inform" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" source="20" target="30" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="103" style="edgeStyle=orthogonalEdgeStyle;" edge="1" source="30" target="40" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="104" value="No — reconcile" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#82b366;" edge="1" source="40" target="50" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="105" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#82b366;" edge="1" source="40" target="51" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="106" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#82b366;" edge="1" source="40" target="52" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="107" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#82b366;" edge="1" source="40" target="53" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="108" style="edgeStyle=orthogonalEdgeStyle;" edge="1" source="50" target="60" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="109" value="Yes — update status" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#9673a6;" edge="1" source="40" target="60" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="110" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" source="70" target="30" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="111" style="edgeStyle=orthogonalEdgeStyle;" edge="1" source="60" target="80" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="112" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#666666;dashed=1;" edge="1" source="80" target="30" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

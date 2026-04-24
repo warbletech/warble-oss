@@ -1,0 +1,22 @@
+# KubeRay — distributed Ray cluster for fine-tuning / batch LLM inference
+# helm repo add kuberay https://ray-project.github.io/kuberay-helm/
+# helm install kuberay-operator kuberay/kuberay-operator -n kuberay --create-namespace -f values.yaml
+
+image:
+  repository: kuberay/operator
+  tag: v1.1.1
+  pullPolicy: IfNotPresent
+
+batchScheduler:
+  enabled: false   # enable when using Volcano or YuniKorn for gang scheduling
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+nodeSelector:
+  warble.io/pool: workload

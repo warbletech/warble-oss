@@ -1,0 +1,83 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: argocd
+  labels:
+    warble.io/managed: "true"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: openfaas
+  labels:
+    warble.io/managed: "true"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: openfaas-fn
+  labels:
+    warble.io/managed: "true"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: airflow
+  labels:
+    warble.io/managed: "true"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mlflow
+  labels:
+    warble.io/managed: "true"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kserve
+  labels:
+    warble.io/managed: "true"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kuberay
+  labels:
+    warble.io/managed: "true"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: warble-models
+  labels:
+    warble.io/managed: "true"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: warble-system
+  labels:
+    warble.io/managed: "true"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  labels:
+    warble.io/managed: "true"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ingress-nginx
+  labels:
+    warble.io/managed: "true"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cert-manager
+  labels:
+    warble.io/managed: "true"

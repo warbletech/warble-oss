@@ -1,0 +1,11 @@
+subscription_id     = "e9d9f7e7-3129-4818-ad29-bb4db08ebc08"
+location            = "eastus"
+resource_group_name = "warble-oss-rg"
+cluster_name        = "warble-oss"
+kubernetes_version  = "1.29"
+environment         = "production"
+system_node_count   = 3
+system_vm_size      = "Standard_D4s_v5"
+workload_vm_size    = "Standard_D8s_v5"
+gpu_vm_size         = "Standard_NC4as_T4_v3"
+acr_name            = "warbleoss"

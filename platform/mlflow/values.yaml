@@ -1,0 +1,69 @@
+# MLflow — experiment tracking + model registry
+# helm repo add community-charts https://community-charts.github.io/helm-charts
+# helm install mlflow community-charts/mlflow -n mlflow --create-namespace -f values.yaml
+
+replicaCount: 2
+
+image:
+  repository: ghcr.io/mlflow/mlflow
+  tag: "2.13.0"
+  pullPolicy: IfNotPresent
+
+backendStore:
+  # PostgreSQL for metadata
+  databaseMigration: true
+  postgres:
+    enabled: true
+    host: mlflow-postgresql
+    port: 5432
+    database: mlflow
+    user: mlflow
+    password: ""  # from secret: mlflow-postgres-secret
+
+artifactRoot:
+  # Azure Blob Storage for artifacts
+  azureBlob:
+    enabled: true
+    storageAccount: warbleosstate
+    storageContainer: mlflow-artifacts
+    # Credentials via AZURE_STORAGE_ACCESS_KEY env from secret: mlflow-azure-secret
+
+service:
+  type: ClusterIP
+  port: 5000
+
+ingress:
+  enabled: true
+  ingressClassName: nginx
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/auth-type: basic
+    nginx.ingress.kubernetes.io/auth-secret: mlflow-basic-auth
+    nginx.ingress.kubernetes.io/auth-realm: "MLflow — Warble"
+  hosts:
+    - host: mlflow.warblecloud.ai
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: mlflow-tls
+      hosts:
+        - mlflow.warblecloud.ai
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: 1
+    memory: 1Gi
+
+postgresql:
+  enabled: true
+  auth:
+    username: mlflow
+    database: mlflow
+    existingSecret: mlflow-postgres-secret
+
+nodeSelector:
+  warble.io/pool: workload

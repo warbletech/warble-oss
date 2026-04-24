@@ -1,0 +1,40 @@
+# Example WarbleApp — deploy reflexion-engine via the warble.io operator
+apiVersion: warble.io/v1alpha1
+kind: WarbleApp
+metadata:
+  name: reflexion-engine
+  namespace: warble-system
+spec:
+  stack: reflexion
+  image: warbleoss.azurecr.io/reflexion-engine:v1.0.0
+  replicas: 2
+  resources:
+    requests:
+      cpu: "500m"
+      memory: "1Gi"
+    limits:
+      cpu: "2"
+      memory: "2Gi"
+  ingress:
+    enabled: true
+    host: reflexion.warblecloud.ai
+    tlsEnabled: true
+  mlServing:
+    enabled: true
+    modelUri: "azureblob://warbleosstate/mlflow-artifacts/reflexion/v1"
+    runtime: mlserver
+    gpuEnabled: false
+  env:
+    - name: ANTHROPIC_API_KEY
+      valueFrom:
+        secretKeyRef:
+          name: warble-secrets
+          key: anthropic-api-key
+    - name: DATABASE_URL
+      valueFrom:
+        secretKeyRef:
+          name: warble-secrets
+          key: database-url
+  airflow:
+    dagId: reflexion_retrain
+    scheduleInterval: "0 2 * * *"

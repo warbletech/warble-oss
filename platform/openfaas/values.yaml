@@ -1,0 +1,61 @@
+# OpenFaaS CE — warble-oss platform
+# helm repo add openfaas https://openfaas.github.io/faas-netes/
+# helm install openfaas openfaas/openfaas -n openfaas --create-namespace -f values.yaml
+
+functionNamespace: openfaas-fn
+generateBasicAuth: true
+
+operator:
+  create: true
+  createCRD: true
+
+gateway:
+  replicas: 2
+  image: ghcr.io/openfaas/gateway:0.27.3
+  readTimeout: "65s"
+  writeTimeout: "65s"
+  upstreamTimeout: "60s"
+  directFunctions: true
+
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+    hosts:
+      - host: faas.warblecloud.ai
+        serviceName: gateway
+        servicePort: 8080
+        path: /
+    tls:
+      - secretName: faas-tls
+        hosts:
+          - faas.warblecloud.ai
+
+faasnetes:
+  imagePullPolicy: Always
+  readinessProbe:
+    initialDelaySeconds: 2
+    periodSeconds: 2
+    timeoutSeconds: 1
+  livenessProbe:
+    initialDelaySeconds: 2
+    periodSeconds: 10
+    timeoutSeconds: 1
+
+queueWorker:
+  replicas: 2
+  maxInflight: 50
+
+autoscaler:
+  enabled: true
+  replicas: 1
+
+prometheus:
+  create: true
+
+alertmanager:
+  create: true
+
+nodeSelector:
+  warble.io/pool: workload

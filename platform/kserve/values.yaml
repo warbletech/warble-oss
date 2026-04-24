@@ -1,0 +1,45 @@
+# KServe — Kubernetes-native ML model serving
+# Installed via KServe quick install (includes Knative Serving + Istio)
+# kubectl apply -f https://github.com/kserve/kserve/releases/download/v0.13.0/kserve.yaml
+# kubectl apply -f https://github.com/kserve/kserve/releases/download/v0.13.0/kserve-cluster-resources.yaml
+
+# This file configures the KServe ConfigMap post-install
+# kubectl patch configmap inferenceservice-config -n kserve --patch-file kserve-config-patch.yaml
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: inferenceservice-config
+  namespace: kserve
+data:
+  # Default serving runtime resource limits
+  resource: |
+    {
+      "cpuModelServerMemoryThreshold": 0.8,
+      "defaultCpuRequest": "100m",
+      "defaultMemoryRequest": "2Gi",
+      "defaultCpuLimit": "2",
+      "defaultMemoryLimit": "8Gi",
+      "defaultGpuLimit": "1"
+    }
+
+  # Ingress
+  ingress: |
+    {
+      "ingressGateway": "knative-serving/knative-ingress-gateway",
+      "ingressService": "istio-ingressgateway.istio-system.svc.cluster.local",
+      "localGateway": "knative-serving/knative-local-gateway",
+      "localGatewayService": "knative-local-gateway.istio-system.svc.cluster.local",
+      "ingressDomain": "warblecloud.ai",
+      "ingressClassName": "nginx",
+      "domainTemplate": "{{ .Name }}-{{ .Namespace }}.{{ .IngressDomain }}"
+    }
+
+  # Supported runtimes
+  explainers: |
+    {
+      "alibi": {
+        "image": "kserve/alibi-explainer",
+        "defaultImageVersion": "latest"
+      }
+    }

@@ -1,0 +1,219 @@
+// Package controllers implements the WarbleApp reconciliation loop.
+// Build with: kubebuilder create api --group warble.io --version v1alpha1 --kind WarbleApp
+package controllers
+
+import (
+	"context"
+	"fmt"
+
+	appsv1 "k8s.io/api/apps/v1"
+	corev1 "k8s.io/api/core/v1"
+	networkingv1 "k8s.io/api/networking/v1"
+	"k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/types"
+	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/log"
+
+	warblev1alpha1 "github.com/warble-tech/warble-oss/operator/api/v1alpha1"
+)
+
+// WarbleAppReconciler reconciles WarbleApp objects.
+type WarbleAppReconciler struct {
+	client.Client
+	Scheme *runtime.Scheme
+}
+
+// +kubebuilder:rbac:groups=warble.io,resources=warbleapps,verbs=get;list;watch;create;update;patch;delete
+// +kubebuilder:rbac:groups=warble.io,resources=warbleapps/status,verbs=get;update;patch
+// +kubebuilder:rbac:groups=warble.io,resources=warbleapps/finalizers,verbs=update
+// +kubebuilder:rbac:groups=apps,resources=deployments,verbs=get;list;watch;create;update;patch;delete
+// +kubebuilder:rbac:groups=core,resources=services,verbs=get;list;watch;create;update;patch;delete
+// +kubebuilder:rbac:groups=networking.k8s.io,resources=ingresses,verbs=get;list;watch;create;update;patch;delete
+// +kubebuilder:rbac:groups=core,resources=events,verbs=create;patch
+
+func (r *WarbleAppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	logger := log.FromContext(ctx)
+
+	app := &warblev1alpha1.WarbleApp{}
+	if err := r.Get(ctx, req.NamespacedName, app); err != nil {
+		if errors.IsNotFound(err) {
+			return ctrl.Result{}, nil
+		}
+		return ctrl.Result{}, err
+	}
+
+	logger.Info("Reconciling WarbleApp", "name", app.Name, "stack", app.Spec.Stack)
+
+	if err := r.reconcileDeployment(ctx, app); err != nil {
+		return ctrl.Result{}, fmt.Errorf("deployment: %w", err)
+	}
+
+	if err := r.reconcileService(ctx, app); err != nil {
+		return ctrl.Result{}, fmt.Errorf("service: %w", err)
+	}
+
+	if app.Spec.Ingress != nil && app.Spec.Ingress.Enabled {
+		if err := r.reconcileIngress(ctx, app); err != nil {
+			return ctrl.Result{}, fmt.Errorf("ingress: %w", err)
+		}
+	}
+
+	return r.updateStatus(ctx, app)
+}
+
+func (r *WarbleAppReconciler) reconcileDeployment(ctx context.Context, app *warblev1alpha1.WarbleApp) error {
+	replicas := app.Spec.Replicas
+	deploy := &appsv1.Deployment{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      app.Name,
+			Namespace: app.Namespace,
+			Labels:    labelsFor(app),
+		},
+		Spec: appsv1.DeploymentSpec{
+			Replicas: &replicas,
+			Selector: &metav1.LabelSelector{MatchLabels: labelsFor(app)},
+			Template: corev1.PodTemplateSpec{
+				ObjectMeta: metav1.ObjectMeta{Labels: labelsFor(app)},
+				Spec: corev1.PodSpec{
+					Containers: []corev1.Container{{
+						Name:  app.Name,
+						Image: app.Spec.Image,
+					}},
+					NodeSelector: map[string]string{"warble.io/pool": "workload"},
+				},
+			},
+		},
+	}
+
+	if err := ctrl.SetControllerReference(app, deploy, r.Scheme); err != nil {
+		return err
+	}
+
+	existing := &appsv1.Deployment{}
+	err := r.Get(ctx, types.NamespacedName{Name: app.Name, Namespace: app.Namespace}, existing)
+	if errors.IsNotFound(err) {
+		return r.Create(ctx, deploy)
+	}
+	if err != nil {
+		return err
+	}
+	existing.Spec.Replicas = &replicas
+	existing.Spec.Template.Spec.Containers[0].Image = app.Spec.Image
+	return r.Update(ctx, existing)
+}
+
+func (r *WarbleAppReconciler) reconcileService(ctx context.Context, app *warblev1alpha1.WarbleApp) error {
+	svc := &corev1.Service{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      app.Name,
+			Namespace: app.Namespace,
+			Labels:    labelsFor(app),
+		},
+		Spec: corev1.ServiceSpec{
+			Selector: labelsFor(app),
+			Ports:    []corev1.ServicePort{{Port: 8080, Name: "http"}},
+			Type:     corev1.ServiceTypeClusterIP,
+		},
+	}
+	if err := ctrl.SetControllerReference(app, svc, r.Scheme); err != nil {
+		return err
+	}
+	existing := &corev1.Service{}
+	err := r.Get(ctx, types.NamespacedName{Name: app.Name, Namespace: app.Namespace}, existing)
+	if errors.IsNotFound(err) {
+		return r.Create(ctx, svc)
+	}
+	return err
+}
+
+func (r *WarbleAppReconciler) reconcileIngress(ctx context.Context, app *warblev1alpha1.WarbleApp) error {
+	ingressClass := "nginx"
+	pathType := networkingv1.PathTypePrefix
+	ing := &networkingv1.Ingress{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      app.Name,
+			Namespace: app.Namespace,
+			Labels:    labelsFor(app),
+			Annotations: map[string]string{
+				"cert-manager.io/cluster-issuer": "letsencrypt-prod",
+			},
+		},
+		Spec: networkingv1.IngressSpec{
+			IngressClassName: &ingressClass,
+			Rules: []networkingv1.IngressRule{{
+				Host: app.Spec.Ingress.Host,
+				IngressRuleValue: networkingv1.IngressRuleValue{
+					HTTP: &networkingv1.HTTPIngressRuleValue{
+						Paths: []networkingv1.HTTPIngressPath{{
+							Path:     "/",
+							PathType: &pathType,
+							Backend: networkingv1.IngressBackend{
+								Service: &networkingv1.IngressServiceBackend{
+									Name: app.Name,
+									Port: networkingv1.ServiceBackendPort{Number: 8080},
+								},
+							},
+						}},
+					},
+				},
+			}},
+		},
+	}
+	if app.Spec.Ingress.TLSEnabled {
+		ing.Spec.TLS = []networkingv1.IngressTLS{{
+			Hosts:      []string{app.Spec.Ingress.Host},
+			SecretName: app.Name + "-tls",
+		}}
+	}
+	if err := ctrl.SetControllerReference(app, ing, r.Scheme); err != nil {
+		return err
+	}
+	existing := &networkingv1.Ingress{}
+	err := r.Get(ctx, types.NamespacedName{Name: app.Name, Namespace: app.Namespace}, existing)
+	if errors.IsNotFound(err) {
+		return r.Create(ctx, ing)
+	}
+	return err
+}
+
+func (r *WarbleAppReconciler) updateStatus(ctx context.Context, app *warblev1alpha1.WarbleApp) (ctrl.Result, error) {
+	deploy := &appsv1.Deployment{}
+	err := r.Get(ctx, types.NamespacedName{Name: app.Name, Namespace: app.Namespace}, deploy)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+
+	app.Status.AvailableReplicas = deploy.Status.AvailableReplicas
+	app.Status.ObservedGeneration = app.Generation
+
+	switch {
+	case deploy.Status.AvailableReplicas == app.Spec.Replicas:
+		app.Status.Phase = "Running"
+	case deploy.Status.AvailableReplicas == 0:
+		app.Status.Phase = "Deploying"
+	default:
+		app.Status.Phase = "Degraded"
+	}
+
+	return ctrl.Result{}, r.Status().Update(ctx, app)
+}
+
+func (r *WarbleAppReconciler) SetupWithManager(mgr ctrl.Manager) error {
+	return ctrl.NewControllerManagedBy(mgr).
+		For(&warblev1alpha1.WarbleApp{}).
+		Owns(&appsv1.Deployment{}).
+		Owns(&corev1.Service{}).
+		Owns(&networkingv1.Ingress{}).
+		Complete(r)
+}
+
+func labelsFor(app *warblev1alpha1.WarbleApp) map[string]string {
+	return map[string]string{
+		"app":             app.Name,
+		"warble.io/stack": app.Spec.Stack,
+		"warble.io/app":   app.Name,
+	}
+}

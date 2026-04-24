@@ -1,0 +1,75 @@
+# RayCluster — GPU-backed distributed training / batch inference
+apiVersion: ray.io/v1
+kind: RayCluster
+metadata:
+  name: warble-ray
+  namespace: kuberay
+spec:
+  rayVersion: "2.20.0"
+  enableInTreeAutoscaling: true
+  autoscalerOptions:
+    upscalingMode: Default
+    idleTimeoutSeconds: 60
+    resources:
+      requests:
+        cpu: "500m"
+        memory: "512Mi"
+      limits:
+        cpu: "1"
+        memory: "1Gi"
+
+  headGroupSpec:
+    rayStartParams:
+      dashboard-host: "0.0.0.0"
+      num-gpus: "0"
+    template:
+      spec:
+        nodeSelector:
+          warble.io/pool: workload
+        containers:
+          - name: ray-head
+            image: rayproject/ray-ml:2.20.0-gpu
+            resources:
+              requests:
+                cpu: "2"
+                memory: "8Gi"
+              limits:
+                cpu: "4"
+                memory: "16Gi"
+            ports:
+              - containerPort: 6379   # Redis/GCS
+              - containerPort: 8265   # Dashboard
+              - containerPort: 10001  # Client
+
+  workerGroupSpecs:
+    - replicas: 0
+      minReplicas: 0
+      maxReplicas: 4
+      groupName: gpu-workers
+      rayStartParams:
+        num-gpus: "1"
+      template:
+        spec:
+          nodeSelector:
+            warble.io/pool: gpu
+          tolerations:
+            - key: kubernetes.azure.com/scalesetpriority
+              operator: Equal
+              value: spot
+              effect: NoSchedule
+            - key: nvidia.com/gpu
+              operator: Equal
+              value: present
+              effect: NoSchedule
+          containers:
+            - name: ray-worker
+              image: rayproject/ray-ml:2.20.0-gpu
+              resources:
+                requests:
+                  cpu: "2"
+                  memory: "20Gi"
+                  nvidia.com/gpu: "1"
+                limits:
+                  cpu: "4"
+                  memory: "28Gi"
+                  nvidia.com/gpu: "1"
