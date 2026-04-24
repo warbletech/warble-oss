@@ -84,7 +84,7 @@ resource "azurerm_kubernetes_cluster" "main" {
   resource_group_name = azurerm_resource_group.main.name
   dns_prefix          = var.cluster_name
   kubernetes_version  = var.kubernetes_version
-  sku_tier            = "Standard"
+  sku_tier            = "Free"
 
   # Workload Identity (replaces pod-identity — GA since AKS 1.28)
   workload_identity_enabled         = true
@@ -99,9 +99,8 @@ resource "azurerm_kubernetes_cluster" "main" {
     pod_subnet_id               = azurerm_subnet.pods.id
     only_critical_addons_enabled = true
     os_disk_size_gb             = 128
-    os_disk_type                = "Ephemeral"
+    os_disk_type                = "Managed"
     type                        = "VirtualMachineScaleSets"
-    zones                       = ["1", "2", "3"]
 
     upgrade_settings {
       max_surge = "33%"
@@ -146,9 +145,8 @@ resource "azurerm_kubernetes_cluster_node_pool" "workload" {
   vm_size               = var.workload_vm_size
   vnet_subnet_id        = azurerm_subnet.aks.id
   pod_subnet_id         = azurerm_subnet.pods.id
-  os_disk_type          = "Ephemeral"
+  os_disk_type          = "Managed"
   os_disk_size_gb       = 128
-  zones                 = ["1", "2", "3"]
   enable_auto_scaling   = true
   min_count             = 2
   max_count             = 10
@@ -167,7 +165,6 @@ resource "azurerm_kubernetes_cluster_node_pool" "gpu" {
   pod_subnet_id         = azurerm_subnet.pods.id
   os_disk_type          = "Managed"
   os_disk_size_gb       = 256
-  zones                 = ["1"]
   priority              = "Spot"
   eviction_policy       = "Delete"
   spot_max_price        = -1   # pay up to on-demand price

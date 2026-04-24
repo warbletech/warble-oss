@@ -25,7 +25,7 @@ variable "cluster_name" {
 variable "kubernetes_version" {
   description = "Kubernetes version"
   type        = string
-  default     = "1.29"
+  default     = "1.35"
 }
 
 variable "environment" {
@@ -43,13 +43,13 @@ variable "system_node_count" {
 variable "system_vm_size" {
   description = "VM size for system node pool"
   type        = string
-  default     = "Standard_D4s_v5"   # 4 vCPU, 16 GB — plenty for system pods
+  default     = "Standard_DC4as_v5"  # 4 vCPU, 16 GB — allowed in sponsored sub
 }
 
 variable "workload_vm_size" {
   description = "VM size for general workload pool"
   type        = string
-  default     = "Standard_D8s_v5"   # 8 vCPU, 32 GB — Airflow, MLflow, OpenFaaS
+  default     = "Standard_DC8as_v5"  # 8 vCPU, 32 GB — Airflow, MLflow, OpenFaaS
 }
 
 variable "gpu_vm_size" {
