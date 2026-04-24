@@ -48,7 +48,7 @@ webserver:
     annotations:
       cert-manager.io/cluster-issuer: letsencrypt-prod
     hosts:
-      - name: airflow.warblecloud.ai
+      - name: airflow.frakma.io
         tls:
           enabled: true
           secretName: airflow-tls

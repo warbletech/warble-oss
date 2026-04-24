@@ -23,14 +23,14 @@ gateway:
     annotations:
       cert-manager.io/cluster-issuer: letsencrypt-prod
     hosts:
-      - host: faas.warblecloud.ai
+      - host: faas.frakma.io
         serviceName: gateway
         servicePort: 8080
         path: /
     tls:
       - secretName: faas-tls
         hosts:
-          - faas.warblecloud.ai
+          - faas.frakma.io
 
 faasnetes:
   imagePullPolicy: Always

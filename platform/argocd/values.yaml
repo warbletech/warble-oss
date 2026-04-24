@@ -3,13 +3,13 @@
 # helm install argocd argo/argo-cd -n argocd --create-namespace -f values.yaml
 
 global:
-  domain: argocd.warblecloud.ai
+  domain: argocd.frakma.io
 
 configs:
   params:
     server.insecure: false
   cm:
-    url: https://argocd.warblecloud.ai
+    url: https://argocd.frakma.io
     admin.enabled: "true"
     resource.customizations.health.argoproj.io_Application: |
       hs = {}
@@ -35,11 +35,11 @@ server:
       nginx.ingress.kubernetes.io/ssl-passthrough: "true"
       nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
     hosts:
-      - argocd.warblecloud.ai
+      - argocd.frakma.io
     tls:
       - secretName: argocd-tls
         hosts:
-          - argocd.warblecloud.ai
+          - argocd.frakma.io
 
 repoServer:
   replicas: 2

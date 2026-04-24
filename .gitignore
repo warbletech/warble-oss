@@ -12,6 +12,8 @@ override.tf.json
 terraform.rc
 
 # Secrets
+.env
+.env.*
 *.pem
 *.key
 *.crt
