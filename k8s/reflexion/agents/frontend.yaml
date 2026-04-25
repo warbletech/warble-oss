@@ -1,0 +1,28 @@
+# Reflexion Frontend — Next.js dashboard
+# port: 3000 tells the reconciler to wire the Service + Ingress backend to 3000.
+apiVersion: warble.io/v1alpha1
+kind: WarbleApp
+metadata:
+  name: reflexion-frontend
+  namespace: warble-system
+  labels:
+    warble.io/agent: frontend
+spec:
+  stack: frontend
+  image: warbleoss.azurecr.io/reflexion-frontend:latest
+  replicas: 1
+  port: 3000
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  ingress:
+    enabled: true
+    host: app.reflexion.frakma.io
+    tlsEnabled: true
+  env:
+    - name: NEXT_PUBLIC_ENGINE_URL
+      value: "https://reflexion.frakma.io"

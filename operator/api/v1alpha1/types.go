@@ -32,6 +32,13 @@ type WarbleAppSpec struct {
 	// Env vars injected into all containers.
 	Env []EnvVar `json:"env,omitempty"`
 
+	// Port the container listens on. Defaults to 8080.
+	// Set to 8000 for FastAPI ai-server, 3000 for Next.js frontend.
+	// +kubebuilder:default=8080
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=65535
+	Port int32 `json:"port,omitempty"`
+
 	// Airflow DAG linkage — triggers DAG on rollout events.
 	Airflow *AirflowSpec `json:"airflow,omitempty"`
 }

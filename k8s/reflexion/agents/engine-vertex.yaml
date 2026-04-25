@@ -1,0 +1,48 @@
+# Reflexion Engine — Vertex AI (Gemini 2.5 Flash) Actor + Critic
+# Production default: both Actor and Critic on Vertex; best reasoning quality.
+apiVersion: warble.io/v1alpha1
+kind: WarbleApp
+metadata:
+  name: reflexion-engine-vertex
+  namespace: warble-system
+  labels:
+    warble.io/agent: reflexion-engine
+    warble.io/llm-provider: vertex
+spec:
+  stack: reflexion
+  image: warbleoss.azurecr.io/reflexion-engine:latest
+  replicas: 2
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+  ingress:
+    enabled: true
+    host: reflexion.frakma.io
+    tlsEnabled: true
+  env:
+    - name: LLM_PROVIDER
+      value: vertex
+    - name: GOOGLE_CLOUD_PROJECT
+      valueFrom:
+        secretKeyRef:
+          name: reflexion-secrets
+          key: GOOGLE_CLOUD_PROJECT
+    - name: DATABASE_URL
+      valueFrom:
+        secretKeyRef:
+          name: reflexion-secrets
+          key: DATABASE_URL
+    - name: QDRANT_HOST
+      valueFrom:
+        secretKeyRef:
+          name: reflexion-secrets
+          key: QDRANT_HOST
+    - name: QDRANT_PORT
+      valueFrom:
+        secretKeyRef:
+          name: reflexion-secrets
+          key: QDRANT_PORT

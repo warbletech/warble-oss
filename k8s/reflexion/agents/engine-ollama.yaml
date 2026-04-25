@@ -1,0 +1,53 @@
+# Reflexion Engine — Ollama Actor (fully local, no external API calls)
+# Air-gapped / private cloud: Actor on local Ollama (llama3.1 or mistral), Critic on Vertex.
+# Requires: Ollama deployed on GPU spot nodes (see platform/ollama).
+apiVersion: warble.io/v1alpha1
+kind: WarbleApp
+metadata:
+  name: reflexion-engine-ollama
+  namespace: warble-system
+  labels:
+    warble.io/agent: reflexion-engine
+    warble.io/llm-provider: ollama
+spec:
+  stack: reflexion
+  image: warbleoss.azurecr.io/reflexion-engine:latest
+  replicas: 1
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  ingress:
+    enabled: true
+    host: reflexion.frakma.io
+    tlsEnabled: true
+  env:
+    - name: LLM_PROVIDER
+      value: ollama
+    - name: OLLAMA_HOST
+      value: "http://ollama.warble-system.svc.cluster.local:11434"
+    - name: OLLAMA_MODEL
+      value: "llama3.1"
+    - name: GOOGLE_CLOUD_PROJECT
+      valueFrom:
+        secretKeyRef:
+          name: reflexion-secrets
+          key: GOOGLE_CLOUD_PROJECT
+    - name: DATABASE_URL
+      valueFrom:
+        secretKeyRef:
+          name: reflexion-secrets
+          key: DATABASE_URL
+    - name: QDRANT_HOST
+      valueFrom:
+        secretKeyRef:
+          name: reflexion-secrets
+          key: QDRANT_HOST
+    - name: QDRANT_PORT
+      valueFrom:
+        secretKeyRef:
+          name: reflexion-secrets
+          key: QDRANT_PORT
