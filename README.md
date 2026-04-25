@@ -167,12 +167,15 @@ warble-oss/
 │   ├── mlflow/
 │   ├── kserve/
 │   └── kuberay/
-├── operator/
-│   ├── api/v1alpha1/     # WarbleApp CRD types + examples
-│   ├── controllers/      # Reconciler
+├── operator/             # WarbleApp CRD operator  →  operator/README.md
+│   ├── api/v1alpha1/     # CRD types + example manifests
+│   ├── controllers/      # Reconciler (Deployment + Service + Ingress)
 │   └── config/           # CRD manifest, RBAC, manager deployment
 ├── k8s/
-│   └── namespaces/
+│   ├── namespaces/
+│   └── reflexion/        # Reflexion AI agent manifests  →  k8s/reflexion/README.md
+│       ├── agents/       # WarbleApp CRs — one file per agent variant
+│       └── qdrant.yaml   # Vector DB (infrastructure tier)
 ├── dags/                 # Airflow DAGs (GitSync)
 └── docs/
     └── architecture/     # draw.io diagrams
@@ -201,6 +204,39 @@ GPU spot cost: ~$0.52/hr per node when active.
 | MLflow | `https://mlflow.your-domain.com` | Basic auth via nginx annotation |
 | OpenFaaS | `https://faas.your-domain.com` | Generated on install |
 | Grafana | `https://grafana.your-domain.com` | Default: admin/admin |
+
+---
+
+## Deploying Reflexion AI (Agentic MLOps Stack)
+
+Reflexion AI is Warble Cloud's autonomous incident resolution platform, built on top of FRAKMA and managed via the `WarbleApp` CRD. It ships three engine variants — swap between them by applying a single manifest:
+
+| Variant | LLM Actor | LLM Critic | Use case |
+|---------|-----------|------------|----------|
+| `engine-vertex` | Gemini 2.5 Flash | Gemini 2.5 Flash | Production — best reasoning |
+| `engine-groq` | Llama 3.1-8b (Groq) | Gemini 2.5 Flash | Cost-optimised |
+| `engine-ollama` | Ollama (in-cluster) | Gemini 2.5 Flash | Air-gapped / private cloud |
+
+```bash
+# 1. Deploy supporting infra (once)
+kubectl apply -f k8s/reflexion/qdrant.yaml
+
+# 2. Create secrets (see k8s/reflexion/README.md)
+kubectl apply -f /tmp/reflexion-secrets.yaml
+
+# 3. Choose and apply an agent variant
+kubectl apply -f k8s/reflexion/agents/engine-vertex.yaml
+kubectl apply -f k8s/reflexion/agents/ai-server.yaml
+kubectl apply -f k8s/reflexion/agents/executor.yaml
+kubectl apply -f k8s/reflexion/agents/frontend.yaml
+
+# 4. Check status
+kubectl get wapp -n warble-system
+```
+
+Full deploy guide: [`k8s/reflexion/README.md`](k8s/reflexion/README.md)  
+CRD spec + operator docs: [`operator/README.md`](operator/README.md)  
+CI/CD workflows: [`reflexion-ai/.github/workflows/README.md`](https://github.com/warble-tech/reflexion-ai/blob/main/.github/workflows/README.md)
 
 ---
 
