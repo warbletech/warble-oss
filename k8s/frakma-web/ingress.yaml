@@ -4,10 +4,10 @@ metadata:
   name: frakma-ingress
   namespace: frakma
   annotations:
-    kubernetes.io/ingress.class: "gce"
-    kubernetes.io/ingress.global-static-ip-name: "frakma-ingress-ip"
-    networking.gke.io/managed-certificates: "frakma-cert"
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
 spec:
+  ingressClassName: nginx
   rules:
     - host: frakma.io
       http:
@@ -29,13 +29,8 @@ spec:
                 name: frakma-web
                 port:
                   number: 80
----
-apiVersion: networking.gke.io/v1
-kind: ManagedCertificate
-metadata:
-  name: frakma-cert
-  namespace: frakma
-spec:
-  domains:
-    - frakma.io
-    - www.frakma.io
+  tls:
+    - secretName: frakma-io-wildcard-tls
+      hosts:
+        - frakma.io
+        - www.frakma.io

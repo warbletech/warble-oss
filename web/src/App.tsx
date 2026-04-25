@@ -1,20 +1,185 @@
-import { Github, ExternalLink, Terminal, Layers, GitBranch, Star, ArrowRight, Box, Cpu, Workflow, BarChart3, Zap } from "lucide-react";
+import { Github, ExternalLink, Terminal, ArrowRight, Star, GitBranch, Globe } from "lucide-react";
 
+/* ─── Real SVG logos for each tool ─── */
+const OpenFaaSLogo = () => (
+  <svg viewBox="0 0 60 60" className="w-8 h-8">
+    <rect width="60" height="60" rx="10" fill="#4f8ef7" opacity="0.15"/>
+    <path d="M30 10 L50 22 L50 38 L30 50 L10 38 L10 22 Z" fill="none" stroke="#4f8ef7" strokeWidth="2.5"/>
+    <circle cx="30" cy="30" r="8" fill="#4f8ef7"/>
+    <path d="M30 22 L30 18 M38 26 L42 24 M38 34 L42 36 M30 38 L30 42 M22 34 L18 36 M22 26 L18 24" stroke="#4f8ef7" strokeWidth="2" strokeLinecap="round"/>
+  </svg>
+);
+
+const KubeRayLogo = () => (
+  <svg viewBox="0 0 60 60" className="w-8 h-8">
+    <rect width="60" height="60" rx="10" fill="#a78bfa" opacity="0.15"/>
+    <circle cx="30" cy="30" r="6" fill="#a78bfa"/>
+    {[0,60,120,180,240,300].map((deg, i) => {
+      const rad = (deg * Math.PI) / 180;
+      const x2 = 30 + 16 * Math.cos(rad);
+      const y2 = 30 + 16 * Math.sin(rad);
+      const cx2 = 30 + 20 * Math.cos(rad);
+      const cy2 = 30 + 20 * Math.sin(rad);
+      return (
+        <g key={i}>
+          <line x1="30" y1="30" x2={x2} y2={y2} stroke="#a78bfa" strokeWidth="2" strokeLinecap="round"/>
+          <circle cx={cx2} cy={cy2} r="3" fill="#a78bfa"/>
+        </g>
+      );
+    })}
+  </svg>
+);
+
+const ArgoCDLogo = () => (
+  <svg viewBox="0 0 60 60" className="w-8 h-8">
+    <rect width="60" height="60" rx="10" fill="#f97316" opacity="0.15"/>
+    <circle cx="30" cy="22" r="10" fill="none" stroke="#f97316" strokeWidth="2.5"/>
+    <circle cx="30" cy="22" r="4" fill="#f97316"/>
+    <path d="M20 38 Q30 28 40 38" fill="none" stroke="#f97316" strokeWidth="2.5" strokeLinecap="round"/>
+    <path d="M15 44 Q30 32 45 44" fill="none" stroke="#f97316" strokeWidth="2" strokeLinecap="round" opacity="0.5"/>
+    <path d="M27 14 L30 10 L33 14" fill="#f97316" stroke="none"/>
+  </svg>
+);
+
+const KServeLogo = () => (
+  <svg viewBox="0 0 60 60" className="w-8 h-8">
+    <rect width="60" height="60" rx="10" fill="#3ddc84" opacity="0.15"/>
+    <rect x="12" y="18" width="36" height="24" rx="4" fill="none" stroke="#3ddc84" strokeWidth="2.5"/>
+    <path d="M20 30 L27 24 L34 30 L41 24" stroke="#3ddc84" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+    <circle cx="20" cy="30" r="2" fill="#3ddc84"/>
+    <circle cx="34" cy="30" r="2" fill="#3ddc84"/>
+    <circle cx="41" cy="24" r="2" fill="#3ddc84"/>
+  </svg>
+);
+
+const MLflowLogo = () => (
+  <svg viewBox="0 0 60 60" className="w-8 h-8">
+    <rect width="60" height="60" rx="10" fill="#f43f5e" opacity="0.15"/>
+    <path d="M15 42 C15 42 22 20 30 20 C38 20 45 42 45 42" fill="none" stroke="#f43f5e" strokeWidth="2.5" strokeLinecap="round"/>
+    <path d="M20 42 C20 42 25 28 30 28 C35 28 40 42 40 42" fill="#f43f5e" opacity="0.3"/>
+    <circle cx="30" cy="20" r="3.5" fill="#f43f5e"/>
+    <line x1="15" y1="42" x2="45" y2="42" stroke="#f43f5e" strokeWidth="2" strokeLinecap="round"/>
+  </svg>
+);
+
+const AirflowLogo = () => (
+  <svg viewBox="0 0 60 60" className="w-8 h-8">
+    <rect width="60" height="60" rx="10" fill="#fbbf24" opacity="0.15"/>
+    <circle cx="14" cy="30" r="5" fill="#fbbf24"/>
+    <circle cx="30" cy="18" r="5" fill="#fbbf24"/>
+    <circle cx="46" cy="30" r="5" fill="#fbbf24"/>
+    <circle cx="30" cy="42" r="5" fill="#fbbf24"/>
+    <line x1="19" y1="30" x2="25" y2="21" stroke="#fbbf24" strokeWidth="2" strokeLinecap="round"/>
+    <line x1="35" y1="21" x2="41" y2="30" stroke="#fbbf24" strokeWidth="2" strokeLinecap="round"/>
+    <line x1="41" y1="30" x2="35" y2="39" stroke="#fbbf24" strokeWidth="2" strokeLinecap="round"/>
+    <line x1="25" y1="39" x2="19" y2="30" stroke="#fbbf24" strokeWidth="2" strokeLinecap="round"/>
+  </svg>
+);
+
+/* ─── Stack data ─── */
 const STACK = [
-  { letter: "F", name: "OpenFaaS",  color: "#4f8ef7", role: "Serverless functions",        desc: "Model inference endpoints, webhooks, and event triggers at scale.",          href: "https://openfaas.com",              icon: Zap },
-  { letter: "R", name: "KubeRay",   color: "#a78bfa", role: "Distributed training",         desc: "Ray clusters on Kubernetes — hyperparameter tuning, distributed workloads.", href: "https://ray.io",                    icon: Cpu },
-  { letter: "A", name: "Argo CD",   color: "#f97316", role: "GitOps delivery",              desc: "App-of-apps pattern — entire platform managed declaratively from Git.",     href: "https://argoproj.github.io/cd",     icon: GitBranch },
-  { letter: "K", name: "KServe",    color: "#3ddc84", role: "Model serving",                desc: "Kubernetes-native InferenceService CRD with autoscaling and canary.",       href: "https://kserve.github.io",          icon: Box },
-  { letter: "M", name: "MLflow",    color: "#f43f5e", role: "Experiment tracking",          desc: "Model registry, artifact store, and experiment comparison built-in.",       href: "https://mlflow.org",                icon: BarChart3 },
-  { letter: "A", name: "Airflow",   color: "#fbbf24", role: "Pipeline orchestration",       desc: "Training, promotion, and data ingestion DAGs with GitSync.",                href: "https://airflow.apache.org",        icon: Workflow },
+  {
+    letter: "F", name: "OpenFaaS", color: "#4f8ef7",
+    role: "Serverless Functions",
+    desc: "Model inference endpoints, webhooks, and event-driven triggers — deployed as functions, scaled automatically.",
+    href: "https://openfaas.com",
+    Logo: OpenFaaSLogo,
+    tag: "faas",
+  },
+  {
+    letter: "R", name: "KubeRay", color: "#a78bfa",
+    role: "Distributed Training",
+    desc: "Ray clusters on Kubernetes — hyperparameter sweeps, distributed fine-tuning, and GPU spot node utilisation.",
+    href: "https://ray.io",
+    Logo: KubeRayLogo,
+    tag: "kuberay",
+  },
+  {
+    letter: "A", name: "Argo CD", color: "#f97316",
+    role: "GitOps Delivery",
+    desc: "App-of-apps pattern — the entire platform managed declaratively from a single Git repo. No manual deploys.",
+    href: "https://argoproj.github.io/cd",
+    Logo: ArgoCDLogo,
+    tag: "gitops",
+  },
+  {
+    letter: "K", name: "KServe", color: "#3ddc84",
+    role: "Model Serving",
+    desc: "Kubernetes-native InferenceService with autoscaling, canary rollouts, and shadow traffic splitting.",
+    href: "https://kserve.github.io",
+    Logo: KServeLogo,
+    tag: "serving",
+  },
+  {
+    letter: "M", name: "MLflow", color: "#f43f5e",
+    role: "Experiment Tracking",
+    desc: "Model registry, artifact store, and experiment comparison. Every run tracked, every model versioned.",
+    href: "https://mlflow.org",
+    Logo: MLflowLogo,
+    tag: "tracking",
+  },
+  {
+    letter: "A", name: "Airflow", color: "#fbbf24",
+    role: "Pipeline Orchestration",
+    desc: "Training, promotion, and ingestion DAGs with GitSync. Drift detected → retrain triggered automatically.",
+    href: "https://airflow.apache.org",
+    Logo: AirflowLogo,
+    tag: "orchestration",
+  },
 ];
 
-const BADGES = [
-  { label: "Apache 2.0",    color: "#4f8ef7" },
-  { label: "Kubernetes",    color: "#3b82f6" },
-  { label: "GitOps",        color: "#f97316" },
-  { label: "MLOps",         color: "#a78bfa" },
-  { label: "AKS · GKE",    color: "#3ddc84" },
+/* ─── Vision principles ─── */
+const PRINCIPLES = [
+  {
+    icon: "⚙️",
+    title: "Everything is code",
+    body: "Infrastructure, DAGs, model configs, ingress rules — all in Git. If it isn't in a PR, it doesn't exist.",
+  },
+  {
+    icon: "🔁",
+    title: "Closed-loop MLOps",
+    body: "Data drifts → Airflow detects → retrains → MLflow promotes → KServe serves. No human in the critical path.",
+  },
+  {
+    icon: "📦",
+    title: "Kubernetes-native, not Kubernetes-bolted",
+    body: "CRD-first design. WarbleApp, InferenceService, RayCluster — your ML stack speaks the same API as your apps.",
+  },
+  {
+    icon: "🔓",
+    title: "Open source, forever",
+    body: "Apache 2.0. No BSL switcheroos. Every component is a project you can trust, fork, and run on-prem.",
+  },
+  {
+    icon: "☁️",
+    title: "Cloud-agnostic by default",
+    body: "Tested on AKS and GKE. Bring your own GPU spot nodes. Azure Blob or S3 for artifacts. Your cluster, your rules.",
+  },
+  {
+    icon: "🧩",
+    title: "Composable, not monolithic",
+    body: "Use all six components or just two. Each tool is a Helm release — swap, extend, or skip any layer.",
+  },
+];
+
+/* ─── OSS inspirations ─── */
+const INSPIRATIONS = [
+  { name: "Kubeflow", why: "Proved ML workloads belong on Kubernetes — we took the idea, dropped the complexity.", href: "https://kubeflow.org" },
+  { name: "MLOps.community", why: "The practitioners who run production ML taught us what matters and what is just slides.", href: "https://mlops.community" },
+  { name: "The Twelve-Factor App", why: "Config in env, processes stateless, logs as streams — timeless principles that still apply to ML services.", href: "https://12factor.net" },
+  { name: "OpenFaaS PLONK stack", why: "Alex Ellis showed that Prometheus + Linkerd + OpenFaaS + NATS + Kubernetes is a complete platform. FRAKMA is our ML answer to PLONK.", href: "https://openfaas.com" },
+  { name: "Argo Project", why: "GitOps is not a buzzword — Argo CD proved you can run production Kubernetes without ever touching kubectl in anger.", href: "https://argoproj.github.io" },
+  { name: "Ray / Anyscale", why: "Distributed Python done right. KubeRay brought it to Kubernetes clusters we already run.", href: "https://ray.io" },
+];
+
+/* ─── Pipeline steps ─── */
+const PIPELINE = [
+  { label: "Data Ingest", sublabel: "Airflow DAG", color: "#fbbf24" },
+  { label: "Embeddings", sublabel: "Ollama / nomic", color: "#a78bfa" },
+  { label: "Train / Tune", sublabel: "KubeRay RayJob", color: "#a78bfa" },
+  { label: "Registry", sublabel: "MLflow + Azure Blob", color: "#f43f5e" },
+  { label: "Serve", sublabel: "KServe InferenceService", color: "#3ddc84" },
+  { label: "Monitor", sublabel: "Prometheus + Grafana", color: "#4f8ef7" },
 ];
 
 const QUICKSTART = `# 1. Bootstrap Argo CD
@@ -22,25 +187,37 @@ kubectl apply -f k8s/namespaces/namespaces.yaml
 helm install argocd argo/argo-cd -n argocd \\
   -f platform/argocd/values.yaml
 
-# 2. Apply app-of-apps — Argo CD takes over
+# 2. Apply app-of-apps — Argo CD takes over from here
 kubectl apply -f platform/argocd/app-of-apps.yaml -n argocd
 
-# 3. Deploy a model with WarbleApp CRD
+# 3. Deploy your first model with the WarbleApp CRD
 kubectl apply -f operator/api/v1alpha1/example-warbleapp.yaml`;
+
+/* ─── Stat pills ─── */
+const STATS = [
+  { value: "6", label: "OSS tools" },
+  { value: "30 min", label: "to running cluster" },
+  { value: "Apache 2.0", label: "license" },
+  { value: "AKS · GKE", label: "tested clouds" },
+];
 
 export default function App() {
   return (
-    <div className="min-h-screen bg-[#050810] text-[#c8d4f0]">
+    <div className="min-h-screen bg-[#050810] text-[#c8d4f0] overflow-x-hidden">
 
-      {/* Nav */}
+      {/* ── Nav ── */}
       <nav className="fixed top-0 left-0 right-0 z-50 border-b border-[#1a2540] bg-[#050810]/90 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
-          <span className="font-mono font-bold text-white tracking-widest text-lg">
-            FRAKMA
+          <span className="font-mono font-black text-white tracking-widest text-base">
+            {"FRAKMA".split("").map((l, i) => (
+              <span key={i} style={{ color: STACK[i]?.color ?? "white" }}>{l}</span>
+            ))}
           </span>
           <div className="flex items-center gap-4 text-sm">
-            <a href="#stack" className="text-[#3a4a6a] hover:text-white transition-colors">Stack</a>
-            <a href="#quickstart" className="text-[#3a4a6a] hover:text-white transition-colors">Quickstart</a>
+            <a href="#vision" className="hidden sm:block text-[#3a4a6a] hover:text-white transition-colors text-xs font-mono">Vision</a>
+            <a href="#stack" className="hidden sm:block text-[#3a4a6a] hover:text-white transition-colors text-xs font-mono">Stack</a>
+            <a href="#pipeline" className="hidden sm:block text-[#3a4a6a] hover:text-white transition-colors text-xs font-mono">Pipeline</a>
+            <a href="#quickstart" className="hidden sm:block text-[#3a4a6a] hover:text-white transition-colors text-xs font-mono">Quickstart</a>
             <a href="https://github.com/warble-tech/warble-oss" target="_blank" rel="noopener noreferrer"
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#1a2540] hover:border-[#4f8ef7] text-[#c8d4f0] hover:text-white transition-all text-xs font-mono">
               <Github className="w-3.5 h-3.5" /> GitHub
@@ -49,129 +226,272 @@ export default function App() {
         </div>
       </nav>
 
-      {/* Hero */}
-      <section className="pt-36 pb-24 px-6 text-center max-w-5xl mx-auto">
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#1a2540] text-xs font-mono text-[#4f8ef7] mb-8 bg-[#4f8ef7]/5">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#3ddc84] animate-pulse-slow" />
-          Open Source · Apache 2.0 · by Warble Cloud
-        </div>
+      {/* ── Hero ── */}
+      <section className="relative pt-36 pb-24 px-6 text-center overflow-hidden">
+        {/* glow blobs */}
+        <div className="absolute top-20 left-1/2 -translate-x-1/2 w-[700px] h-[400px] bg-[#4f8ef7] opacity-[0.04] rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-40 left-1/3 w-[300px] h-[300px] bg-[#a78bfa] opacity-[0.05] rounded-full blur-3xl pointer-events-none" />
 
-        <h1 className="text-6xl sm:text-7xl font-black text-white tracking-tight mb-6 leading-none">
-          {"FRAKMA".split("").map((l, i) => (
-            <span key={i} style={{ color: STACK[i]?.color ?? "white" }}>{l}</span>
-          ))}
-        </h1>
-
-        <p className="text-xl text-[#3a4a6a] font-mono mb-4 tracking-wider">
-          OpenFaaS · Ray · Argo CD · KServe · MLflow · Airflow
-        </p>
-
-        <p className="text-lg text-[#8898b8] max-w-2xl mx-auto mb-10 leading-relaxed">
-          A production-grade, GitOps-native MLOps platform for Kubernetes.
-          Deploy the full AI/ML stack on any cluster in under 30 minutes.
-        </p>
-
-        <div className="flex flex-wrap items-center justify-center gap-3 mb-10">
-          {BADGES.map(b => (
-            <span key={b.label} className="px-3 py-1 rounded-full text-xs font-mono border"
-              style={{ borderColor: b.color + "40", color: b.color, background: b.color + "10" }}>
-              {b.label}
-            </span>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-center gap-4">
-          <a href="https://github.com/warble-tech/warble-oss" target="_blank" rel="noopener noreferrer"
-            className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white text-[#050810] font-bold text-sm hover:bg-[#c8d4f0] transition-colors">
-            <Github className="w-4 h-4" /> View on GitHub
-          </a>
-          <a href="#quickstart"
-            className="flex items-center gap-2 px-6 py-3 rounded-xl border border-[#1a2540] hover:border-[#4f8ef7] text-[#c8d4f0] font-semibold text-sm transition-colors">
-            <Terminal className="w-4 h-4" /> Quickstart <ArrowRight className="w-3.5 h-3.5" />
-          </a>
-        </div>
-      </section>
-
-      {/* Stack breakdown */}
-      <section id="stack" className="py-20 px-6 border-t border-[#1a2540]">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-14">
-            <h2 className="text-3xl font-bold text-white mb-3">The Stack</h2>
-            <p className="text-[#3a4a6a] font-mono text-sm">Six battle-tested OSS tools. One coherent platform.</p>
+        <div className="relative max-w-5xl mx-auto">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#1a2540] text-xs font-mono text-[#4f8ef7] mb-8 bg-[#4f8ef7]/5">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#3ddc84] animate-pulse" />
+            Open Source · Apache 2.0 · by Warble Cloud
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {STACK.map((s) => {
-              const Icon = s.icon;
-              return (
-                <a key={s.letter + s.name} href={s.href} target="_blank" rel="noopener noreferrer"
-                  className="group p-6 rounded-2xl border border-[#1a2540] bg-[#0c1120] hover:border-opacity-60 transition-all hover:bg-[#0f1628]"
-                  style={{ ["--hover-color" as string]: s.color }}>
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                      <span className="text-4xl font-black font-mono" style={{ color: s.color }}>{s.letter}</span>
-                      <div>
-                        <div className="font-bold text-white text-sm">{s.name}</div>
-                        <div className="text-xs font-mono mt-0.5" style={{ color: s.color + "cc" }}>{s.role}</div>
-                      </div>
-                    </div>
-                    <Icon className="w-4 h-4 opacity-30 group-hover:opacity-70 transition-opacity" style={{ color: s.color }} />
-                  </div>
-                  <p className="text-[#3a4a6a] text-sm leading-relaxed group-hover:text-[#8898b8] transition-colors">{s.desc}</p>
-                  <div className="mt-4 flex items-center gap-1 text-xs font-mono opacity-0 group-hover:opacity-100 transition-opacity" style={{ color: s.color }}>
-                    docs <ExternalLink className="w-3 h-3" />
-                  </div>
-                </a>
-              );
-            })}
+          <h1 className="text-7xl sm:text-8xl font-black text-white tracking-tight mb-4 leading-none">
+            {"FRAKMA".split("").map((l, i) => (
+              <span key={i} style={{ color: STACK[i]?.color ?? "white" }}
+                className="inline-block hover:scale-110 transition-transform cursor-default">{l}</span>
+            ))}
+          </h1>
+
+          <p className="text-base text-[#3a4a6a] font-mono mb-3 tracking-widest">
+            OpenFaaS · KubeRay · Argo CD · KServe · MLflow · Airflow
+          </p>
+
+          <p className="text-lg sm:text-xl text-[#8898b8] max-w-2xl mx-auto mb-8 leading-relaxed">
+            A production-grade, GitOps-native MLOps platform for Kubernetes —
+            six battle-tested open-source tools, one coherent stack.
+          </p>
+
+          {/* stat row */}
+          <div className="flex flex-wrap items-center justify-center gap-6 mb-10">
+            {STATS.map(s => (
+              <div key={s.label} className="text-center">
+                <div className="text-2xl font-black text-white">{s.value}</div>
+                <div className="text-xs font-mono text-[#3a4a6a] mt-0.5">{s.label}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <a href="https://github.com/warble-tech/warble-oss" target="_blank" rel="noopener noreferrer"
+              className="flex items-center gap-2 px-7 py-3 rounded-xl bg-white text-[#050810] font-bold text-sm hover:bg-[#e2e8f0] transition-colors shadow-lg shadow-white/5">
+              <Github className="w-4 h-4" /> View on GitHub
+            </a>
+            <a href="#quickstart"
+              className="flex items-center gap-2 px-7 py-3 rounded-xl border border-[#1a2540] hover:border-[#4f8ef7]/60 text-[#c8d4f0] font-semibold text-sm transition-all hover:bg-[#4f8ef7]/5">
+              <Terminal className="w-4 h-4" /> Quickstart <ArrowRight className="w-3.5 h-3.5" />
+            </a>
           </div>
         </div>
       </section>
 
-      {/* Also included */}
-      <section className="py-16 px-6 border-t border-[#1a2540]">
-        <div className="max-w-6xl mx-auto">
-          <h3 className="text-center text-sm font-mono text-[#3a4a6a] uppercase tracking-widest mb-8">Also included</h3>
-          <div className="flex flex-wrap justify-center gap-3">
-            {["cert-manager", "NGINX Ingress", "Prometheus", "Grafana", "OpenTofu IaC", "WarbleApp CRD Operator", "Ollama (GPU spot)", "Azure AKS", "GKE support"].map(t => (
-              <span key={t} className="px-4 py-2 rounded-xl border border-[#1a2540] text-sm text-[#3a4a6a] bg-[#0c1120] font-mono">
-                {t}
-              </span>
+      {/* ── Logo strip ── */}
+      <section className="py-10 px-6 border-y border-[#1a2540] bg-[#080d18]">
+        <div className="max-w-5xl mx-auto">
+          <p className="text-center text-[10px] font-mono text-[#2a3550] uppercase tracking-widest mb-8">
+            Built on the shoulders of these outstanding open-source projects
+          </p>
+          <div className="flex flex-wrap justify-center items-center gap-8">
+            {STACK.map(s => (
+              <a key={s.name} href={s.href} target="_blank" rel="noopener noreferrer"
+                className="flex flex-col items-center gap-2 group opacity-50 hover:opacity-100 transition-opacity">
+                <s.Logo />
+                <span className="text-[10px] font-mono text-[#3a4a6a] group-hover:text-white transition-colors">{s.name}</span>
+              </a>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Quickstart */}
-      <section id="quickstart" className="py-20 px-6 border-t border-[#1a2540]">
-        <div className="max-w-3xl mx-auto">
-          <div className="text-center mb-10">
-            <h2 className="text-3xl font-bold text-white mb-3">Quickstart</h2>
-            <p className="text-[#3a4a6a] text-sm">Full platform running in under 30 minutes.</p>
+      {/* ── Vision / OSS principles ── */}
+      <section id="vision" className="py-24 px-6 border-b border-[#1a2540]">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-16">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#1a2540] text-[10px] font-mono text-[#3a4a6a] mb-5 uppercase tracking-widest">
+              <Star className="w-3 h-3" /> OSS Vision
+            </div>
+            <h2 className="text-4xl font-black text-white mb-4">
+              ML infrastructure should not be a moat.
+            </h2>
+            <p className="text-[#8898b8] max-w-2xl mx-auto leading-relaxed">
+              Every company building on ML deserves production-grade tooling without a six-figure
+              platform team or a proprietary vendor lock-in. FRAKMA is our answer.
+            </p>
           </div>
 
-          <div className="rounded-2xl border border-[#1a2540] bg-[#0c1120] overflow-hidden">
-            <div className="flex items-center gap-2 px-5 py-3 border-b border-[#1a2540]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {PRINCIPLES.map(p => (
+              <div key={p.title} className="p-6 rounded-2xl border border-[#1a2540] bg-[#0c1120] hover:bg-[#0f1628] transition-colors group">
+                <div className="text-2xl mb-3">{p.icon}</div>
+                <h3 className="font-bold text-white text-sm mb-2">{p.title}</h3>
+                <p className="text-[#3a4a6a] text-sm leading-relaxed group-hover:text-[#8898b8] transition-colors">{p.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Stack breakdown with logos ── */}
+      <section id="stack" className="py-24 px-6 border-b border-[#1a2540]">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-14">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#1a2540] text-[10px] font-mono text-[#3a4a6a] mb-5 uppercase tracking-widest">
+              <GitBranch className="w-3 h-3" /> The Stack
+            </div>
+            <h2 className="text-4xl font-black text-white mb-3">Six tools. One platform.</h2>
+            <p className="text-[#3a4a6a] font-mono text-sm">Each a best-in-class OSS project. Together, a complete MLOps system.</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {STACK.map((s) => (
+              <a key={s.name} href={s.href} target="_blank" rel="noopener noreferrer"
+                className="group p-6 rounded-2xl border border-[#1a2540] bg-[#0c1120] hover:bg-[#0f1628] transition-all relative overflow-hidden">
+                {/* subtle glow on hover */}
+                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
+                  style={{ background: `radial-gradient(ellipse at top left, ${s.color}08 0%, transparent 60%)` }} />
+
+                <div className="flex items-start justify-between mb-5 relative">
+                  <div className="flex items-center gap-3">
+                    <s.Logo />
+                    <div>
+                      <div className="font-bold text-white text-sm">{s.name}</div>
+                      <div className="text-[10px] font-mono mt-0.5 px-2 py-0.5 rounded-full inline-block"
+                        style={{ color: s.color, background: s.color + "15" }}>
+                        {s.role}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="text-3xl font-black font-mono opacity-20 group-hover:opacity-40 transition-opacity"
+                    style={{ color: s.color }}>{s.letter}</span>
+                </div>
+
+                <p className="text-[#3a4a6a] text-sm leading-relaxed group-hover:text-[#8898b8] transition-colors relative">{s.desc}</p>
+
+                <div className="mt-5 flex items-center gap-1 text-xs font-mono opacity-0 group-hover:opacity-100 transition-opacity relative"
+                  style={{ color: s.color }}>
+                  {s.href.replace("https://", "")} <ExternalLink className="w-3 h-3" />
+                </div>
+              </a>
+            ))}
+          </div>
+
+          {/* Also included */}
+          <div className="mt-8">
+            <p className="text-center text-[10px] font-mono text-[#2a3550] uppercase tracking-widest mb-4">Also included</p>
+            <div className="flex flex-wrap justify-center gap-2">
+              {[
+                "cert-manager", "NGINX Ingress", "Prometheus", "Grafana",
+                "OpenTofu IaC", "WarbleApp CRD", "Ollama (GPU spot)",
+                "Azure AKS", "GKE ready", "Cloudflare DNS-01 TLS",
+                "Bitnami PostgreSQL", "Azure Blob artifacts",
+              ].map(t => (
+                <span key={t} className="px-3 py-1.5 rounded-lg border border-[#1a2540] text-xs text-[#3a4a6a] bg-[#0c1120] font-mono hover:text-[#8898b8] hover:border-[#2a3550] transition-colors cursor-default">
+                  {t}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── ML Pipeline flow ── */}
+      <section id="pipeline" className="py-24 px-6 border-b border-[#1a2540] bg-[#080d18]">
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center mb-14">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#1a2540] text-[10px] font-mono text-[#3a4a6a] mb-5 uppercase tracking-widest">
+              Pipeline
+            </div>
+            <h2 className="text-4xl font-black text-white mb-3">Data to production in one loop.</h2>
+            <p className="text-[#3a4a6a] text-sm font-mono">Drift detected → retrain triggered → model promoted → served. Fully automated.</p>
+          </div>
+
+          {/* pipeline steps */}
+          <div className="relative">
+            {/* connecting line */}
+            <div className="hidden lg:block absolute top-10 left-[calc(8.33%+16px)] right-[calc(8.33%+16px)] h-px bg-gradient-to-r from-[#fbbf24] via-[#a78bfa] via-[#f43f5e] via-[#3ddc84] to-[#4f8ef7]" style={{ opacity: 0.3 }} />
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+              {PIPELINE.map((step, i) => (
+                <div key={step.label} className="flex flex-col items-center text-center">
+                  <div className="w-10 h-10 rounded-full border-2 flex items-center justify-center mb-3 font-mono font-black text-sm z-10 relative bg-[#080d18]"
+                    style={{ borderColor: step.color, color: step.color }}>
+                    {i + 1}
+                  </div>
+                  <div className="text-xs font-bold text-white mb-1">{step.label}</div>
+                  <div className="text-[10px] font-mono text-[#3a4a6a] leading-tight">{step.sublabel}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* retrain loop arrow */}
+          <div className="mt-10 flex items-center justify-center gap-3 text-xs font-mono text-[#3a4a6a]">
+            <div className="w-6 h-px bg-[#3a4a6a]" />
+            <span className="px-3 py-1 rounded-full border border-[#1a2540] text-[10px]">drift detected → Airflow retrain DAG triggered</span>
+            <div className="w-6 h-px bg-[#3a4a6a]" />
+          </div>
+        </div>
+      </section>
+
+      {/* ── OSS Inspirations ── */}
+      <section className="py-24 px-6 border-b border-[#1a2540]">
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center mb-14">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#1a2540] text-[10px] font-mono text-[#3a4a6a] mb-5 uppercase tracking-widest">
+              <Star className="w-3 h-3" /> Standing on giants
+            </div>
+            <h2 className="text-4xl font-black text-white mb-3">What inspired FRAKMA</h2>
+            <p className="text-[#3a4a6a] text-sm max-w-xl mx-auto">
+              Every good platform is a conversation with the ones that came before. Here's what shaped our thinking.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {INSPIRATIONS.map(ins => (
+              <a key={ins.name} href={ins.href} target="_blank" rel="noopener noreferrer"
+                className="group p-5 rounded-2xl border border-[#1a2540] bg-[#0c1120] hover:bg-[#0f1628] transition-all flex gap-4 items-start">
+                <div className="w-1 rounded-full self-stretch bg-gradient-to-b from-[#4f8ef7] to-[#a78bfa] shrink-0 opacity-40 group-hover:opacity-100 transition-opacity" />
+                <div>
+                  <div className="font-bold text-white text-sm mb-1 flex items-center gap-2">
+                    {ins.name}
+                    <ExternalLink className="w-3 h-3 text-[#3a4a6a] opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </div>
+                  <p className="text-[#3a4a6a] text-sm leading-relaxed group-hover:text-[#8898b8] transition-colors">{ins.why}</p>
+                </div>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Quickstart ── */}
+      <section id="quickstart" className="py-24 px-6 border-b border-[#1a2540] bg-[#080d18]">
+        <div className="max-w-3xl mx-auto">
+          <div className="text-center mb-10">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#1a2540] text-[10px] font-mono text-[#3a4a6a] mb-5 uppercase tracking-widest">
+              <Terminal className="w-3 h-3" /> Quickstart
+            </div>
+            <h2 className="text-4xl font-black text-white mb-3">Full platform in under 30 minutes.</h2>
+            <p className="text-[#3a4a6a] text-sm">AKS or GKE. Helm + kubectl. No exotic dependencies.</p>
+          </div>
+
+          <div className="rounded-2xl border border-[#1a2540] bg-[#0a0e1a] overflow-hidden shadow-2xl shadow-black/40">
+            <div className="flex items-center gap-2 px-5 py-3 border-b border-[#1a2540] bg-[#0c1120]">
               <div className="w-2.5 h-2.5 rounded-full bg-[#f43f5e]" />
               <div className="w-2.5 h-2.5 rounded-full bg-[#fbbf24]" />
               <div className="w-2.5 h-2.5 rounded-full bg-[#3ddc84]" />
-              <span className="ml-2 text-xs font-mono text-[#3a4a6a]">bash</span>
+              <span className="ml-2 text-xs font-mono text-[#3a4a6a]">bash — frakma bootstrap</span>
             </div>
-            <pre className="p-6 text-sm font-mono text-[#c8d4f0] leading-relaxed overflow-x-auto whitespace-pre">
-              {QUICKSTART.split("\n").map((line, i) => (
-                <div key={i}>
-                  {line.startsWith("#") ? (
-                    <span className="text-[#3a4a6a]">{line}</span>
-                  ) : line.includes("kubectl") || line.includes("helm") ? (
-                    <span>
-                      <span className="text-[#4f8ef7]">{line.split(" ")[0]}</span>
-                      <span className="text-[#c8d4f0]">{line.slice(line.indexOf(" "))}</span>
-                    </span>
-                  ) : (
-                    <span className="text-[#c8d4f0]">{line}</span>
-                  )}
-                </div>
-              ))}
+            <pre className="p-6 text-sm font-mono text-[#c8d4f0] leading-7 overflow-x-auto">
+              {QUICKSTART.split("\n").map((line, i) => {
+                if (line.startsWith("#")) return <div key={i}><span className="text-[#2a3550]">{line}</span></div>;
+                if (line === "") return <div key={i}>&nbsp;</div>;
+                const cmd = line.split(" ")[0];
+                const rest = line.slice(cmd.length);
+                if (cmd === "kubectl" || cmd === "helm") {
+                  return (
+                    <div key={i}>
+                      <span className="text-[#3ddc84]">$</span>
+                      <span> </span>
+                      <span className="text-[#4f8ef7]">{cmd}</span>
+                      <span className="text-[#c8d4f0]">{rest}</span>
+                    </div>
+                  );
+                }
+                return <div key={i}><span className="text-[#c8d4f0]">{line}</span></div>;
+              })}
             </pre>
           </div>
 
@@ -184,50 +504,70 @@ export default function App() {
         </div>
       </section>
 
-      {/* Built by Warble */}
-      <section className="py-20 px-6 border-t border-[#1a2540]">
+      {/* ── Built by Warble ── */}
+      <section className="py-24 px-6 border-b border-[#1a2540]">
         <div className="max-w-4xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#1a2540] text-xs font-mono text-[#3a4a6a] mb-6">
-            <Layers className="w-3 h-3" /> Built by Warble Cloud
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#1a2540] text-[10px] font-mono text-[#3a4a6a] mb-6 uppercase tracking-widest">
+            <Globe className="w-3 h-3" /> Commercial platform
           </div>
-          <h2 className="text-3xl font-bold text-white mb-4">Commercial platform on top of FRAKMA</h2>
-          <p className="text-[#3a4a6a] mb-10 max-w-xl mx-auto">
-            Warble Cloud builds production AIOps and MLOps products on top of the FRAKMA stack.
+          <h2 className="text-4xl font-black mb-4">
+              <span style={{ color: "#38bdf8" }}>Warble Stack</span>
+              <span className="text-white"> Runs on </span>
+              {"FRAKMA".split("").map((l, i) => (
+                <span key={i} style={{ color: STACK[i]?.color ?? "white" }}>{l}</span>
+              ))}
+              <span className="text-white">.</span>
+            </h2>
+          <p className="text-[#3a4a6a] mb-12 max-w-xl mx-auto leading-relaxed">
+            Production AIOps and MLOps products, running in real customer environments,
+            powered by the open-source stack you can inspect and run yourself.
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
             {[
-              { name: "Starling MCP", desc: "AI agent eyes on Kubernetes", href: "https://warblecloud.com/starling", color: "#3ddc84" },
-              { name: "Reflexion AI", desc: "Autonomous incident resolution", href: "https://warblecloud.com/reflexion", color: "#4f8ef7" },
-              { name: "Murmuration", desc: "Engineering consultancy", href: "https://warblecloud.com/murmuration", color: "#a78bfa" },
+              { name: "Starling MCP", desc: "AI agent eyes on Kubernetes — multi-cluster observability with natural language.", href: "https://warblecloud.com", color: "#3ddc84" },
+              { name: "Reflexion AI", desc: "Autonomous incident resolution — detects, diagnoses, and remediates without waking you up.", href: "https://warblecloud.com", color: "#4f8ef7" },
+              { name: "Murmuration", desc: "Engineering consultancy — we help teams adopt cloud-native ML at production scale.", href: "https://warblecloud.com", color: "#a78bfa" },
             ].map(p => (
               <a key={p.name} href={p.href} target="_blank" rel="noopener noreferrer"
-                className="p-5 rounded-2xl border border-[#1a2540] bg-[#0c1120] hover:bg-[#0f1628] transition-colors text-left group">
-                <div className="font-bold text-white text-sm mb-1 group-hover:text-[#c8d4f0]" style={{ color: p.color }}>{p.name}</div>
-                <div className="text-xs text-[#3a4a6a]">{p.desc}</div>
+                className="p-6 rounded-2xl border border-[#1a2540] bg-[#0c1120] hover:bg-[#0f1628] transition-colors text-left group relative overflow-hidden">
+                <div className="absolute top-0 left-0 right-0 h-px opacity-60"
+                  style={{ background: `linear-gradient(to right, transparent, ${p.color}, transparent)` }} />
+                <div className="font-bold text-sm mb-2" style={{ color: p.color }}>{p.name}</div>
+                <div className="text-xs text-[#3a4a6a] leading-relaxed group-hover:text-[#8898b8] transition-colors">{p.desc}</div>
               </a>
             ))}
           </div>
+          <a href="https://warblecloud.com" target="_blank" rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 text-sm font-mono text-[#3a4a6a] hover:text-white transition-colors">
+            warblecloud.com <ExternalLink className="w-3.5 h-3.5" />
+          </a>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="py-10 px-6 border-t border-[#1a2540]">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-[#3a4a6a]">
+      {/* ── Footer ── */}
+      <footer className="py-10 px-6 bg-[#080d18]">
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6 text-xs font-mono text-[#3a4a6a]">
           <div className="flex items-center gap-4">
-            <span className="text-white font-bold tracking-widest">FRAKMA</span>
+            <span className="font-black tracking-widest text-sm">
+              {"FRAKMA".split("").map((l, i) => (
+                <span key={i} style={{ color: STACK[i]?.color ?? "white" }}>{l}</span>
+              ))}
+            </span>
+            <span className="text-[#1a2540]">|</span>
             <span>Apache 2.0</span>
+            <span className="text-[#1a2540]">|</span>
             <a href="https://warblecloud.com" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
               by Warble Cloud
             </a>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-5">
             <a href="https://github.com/warble-tech/warble-oss" target="_blank" rel="noopener noreferrer"
               className="flex items-center gap-1.5 hover:text-white transition-colors">
               <Github className="w-3.5 h-3.5" /> warble-tech/warble-oss
             </a>
-            <a href="https://warblecloud.com" target="_blank" rel="noopener noreferrer"
+            <a href="https://frakma.io" target="_blank" rel="noopener noreferrer"
               className="flex items-center gap-1 hover:text-white transition-colors">
-              warblecloud.com <ExternalLink className="w-3 h-3" />
+              frakma.io <ExternalLink className="w-3 h-3" />
             </a>
           </div>
         </div>

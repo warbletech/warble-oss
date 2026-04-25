@@ -2,9 +2,9 @@
 # helm repo add apache-airflow https://airflow.apache.org
 # helm install airflow apache-airflow/airflow -n airflow --create-namespace -f values.yaml
 
-airflowVersion: "2.9.1"
+airflowVersion: "3.1.8"
 defaultAirflowRepository: apache/airflow
-defaultAirflowTag: "2.9.1"
+defaultAirflowTag: "3.1.8"
 
 executor: KubernetesExecutor
 
@@ -18,7 +18,6 @@ dags:
     depth: 1
     subPath: dags
     period: 60s
-    # Use GitHub token secret for private repo
     credentialsSecret: airflow-git-secret
 
 config:
@@ -30,7 +29,7 @@ config:
   kubernetes_executor:
     namespace: airflow
     worker_container_repository: apache/airflow
-    worker_container_tag: "2.9.1"
+    worker_container_tag: "3.1.8"
     delete_worker_pods: "True"
     delete_worker_pods_on_failure: "False"
   logging:
@@ -38,11 +37,36 @@ config:
     remote_base_log_folder: "wasb://airflow-logs@warbleosstate.blob.core.windows.net/"
     remote_log_conn_id: azure_blob_storage
 
+# Use shared in-cluster PostgreSQL (warble-system)
+data:
+  metadataSecretName: airflow-postgres-secret
+  resultBackendSecretName: airflow-broker-url
+
+# Disable bundled PostgreSQL — using shared warble-system PostgreSQL
+postgresql:
+  enabled: false
+
+redis:
+  enabled: false
+
+# Skip helm hook jobs — create user manually after install
+createUserJob:
+  useHelmHooks: false
+  applyCustomEnv: false
+
+migrateDBJob:
+  useHelmHooks: false
+  applyCustomEnv: false
+
 webserver:
-  replicas: 2
+  replicas: 1
+  defaultUser:
+    enabled: false
   service:
     type: ClusterIP
-  ingress:
+
+ingress:
+  web:
     enabled: true
     ingressClassName: nginx
     annotations:
@@ -51,16 +75,16 @@ webserver:
       - name: airflow.frakma.io
         tls:
           enabled: true
-          secretName: airflow-tls
+          secretName: frakma-io-wildcard-tls
 
 scheduler:
-  replicas: 2
+  replicas: 1
   resources:
     requests:
       cpu: 500m
       memory: 1Gi
     limits:
-      cpu: 2
+      cpu: "2"
       memory: 2Gi
 
 workers:
@@ -69,23 +93,10 @@ workers:
       cpu: 500m
       memory: 1Gi
     limits:
-      cpu: 4
+      cpu: "4"
       memory: 8Gi
   nodeSelector:
     warble.io/pool: workload
-
-postgresql:
-  enabled: true
-  auth:
-    username: airflow
-    database: airflow
-    existingSecret: airflow-postgres-secret
-    secretKeys:
-      adminPasswordKey: postgresql-password
-      userPasswordKey: postgresql-password
-
-redis:
-  enabled: false   # not needed for KubernetesExecutor
 
 nodeSelector:
   warble.io/pool: workload

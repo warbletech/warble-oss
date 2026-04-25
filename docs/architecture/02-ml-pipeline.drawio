@@ -1,119 +1,107 @@
-<mxfile host="app.diagrams.net" modified="2026-04-24T00:00:00.000Z" agent="warble-oss" version="24.0.0" type="github">
+<mxfile host="Electron" agent="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/28.2.5 Chrome/138.0.7204.251 Electron/37.6.1 Safari/537.36" version="28.2.5">
   <diagram id="ml-pipeline" name="ML Pipeline — Airflow + MLflow + KServe">
-    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+    <mxGraphModel dx="1360" dy="846" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-
-        <!-- Title -->
-        <mxCell id="2" value="Warble MLOps Pipeline — Data → Training → Serving → Monitoring" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=16;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="200" y="30" width="1200" height="40" as="geometry" />
+        <mxCell id="2" value="Warble MLOps Pipeline — Data → Training → Serving → Monitoring" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=16;fontStyle=1;" parent="1" vertex="1">
+          <mxGeometry x="10" y="30" width="1200" height="40" as="geometry" />
         </mxCell>
-
-        <!-- Stage 1: Data Ingestion -->
-        <mxCell id="10" value="1. Data Ingestion" style="swimlane;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+        <mxCell id="10" value="1. Data Ingestion" style="swimlane;fontSize=12;fontStyle=1;fillColor=none;" parent="1" vertex="1">
           <mxGeometry x="40" y="100" width="260" height="300" as="geometry" />
         </mxCell>
-        <mxCell id="11" value="Airflow DAG&#xa;data_ingest" style="rounded=1;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=10;" vertex="1" parent="10">
+        <mxCell id="11" value="Airflow DAG&#xa;data_ingest" style="rounded=1;fontSize=10;fontStyle=1;fillColor=#fa6800;strokeColor=#C73500;fontColor=#000000;" parent="10" vertex="1">
           <mxGeometry x="20" y="50" width="210" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="12" value="KubernetesPodOperator&#xa;(runs in airflow ns)" style="rounded=1;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=10;" vertex="1" parent="10">
+        <mxCell id="12" value="KubernetesPodOperator&#xa;(runs in airflow ns)" style="rounded=1;fontSize=10;fontStyle=1;fillColor=#647687;fontColor=#ffffff;strokeColor=#314354;" parent="10" vertex="1">
           <mxGeometry x="20" y="120" width="210" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="13" value="Azure Blob / GCP BQ&#xa;→ pgvector / PostgreSQL" style="rounded=1;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=10;" vertex="1" parent="10">
+        <mxCell id="13" value="Azure Blob / GCP BQ&#xa;→ pgvector / PostgreSQL" style="rounded=1;fontSize=10;fontStyle=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" parent="10" vertex="1">
           <mxGeometry x="20" y="200" width="210" height="50" as="geometry" />
         </mxCell>
-
-        <!-- Stage 2: Feature Engineering -->
-        <mxCell id="20" value="2. Feature Engineering" style="swimlane;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+        <mxCell id="20" value="2. Feature Engineering" style="swimlane;fontSize=12;fontStyle=1;" parent="1" vertex="1">
           <mxGeometry x="340" y="100" width="260" height="300" as="geometry" />
         </mxCell>
-        <mxCell id="21" value="Airflow DAG&#xa;feature_pipeline" style="rounded=1;fillColor=#ffffff;strokeColor=#82b366;fontSize=10;" vertex="1" parent="20">
+        <mxCell id="21" value="Airflow DAG&#xa;feature_pipeline" style="rounded=1;fontSize=10;fontStyle=1;fillColor=#6a00ff;fontColor=#ffffff;strokeColor=#3700CC;" parent="20" vertex="1">
           <mxGeometry x="20" y="50" width="210" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="22" value="Embedding generation&#xa;nomic-embed-text via Ollama" style="rounded=1;fillColor=#ffffff;strokeColor=#82b366;fontSize=10;" vertex="1" parent="20">
+        <mxCell id="22" value="Embedding generation&#xa;nomic-embed-text via Ollama" style="rounded=1;fontSize=10;fontStyle=1;fillColor=#6d8764;fontColor=#ffffff;strokeColor=#3A5431;" parent="20" vertex="1">
           <mxGeometry x="20" y="120" width="210" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="23" value="Feature store → pgvector&#xa;HNSW index refresh" style="rounded=1;fillColor=#ffffff;strokeColor=#82b366;fontSize=10;" vertex="1" parent="20">
+        <mxCell id="23" value="Feature store → pgvector&#xa;HNSW index refresh" style="rounded=1;fontSize=10;fontStyle=1;fillColor=#0050ef;fontColor=#ffffff;strokeColor=#001DBC;" parent="20" vertex="1">
           <mxGeometry x="20" y="200" width="210" height="50" as="geometry" />
         </mxCell>
-
-        <!-- Stage 3: Training -->
-        <mxCell id="30" value="3. Training / Fine-tune" style="swimlane;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+        <mxCell id="30" value="3. Training / Fine-tune" style="swimlane;fontSize=12;fontStyle=1;" parent="1" vertex="1">
           <mxGeometry x="640" y="100" width="280" height="300" as="geometry" />
         </mxCell>
-        <mxCell id="31" value="Airflow DAG&#xa;model_train" style="rounded=1;fillColor=#ffffff;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="30">
+        <mxCell id="31" value="Airflow DAG&#xa;model_train" style="rounded=1;fontSize=10;fontStyle=1;fillColor=#d80073;fontColor=#ffffff;strokeColor=#A50040;" parent="30" vertex="1">
           <mxGeometry x="20" y="50" width="230" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="32" value="KubeRay RayJob&#xa;GPU spot nodes (NC4as T4)" style="rounded=1;fillColor=#ffffff;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="30">
+        <mxCell id="32" value="KubeRay RayJob&#xa;GPU spot nodes (NC4as T4)" style="rounded=1;fontSize=10;fillColor=#76608a;strokeColor=#432D57;fontColor=#ffffff;fontStyle=1" parent="30" vertex="1">
           <mxGeometry x="20" y="120" width="230" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="33" value="MLflow tracking&#xa;log params / metrics / artifacts" style="rounded=1;fillColor=#ffffff;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="30">
-          <mxGeometry x="20" y="200" width="230" height="50" as="geometry" />
+        <mxCell id="33" value="MLflow tracking&#xa;log params / metrics / artifacts" style="rounded=1;fontSize=10;fontStyle=1;fillColor=#d80073;fontColor=#ffffff;strokeColor=#A50040;" parent="30" vertex="1">
+          <mxGeometry x="25" y="200" width="230" height="50" as="geometry" />
         </mxCell>
-
-        <!-- Stage 4: Registry -->
-        <mxCell id="40" value="4. Model Registry" style="swimlane;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+        <mxCell id="40" value="4. Model Registry" style="swimlane;fontSize=12;fontStyle=1;" parent="1" vertex="1">
           <mxGeometry x="960" y="100" width="260" height="300" as="geometry" />
         </mxCell>
-        <mxCell id="41" value="MLflow Model Registry&#xa;(Staging → Production)" style="rounded=1;fillColor=#ffffff;strokeColor=#9673a6;fontSize=10;" vertex="1" parent="40">
+        <mxCell id="41" value="MLflow Model Registry&#xa;(Staging → Production)" style="rounded=1;fontSize=10;fontStyle=1;fillColor=#008a00;fontColor=#ffffff;strokeColor=#005700;" parent="40" vertex="1">
           <mxGeometry x="20" y="50" width="210" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="42" value="Artifacts → Azure Blob&#xa;mlflow-artifacts container" style="rounded=1;fillColor=#ffffff;strokeColor=#9673a6;fontSize=10;" vertex="1" parent="40">
+        <mxCell id="42" value="Artifacts → Azure Blob&#xa;mlflow-artifacts container" style="rounded=1;fontSize=10;fontStyle=1;fillColor=#e51400;fontColor=#ffffff;strokeColor=#B20000;" parent="40" vertex="1">
           <mxGeometry x="20" y="120" width="210" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="43" value="Airflow DAG trigger&#xa;→ promote on metric gate" style="rounded=1;fillColor=#ffffff;strokeColor=#9673a6;fontSize=10;" vertex="1" parent="40">
+        <mxCell id="43" value="Airflow DAG trigger&#xa;→ promote on metric gate" style="rounded=1;fontSize=10;fontStyle=1;fillColor=#6a00ff;fontColor=#ffffff;strokeColor=#3700CC;" parent="40" vertex="1">
           <mxGeometry x="20" y="200" width="210" height="50" as="geometry" />
         </mxCell>
-
-        <!-- Stage 5: Serving -->
-        <mxCell id="50" value="5. Model Serving" style="swimlane;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="340" y="480" width="560" height="280" as="geometry" />
+        <mxCell id="50" value="5. Model Serving" style="swimlane;fontSize=12;fontStyle=1;" parent="1" vertex="1">
+          <mxGeometry x="330" y="550" width="560" height="280" as="geometry" />
         </mxCell>
-        <mxCell id="51" value="KServe InferenceService&#xa;warble.io/v1alpha1 WarbleApp (mlServing: enabled)" style="rounded=1;fillColor=#ffffff;strokeColor=#b85450;fontSize=10;fontStyle=1;" vertex="1" parent="50">
+        <mxCell id="51" value="KServe InferenceService&#xa;warble.io/v1alpha1 WarbleApp (mlServing: enabled)" style="rounded=1;fontSize=10;fontStyle=1;fillColor=#1ba1e2;fontColor=#ffffff;strokeColor=#006EAF;" parent="50" vertex="1">
           <mxGeometry x="20" y="50" width="510" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="52" value="Canary / Shadow rollout&#xa;(traffic split via Knative)" style="rounded=1;fillColor=#ffffff;strokeColor=#b85450;fontSize=10;" vertex="1" parent="50">
+        <mxCell id="52" value="Canary / Shadow rollout&#xa;(traffic split via Knative)" style="rounded=1;fontSize=10;fontStyle=1;fillColor=#6d8764;fontColor=#ffffff;strokeColor=#3A5431;" parent="50" vertex="1">
           <mxGeometry x="20" y="120" width="230" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="53" value="Ollama runtime (GPU spot)&#xa;llama3.2 / mistral / custom" style="rounded=1;fillColor=#ffffff;strokeColor=#b85450;fontSize=10;" vertex="1" parent="50">
+        <mxCell id="53" value="Ollama runtime (GPU spot)&#xa;llama3.2 / mistral / custom" style="rounded=1;fontSize=10;fontStyle=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" parent="50" vertex="1">
           <mxGeometry x="270" y="120" width="230" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="54" value="OpenFaaS function&#xa;(pre/post-process wrapper)" style="rounded=1;fillColor=#ffffff;strokeColor=#b85450;fontSize=10;" vertex="1" parent="50">
+        <mxCell id="54" value="OpenFaaS function&#xa;(pre/post-process wrapper)" style="rounded=1;fontSize=10;fontStyle=1;fillColor=#a20025;fontColor=#ffffff;strokeColor=#6F0000;" parent="50" vertex="1">
           <mxGeometry x="20" y="190" width="480" height="50" as="geometry" />
         </mxCell>
-
-        <!-- Stage 6: Monitoring -->
-        <mxCell id="60" value="6. Monitoring &amp; Feedback" style="swimlane;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+        <mxCell id="60" value="6. Monitoring &amp; Feedback" style="swimlane;fontSize=12;fontStyle=1;fillColor=none;" parent="1" vertex="1">
           <mxGeometry x="960" y="480" width="260" height="280" as="geometry" />
         </mxCell>
-        <mxCell id="61" value="Prometheus + Grafana&#xa;inference latency / throughput" style="rounded=1;fillColor=#ffffff;strokeColor=#666666;fontSize=10;" vertex="1" parent="60">
+        <mxCell id="61" value="Prometheus + Grafana&#xa;inference latency / throughput" style="rounded=1;fontSize=10;fontStyle=1;fillColor=#fa6800;fontColor=#000000;strokeColor=#C73500;" parent="60" vertex="1">
           <mxGeometry x="20" y="50" width="210" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="62" value="MLflow model metrics&#xa;accuracy drift detection" style="rounded=1;fillColor=#ffffff;strokeColor=#666666;fontSize=10;" vertex="1" parent="60">
+        <mxCell id="62" value="MLflow model metrics&#xa;accuracy drift detection" style="rounded=1;fontSize=10;fontStyle=1;fillColor=#647687;strokeColor=#314354;fontColor=#ffffff;" parent="60" vertex="1">
           <mxGeometry x="20" y="120" width="210" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="63" value="Airflow DAG&#xa;retrain trigger on drift" style="rounded=1;fillColor=#ffffff;strokeColor=#666666;fontSize=10;" vertex="1" parent="60">
+        <mxCell id="63" value="Airflow DAG&#xa;retrain trigger on drift" style="rounded=1;fontSize=10;fontStyle=1;fillColor=#a0522d;fontColor=#ffffff;strokeColor=#6D1F00;" parent="60" vertex="1">
           <mxGeometry x="20" y="200" width="210" height="50" as="geometry" />
         </mxCell>
-
-        <!-- Flow arrows -->
-        <mxCell id="70" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#6c8ebf;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" source="10" target="20" parent="1">
+        <mxCell id="70" style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;fontStyle=1" parent="1" source="10" target="20" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="71" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#82b366;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" source="20" target="30" parent="1">
+        <mxCell id="71" style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;fontStyle=1" parent="1" source="20" target="30" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="72" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#d6b656;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" source="30" target="40" parent="1">
+        <mxCell id="72" style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;fontStyle=1" parent="1" source="30" target="40" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="73" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#9673a6;" edge="1" source="40" target="50" parent="1">
+        <mxCell id="73" style="edgeStyle=orthogonalEdgeStyle;fontStyle=1" parent="1" source="40" target="50" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="610" y="250" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="74" style="edgeStyle=orthogonalEdgeStyle;fontStyle=1" parent="1" source="50" target="60" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="74" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#b85450;" edge="1" source="50" target="60" parent="1">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="75" value="retrain loop" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#666666;dashed=1;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" source="60" target="30" parent="1">
+        <mxCell id="75" value="retrain loop" style="edgeStyle=orthogonalEdgeStyle;dashed=1;exitX=0.5;exitY=0;entryX=0.5;entryY=1;fontStyle=1" parent="1" source="60" target="30" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
