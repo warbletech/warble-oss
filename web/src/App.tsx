@@ -1,4 +1,4 @@
-import { Github, ExternalLink, Terminal, ArrowRight, Star, GitBranch, Globe } from "lucide-react";
+import { Github, ExternalLink, Terminal, ArrowRight, Star, GitBranch, Globe, BookOpen, Clock } from "lucide-react";
 
 /* ─── Real SVG logos for each tool ─── */
 const OpenFaaSLogo = () => (
@@ -162,6 +162,70 @@ const PRINCIPLES = [
   },
 ];
 
+/* ─── Blog / case studies ─── */
+const BLOGS = [
+  {
+    tag: "Case Study",
+    tagColor: "#3ddc84",
+    title: "Closed-Loop LLM Fine-Tuning: From Drift to Production in One DAG",
+    summary:
+      "How we wired Airflow drift detection → KubeRay QLoRA training → MLflow promotion → KServe canary rollout into a single automated pipeline. Zero humans in the critical path.",
+    tools: ["Airflow", "KubeRay", "MLflow", "KServe"],
+    readTime: "8 min",
+    href: "https://github.com/warble-tech/warble-oss/blob/main/docs/solution.md",
+  },
+  {
+    tag: "Case Study",
+    tagColor: "#a78bfa",
+    title: "Running Reflexion AI on FRAKMA: Autonomous Incident Resolution",
+    summary:
+      "Deploying an Actor/Critic LLM agent stack with three engine variants — Vertex, Groq, and Ollama — using a single WarbleApp CRD manifest. Swap providers without touching application code.",
+    tools: ["WarbleApp CRD", "Argo CD", "OpenFaaS", "KServe"],
+    readTime: "10 min",
+    href: "https://github.com/warble-tech/warble-oss/blob/main/k8s/reflexion/README.md",
+  },
+  {
+    tag: "Deep Dive",
+    tagColor: "#f97316",
+    title: "Multi-Provider LLM Routing with OpenFaaS: Groq, Vertex, and Ollama Behind One Endpoint",
+    summary:
+      "A single serverless function routes inference requests to the cheapest capable provider. Groq for sub-200ms tasks, Vertex for complex reasoning, Ollama for air-gapped environments.",
+    tools: ["OpenFaaS", "KubeRay", "Prometheus"],
+    readTime: "6 min",
+    href: "https://github.com/warble-tech/warble-oss/blob/main/docs/solution.md",
+  },
+  {
+    tag: "Tutorial",
+    tagColor: "#4f8ef7",
+    title: "WarbleApp CRD: One Manifest to Rule Deployment, Service, Ingress, and InferenceService",
+    summary:
+      "A walkthrough of the warble.io/v1alpha1 operator — how the reconciler works, what resources it creates, and how to wire KServe model serving into a standard application deployment.",
+    tools: ["WarbleApp CRD", "KServe", "cert-manager", "NGINX"],
+    readTime: "7 min",
+    href: "https://github.com/warble-tech/warble-oss/blob/main/operator/README.md",
+  },
+  {
+    tag: "Deep Dive",
+    tagColor: "#f43f5e",
+    title: "MLflow on Kubernetes: Shared PostgreSQL, Azure Blob Artifacts, and Wildcard TLS",
+    summary:
+      "Moving from bundled PostgreSQL to a shared warble-system cluster database, wiring Azure Blob artifact storage, and securing the tracker behind basic-auth nginx ingress with a cert-manager wildcard cert.",
+    tools: ["MLflow", "cert-manager", "NGINX", "Azure Blob"],
+    readTime: "5 min",
+    href: "https://github.com/warble-tech/warble-oss/blob/main/platform/mlflow/values.yaml",
+  },
+  {
+    tag: "Tutorial",
+    tagColor: "#fbbf24",
+    title: "Airflow 3 on AKS: KubernetesExecutor, GitSync DAGs, and Zero Bundled Dependencies",
+    summary:
+      "Upgrading from Airflow 2.9 to 3.x, removing the bundled PostgreSQL in favour of the shared cluster DB, disabling Helm hooks, and writing your first drift-detection DAG with a KubeRay sensor.",
+    tools: ["Airflow", "KubeRay", "MLflow", "Azure Blob"],
+    readTime: "9 min",
+    href: "https://github.com/warble-tech/warble-oss/blob/main/platform/airflow/values.yaml",
+  },
+];
+
 /* ─── OSS inspirations ─── */
 const INSPIRATIONS = [
   { name: "Kubeflow", why: "Proved ML workloads belong on Kubernetes — we took the idea, dropped the complexity.", href: "https://kubeflow.org" },
@@ -217,6 +281,7 @@ export default function App() {
             <a href="#vision" className="hidden sm:block text-[#3a4a6a] hover:text-white transition-colors text-xs font-mono">Vision</a>
             <a href="#stack" className="hidden sm:block text-[#3a4a6a] hover:text-white transition-colors text-xs font-mono">Stack</a>
             <a href="#pipeline" className="hidden sm:block text-[#3a4a6a] hover:text-white transition-colors text-xs font-mono">Pipeline</a>
+            <a href="#blog" className="hidden sm:block text-[#3a4a6a] hover:text-white transition-colors text-xs font-mono">Blog</a>
             <a href="#quickstart" className="hidden sm:block text-[#3a4a6a] hover:text-white transition-colors text-xs font-mono">Quickstart</a>
             <a href="https://github.com/warble-tech/warble-oss" target="_blank" rel="noopener noreferrer"
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#1a2540] hover:border-[#4f8ef7] text-[#c8d4f0] hover:text-white transition-all text-xs font-mono">
@@ -452,6 +517,76 @@ export default function App() {
                 </div>
               </a>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Blog / Case Studies ── */}
+      <section id="blog" className="py-24 px-6 border-b border-[#1a2540]">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-14">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#1a2540] text-[10px] font-mono text-[#3a4a6a] mb-5 uppercase tracking-widest">
+              <BookOpen className="w-3 h-3" /> Case Studies & Guides
+            </div>
+            <h2 className="text-4xl font-black text-white mb-3">FRAKMA in practice.</h2>
+            <p className="text-[#3a4a6a] text-sm max-w-xl mx-auto">
+              Real patterns, real configs, real tradeoffs — from production deployments running on this stack.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {BLOGS.map((post) => (
+              <a key={post.title} href={post.href} target="_blank" rel="noopener noreferrer"
+                className="group flex flex-col p-6 rounded-2xl border border-[#1a2540] bg-[#0c1120] hover:bg-[#0f1628] transition-all relative overflow-hidden">
+                {/* top accent line */}
+                <div className="absolute top-0 left-0 right-0 h-px"
+                  style={{ background: `linear-gradient(to right, transparent, ${post.tagColor}60, transparent)` }} />
+
+                {/* tag + read time */}
+                <div className="flex items-center justify-between mb-4">
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full"
+                    style={{ color: post.tagColor, background: post.tagColor + "15" }}>
+                    {post.tag}
+                  </span>
+                  <span className="flex items-center gap-1 text-[10px] font-mono text-[#2a3550]">
+                    <Clock className="w-3 h-3" /> {post.readTime}
+                  </span>
+                </div>
+
+                {/* title */}
+                <h3 className="font-bold text-white text-sm leading-snug mb-3 group-hover:text-[#e2e8f0] transition-colors flex-1">
+                  {post.title}
+                </h3>
+
+                {/* summary */}
+                <p className="text-[#3a4a6a] text-xs leading-relaxed mb-5 group-hover:text-[#8898b8] transition-colors">
+                  {post.summary}
+                </p>
+
+                {/* tool pills */}
+                <div className="flex flex-wrap gap-1.5 mt-auto">
+                  {post.tools.map(t => (
+                    <span key={t} className="text-[10px] font-mono px-2 py-0.5 rounded-md border border-[#1a2540] text-[#3a4a6a] bg-[#080d18]">
+                      {t}
+                    </span>
+                  ))}
+                </div>
+
+                {/* read link */}
+                <div className="mt-4 flex items-center gap-1 text-[10px] font-mono opacity-0 group-hover:opacity-100 transition-opacity"
+                  style={{ color: post.tagColor }}>
+                  Read <ExternalLink className="w-3 h-3" />
+                </div>
+              </a>
+            ))}
+          </div>
+
+          <div className="mt-10 text-center">
+            <a href="https://github.com/warble-tech/warble-oss/blob/main/docs/solution.md"
+              target="_blank" rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-[#1a2540] hover:border-[#4f8ef7]/60 text-[#c8d4f0] font-semibold text-sm transition-all hover:bg-[#4f8ef7]/5">
+              <BookOpen className="w-4 h-4" /> Read the full solution doc <ArrowRight className="w-3.5 h-3.5" />
+            </a>
           </div>
         </div>
       </section>
