@@ -2,31 +2,34 @@
 # helm repo add community-charts https://community-charts.github.io/helm-charts
 # helm install mlflow community-charts/mlflow -n mlflow --create-namespace -f values.yaml
 
-replicaCount: 2
+replicaCount: 1
 
 image:
-  repository: ghcr.io/mlflow/mlflow
-  tag: "2.13.0"
+  repository: burakince/mlflow
+  tag: "3.7.0"
   pullPolicy: IfNotPresent
 
 backendStore:
-  # PostgreSQL for metadata
   databaseMigration: true
+  databaseConnectionCheck: true
   postgres:
     enabled: true
-    host: mlflow-postgresql
+    host: postgresql.warble-system.svc.cluster.local
     port: 5432
     database: mlflow
-    user: mlflow
-    password: ""  # from secret: mlflow-postgres-secret
+    user: warble
+    password: warble
 
 artifactRoot:
-  # Azure Blob Storage for artifacts
+  proxiedArtifactStorage: true
   azureBlob:
     enabled: true
     storageAccount: warbleosstate
-    storageContainer: mlflow-artifacts
-    # Credentials via AZURE_STORAGE_ACCESS_KEY env from secret: mlflow-azure-secret
+    container: mlflow-artifacts
+    # Access key injected via secret below
+
+serviceAccount:
+  create: true
 
 service:
   type: ClusterIP
@@ -34,19 +37,19 @@ service:
 
 ingress:
   enabled: true
-  ingressClassName: nginx
+  className: nginx
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
     nginx.ingress.kubernetes.io/auth-type: basic
     nginx.ingress.kubernetes.io/auth-secret: mlflow-basic-auth
-    nginx.ingress.kubernetes.io/auth-realm: "MLflow — Warble"
+    nginx.ingress.kubernetes.io/auth-realm: "MLflow - Warble"
   hosts:
     - host: mlflow.frakma.io
       paths:
         - path: /
           pathType: Prefix
   tls:
-    - secretName: mlflow-tls
+    - secretName: frakma-io-wildcard-tls
       hosts:
         - mlflow.frakma.io
 
@@ -55,15 +58,12 @@ resources:
     cpu: 250m
     memory: 512Mi
   limits:
-    cpu: 1
+    cpu: "1"
     memory: 1Gi
-
-postgresql:
-  enabled: true
-  auth:
-    username: mlflow
-    database: mlflow
-    existingSecret: mlflow-postgres-secret
 
 nodeSelector:
   warble.io/pool: workload
+
+# Azure Blob access key injected from secret (key name matches env var name)
+extraSecretNamesForEnvFrom:
+  - mlflow-azure-secret

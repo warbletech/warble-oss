@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Airflow 3 on AKS: KubernetesExecutor, GitSync DAGs, Zero Bundled Deps — FRAKMA Blog</title>
+<meta name="description" content="Upgrading Airflow 2.9 to 3.x on AKS: external PostgreSQL, no Helm hooks, KubernetesExecutor, and writing a drift-detection DAG with a KubeRay sensor."/>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;scroll-behavior:smooth}
+body{background:#050810;color:#c8d4f0;font-family:"Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.6}
+a{color:inherit;text-decoration:none}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:#050810}::-webkit-scrollbar-thumb{background:#1a2540;border-radius:3px}
+nav{position:fixed;top:0;left:0;right:0;z-index:50;border-bottom:1px solid #1a2540;background:rgba(5,8,16,.92);backdrop-filter:blur(12px)}
+.nav-inner{max-width:860px;margin:0 auto;padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between}
+.nav-back{font-size:11px;font-family:"JetBrains Mono",monospace;color:#3a4a6a;transition:color .2s}.nav-back:hover{color:#fff}
+.hero{padding:100px 24px 48px;max-width:860px;margin:0 auto}
+.tag{display:inline-block;font-size:10px;font-family:"JetBrains Mono",monospace;padding:3px 10px;border-radius:999px;margin-bottom:20px;background:#fbbf2418;color:#fbbf24}
+h1{font-size:clamp(26px,5vw,40px);font-weight:900;color:#fff;line-height:1.15;margin-bottom:16px;letter-spacing:-.02em}
+.meta{display:flex;gap:16px;font-size:11px;color:#3a4a6a;font-family:"JetBrains Mono",monospace;margin-bottom:20px;flex-wrap:wrap}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:40px}
+.pill{font-size:10px;font-family:"JetBrains Mono",monospace;padding:3px 10px;border:1px solid #1a2540;border-radius:6px;color:#3a4a6a;background:#0c1120}
+.divider{height:1px;background:#1a2540;max-width:860px;margin:0 auto 40px}
+article{max-width:860px;margin:0 auto;padding:0 24px 80px}
+h2{font-size:20px;font-weight:800;color:#fff;margin:44px 0 12px;letter-spacing:-.01em}
+p{color:#8898b8;font-size:15px;margin-bottom:16px;line-height:1.8}
+ul{color:#8898b8;font-size:15px;padding-left:22px;margin-bottom:16px}
+li{margin-bottom:8px;line-height:1.75}
+strong{color:#c8d4f0}
+pre{background:#080d18;border:1px solid #1a2540;border-radius:12px;padding:20px 24px;overflow-x:auto;margin:20px 0;line-height:1.75}
+code{font-family:"JetBrains Mono","Fira Code",monospace;font-size:13px;color:#c8d4f0}
+.cm{color:#2a3550}.kw{color:#4f8ef7}.str{color:#3ddc84}.fn{color:#a78bfa}.hl{color:#fbbf24}.num{color:#f43f5e}
+.callout{border:1px solid #1a2540;border-left:3px solid #fbbf24;border-radius:8px;padding:14px 18px;margin:24px 0;background:#0c1120}
+.callout strong{display:block;margin-bottom:6px;font-size:10px;font-family:"JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:#fbbf24}
+.callout p{margin:0;font-size:14px}
+table{width:100%;border-collapse:collapse;margin:20px 0;font-size:13px}
+th{text-align:left;padding:10px 14px;border-bottom:1px solid #1a2540;color:#c8d4f0;font-size:10px;font-family:"JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em}
+td{padding:10px 14px;border-bottom:1px solid #0f1628;color:#8898b8;vertical-align:top}
+tr:hover td{background:#0c1120}
+footer{padding:28px 24px;border-top:1px solid #1a2540;background:#080d18}
+.footer-inner{max-width:860px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;font-size:11px;font-family:"JetBrains Mono",monospace;color:#2a3550;flex-wrap:wrap;gap:12px}
+.footer-inner a:hover{color:#fff;transition:color .2s}
+</style>
+</head>
+<body>
+<nav>
+  <div class="nav-inner">
+    <a href="/" style="font-family:'JetBrains Mono',monospace;font-weight:900;font-size:13px;letter-spacing:.15em">
+      <span style="color:#4f8ef7">F</span><span style="color:#a78bfa">R</span><span style="color:#f97316">A</span><span style="color:#3ddc84">K</span><span style="color:#f43f5e">M</span><span style="color:#fbbf24">A</span>
+    </a>
+    <a href="/#blog" class="nav-back">← Blog</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <span class="tag">Tutorial</span>
+  <h1>Airflow 3 on AKS:<br/>KubernetesExecutor, GitSync DAGs, Zero Bundled Dependencies</h1>
+  <div class="meta"><span>Warble Cloud</span><span>·</span><span>9 min read</span><span>·</span><span>Airflow · KubeRay · MLflow · Azure Blob</span></div>
+  <div class="pills">
+    <span class="pill">Airflow 3.1</span><span class="pill">KubernetesExecutor</span><span class="pill">GitSync</span>
+    <span class="pill">KubeRay</span><span class="pill">Azure Blob logs</span><span class="pill">Shared PostgreSQL</span>
+  </div>
+</div>
+<div class="divider"></div>
+
+<article>
+
+<p>Airflow 2.x on FRAKMA worked, but it carried three dependencies we didn't want: a bundled PostgreSQL pod, Redis for the Celery executor, and Helm hooks that blocked GitOps-style upgrades. Airflow 3 fixed most of the scheduling internals, so we took the opportunity to clean up the deployment model at the same time.</p>
+
+<h2>What changed in our setup</h2>
+
+<table>
+  <thead><tr><th>Concern</th><th>Airflow 2.9</th><th>Airflow 3.1 (current)</th></tr></thead>
+  <tbody>
+    <tr><td>Metadata DB</td><td>Bundled Bitnami PostgreSQL pod</td><td>Shared <code>postgresql.warble-system</code></td></tr>
+    <tr><td>Executor</td><td>CeleryExecutor + Redis</td><td>KubernetesExecutor (no Redis)</td></tr>
+    <tr><td>Helm hooks</td><td>DB migrate + create-user as hooks</td><td>Hooks disabled, manual post-install</td></tr>
+    <tr><td>Log storage</td><td>Local pod ephemeral storage</td><td>Azure Blob WASB remote logs</td></tr>
+    <tr><td>Scheduler replicas</td><td>2 (active-active, experimental)</td><td>1 (stable, cost-efficient)</td></tr>
+  </tbody>
+</table>
+
+<h2>Disabling bundled dependencies</h2>
+
+<pre><code><span class="cm"># platform/airflow/values.yaml</span>
+postgresql:
+  enabled: <span class="kw">false</span>    <span class="cm"># use shared warble-system PostgreSQL</span>
+
+redis:
+  enabled: <span class="kw">false</span>    <span class="cm"># KubernetesExecutor needs no queue broker</span>
+
+data:
+  metadataSecretName: <span class="str">airflow-postgres-secret</span>
+  resultBackendSecretName: <span class="str">airflow-broker-url</span>
+
+executor: <span class="str">KubernetesExecutor</span></code></pre>
+
+<p>The secrets hold the full connection string. Create them before Helm install:</p>
+
+<pre><code>kubectl create secret generic airflow-postgres-secret -n airflow \
+  --from-literal=connection=<span class="str">"postgresql+psycopg2://airflow:pass@postgresql.warble-system:5432/airflow"</span>
+
+kubectl create secret generic airflow-broker-url -n airflow \
+  --from-literal=connection=<span class="str">"db+postgresql+psycopg2://airflow:pass@postgresql.warble-system:5432/airflow"</span></code></pre>
+
+<h2>Disabling Helm hooks for GitOps compatibility</h2>
+
+<p>Helm hooks (<code>helm.sh/hook: post-install</code>) run outside of normal reconciliation and don't play well with Argo CD's sync model. With hooks enabled, every Argo CD sync attempts to re-run the DB migration job. We disable them and run migrations manually once:</p>
+
+<pre><code>createUserJob:
+  useHelmHooks: <span class="kw">false</span>
+  applyCustomEnv: <span class="kw">false</span>
+
+migrateDBJob:
+  useHelmHooks: <span class="kw">false</span>
+  applyCustomEnv: <span class="kw">false</span>
+
+webserver:
+  defaultUser:
+    enabled: <span class="kw">false</span>    <span class="cm"># create admin user manually after install</span></code></pre>
+
+<pre><code><span class="cm"># One-time post-install: run DB migration + create admin</span>
+kubectl exec -n airflow deploy/airflow-scheduler -- airflow db migrate
+kubectl exec -n airflow deploy/airflow-webserver -- airflow users create \
+  --username admin --password admin --firstname Admin --lastname User \
+  --role Admin --email admin@frakma.io</code></pre>
+
+<div class="callout">
+  <strong>Why this matters for Argo CD</strong>
+  <p>With <code>useHelmHooks: false</code>, Argo CD treats the Airflow chart like any other Helm release — no hook Jobs to manage, no sync errors on subsequent deploys. The DB migration job only needs to run on first install and version upgrades, not on every reconcile.</p>
+</div>
+
+<h2>Remote logs on Azure Blob</h2>
+
+<p>Task logs stored on the pod's ephemeral filesystem vanish when the KubernetesExecutor task pod terminates. We configure Airflow to ship logs to Azure Blob Storage immediately:</p>
+
+<pre><code>config:
+  logging:
+    remote_logging: <span class="str">"True"</span>
+    remote_base_log_folder: <span class="str">"wasb://airflow-logs@warbleosstate.blob.core.windows.net/"</span>
+    remote_log_conn_id: <span class="str">azure_blob_storage</span></code></pre>
+
+<pre><code><span class="cm"># Create the Airflow connection for blob storage</span>
+kubectl exec -n airflow deploy/airflow-webserver -- airflow connections add \
+  azure_blob_storage \
+  --conn-type wasb \
+  --conn-login warbleosstate \
+  --conn-password <span class="hl">&lt;storage-access-key&gt;</span></code></pre>
+
+<h2>Writing a KubeRay drift-detection DAG</h2>
+
+<p>GitSync pulls DAG files from the <code>dags/</code> directory of this repo every 60 seconds — no Airflow restarts needed. Here's a minimal drift-detection DAG that submits a KubeRay job when drift is detected:</p>
+
+<pre><code><span class="cm"># dags/detect_and_retrain.py</span>
+<span class="kw">from</span> airflow.decorators <span class="kw">import</span> dag, task
+<span class="kw">from</span> airflow.utils.dates <span class="kw">import</span> days_ago
+<span class="kw">from</span> kubernetes <span class="kw">import</span> client, config
+
+<span class="fn">@dag</span>(schedule=<span class="str">"0 6 * * *"</span>, start_date=days_ago(<span class="num">1</span>), catchup=<span class="kw">False</span>,
+     tags=[<span class="str">"llmops"</span>, <span class="str">"drift"</span>])
+<span class="kw">def</span> <span class="fn">detect_and_retrain</span>():
+
+    <span class="fn">@task</span>
+    <span class="kw">def</span> <span class="fn">compute_drift</span>() -> float:
+        <span class="cm"># Query Qdrant for last-24h embeddings, compare to baseline</span>
+        <span class="kw">from</span> qdrant_client <span class="kw">import</span> QdrantClient
+        client = QdrantClient(<span class="str">"qdrant.warble-system.svc.cluster.local"</span>)
+        vectors = client.scroll(<span class="str">"query_embeddings"</span>, limit=<span class="num">500</span>)[<span class="num">0</span>]
+        <span class="kw">return</span> compute_cosine_drift(vectors)
+
+    <span class="fn">@task.branch</span>
+    <span class="kw">def</span> <span class="fn">gate</span>(score: float) -> str:
+        <span class="kw">return</span> <span class="str">"submit_rayjob"</span> <span class="kw">if</span> score > <span class="num">0.15</span> <span class="kw">else</span> <span class="str">"skip"</span>
+
+    <span class="fn">@task</span>
+    <span class="kw">def</span> <span class="fn">submit_rayjob</span>():
+        config.load_incluster_config()
+        batch = client.CustomObjectsApi()
+        batch.create_namespaced_custom_object(
+            group=<span class="str">"ray.io"</span>, version=<span class="str">"v1"</span>, plural=<span class="str">"rayjobs"</span>,
+            namespace=<span class="str">"kuberay"</span>, body=rayjob_manifest()
+        )
+
+    <span class="fn">@task</span>
+    <span class="kw">def</span> <span class="fn">skip</span>():
+        <span class="kw">pass</span>
+
+    score = compute_drift()
+    gate(score) >> [submit_rayjob(), skip()]
+
+detect_and_retrain()</code></pre>
+
+<h2>KubernetesExecutor: what it means in practice</h2>
+
+<p>With KubernetesExecutor, every task runs in its own Kubernetes pod — scheduled, executed, and terminated. There is no worker pool to size or maintain.</p>
+
+<ul>
+  <li><strong>Isolation:</strong> a crashing task kills its pod, not a shared worker process.</li>
+  <li><strong>Resource requests per task:</strong> GPU-intensive tasks get GPU node affinity; lightweight tasks run on the system pool.</li>
+  <li><strong>No queue:</strong> the scheduler submits pod specs directly to the Kubernetes API. Redis is not involved.</li>
+  <li><strong>Cost:</strong> you pay only for the pods that are actively running tasks, not for idle workers waiting for work.</li>
+</ul>
+
+</article>
+
+<div style="border-top:1px solid #1a2540;padding:40px 24px;text-align:center;background:#080d18">
+  <p style="color:#3a4a6a;font-size:12px;font-family:'JetBrains Mono',monospace;margin-bottom:16px">Back to all posts</p>
+  <a href="/#blog" style="display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:12px;border:1px solid #1a2540;color:#c8d4f0;font-size:13px;font-weight:600;transition:all .2s" onmouseover="this.style.borderColor='rgba(251,191,36,.6)';this.style.background='rgba(251,191,36,.05)'" onmouseout="this.style.borderColor='#1a2540';this.style.background='transparent'">
+    ← All case studies
+  </a>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <span><span style="color:#4f8ef7">F</span><span style="color:#a78bfa">R</span><span style="color:#f97316">A</span><span style="color:#3ddc84">K</span><span style="color:#f43f5e">M</span><span style="color:#fbbf24">A</span> &nbsp;·&nbsp; Apache 2.0 &nbsp;·&nbsp; <a href="https://warblecloud.com">by Warble Cloud</a></span>
+    <a href="https://github.com/warble-tech/warble-oss">github.com/warble-tech/warble-oss</a>
+  </div>
+</footer>
+</body>
+</html>

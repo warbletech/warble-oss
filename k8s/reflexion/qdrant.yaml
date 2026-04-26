@@ -1,0 +1,68 @@
+# Qdrant vector DB — used by reflexion-engine for semantic recipe search
+# Not a WarbleApp (infra, not an app) — raw Deployment + Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: qdrant
+  namespace: warble-system
+  labels:
+    app: qdrant
+    warble.io/component: vector-db
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: qdrant
+  template:
+    metadata:
+      labels:
+        app: qdrant
+    spec:
+      nodeSelector:
+        warble.io/pool: workload
+      containers:
+        - name: qdrant
+          image: qdrant/qdrant:v1.11.0
+          ports:
+            - containerPort: 6333
+              name: http
+            - containerPort: 6334
+              name: grpc
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          volumeMounts:
+            - name: qdrant-storage
+              mountPath: /qdrant/storage
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 6333
+            initialDelaySeconds: 5
+            periodSeconds: 10
+      volumes:
+        - name: qdrant-storage
+          emptyDir: {}   # swap for PVC in production
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: qdrant
+  namespace: warble-system
+  labels:
+    app: qdrant
+spec:
+  selector:
+    app: qdrant
+  ports:
+    - name: http
+      port: 6333
+      targetPort: 6333
+    - name: grpc
+      port: 6334
+      targetPort: 6334
+  type: ClusterIP

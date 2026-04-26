@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Enterprise — FRAKMA by Warble Cloud</title>
+<meta name="description" content="Production MLOps and LLMOps infrastructure, deployed and managed by the team that built FRAKMA. Starting at $5,000/month."/>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;scroll-behavior:smooth}
+body{background:#050810;color:#c8d4f0;font-family:"Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.6}
+a{color:inherit;text-decoration:none}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:#050810}::-webkit-scrollbar-thumb{background:#1a2540;border-radius:3px}
+
+/* ── Nav ── */
+nav{position:fixed;top:0;left:0;right:0;z-index:50;border-bottom:1px solid #1a2540;background:rgba(5,8,16,.92);backdrop-filter:blur(12px)}
+.nav-inner{max-width:1100px;margin:0 auto;padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between}
+.nav-logo{font-family:"JetBrains Mono",monospace;font-weight:900;font-size:13px;letter-spacing:.15em}
+.nav-back{font-size:11px;font-family:"JetBrains Mono",monospace;color:#3a4a6a;transition:color .2s}.nav-back:hover{color:#fff}
+
+/* ── Hero ── */
+.hero{position:relative;padding:120px 24px 80px;text-align:center;overflow:hidden}
+.hero-glow{position:absolute;top:60px;left:50%;transform:translateX(-50%);width:700px;height:350px;background:#4f8ef7;opacity:.04;border-radius:50%;filter:blur(60px);pointer-events:none}
+.hero-glow2{position:absolute;top:120px;left:40%;width:300px;height:250px;background:#a78bfa;opacity:.04;border-radius:50%;filter:blur(60px);pointer-events:none}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:5px 14px;border-radius:999px;border:1px solid #1a2540;font-size:10px;font-family:"JetBrains Mono",monospace;color:#4f8ef7;background:#4f8ef708;margin-bottom:24px}
+.dot{width:6px;height:6px;border-radius:50%;background:#3ddc84;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+h1{font-size:clamp(32px,6vw,56px);font-weight:900;color:#fff;line-height:1.1;letter-spacing:-.02em;margin-bottom:20px;max-width:800px;margin-left:auto;margin-right:auto}
+.hero-sub{font-size:18px;color:#8898b8;max-width:560px;margin:0 auto 40px;line-height:1.7}
+.hero-cta{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+.btn-primary{display:inline-flex;align-items:center;gap:8px;padding:14px 32px;border-radius:12px;background:#fff;color:#050810;font-weight:800;font-size:14px;transition:background .2s;box-shadow:0 4px 24px rgba(255,255,255,.08)}
+.btn-primary:hover{background:#e2e8f0}
+.btn-secondary{display:inline-flex;align-items:center;gap:8px;padding:14px 32px;border-radius:12px;border:1px solid #1a2540;color:#c8d4f0;font-weight:600;font-size:14px;transition:all .2s}
+.btn-secondary:hover{border-color:rgba(79,142,247,.6);background:rgba(79,142,247,.05);color:#fff}
+
+/* ── Logos / social proof ── */
+.proof{padding:32px 24px;border-y:1px solid #1a2540;background:#080d18}
+.proof-inner{max-width:900px;margin:0 auto;text-align:center}
+.proof-label{font-size:10px;font-family:"JetBrains Mono",monospace;color:#2a3550;text-transform:uppercase;letter-spacing:.1em;margin-bottom:20px}
+.proof-items{display:flex;flex-wrap:wrap;justify-content:center;gap:32px}
+.proof-item{font-size:11px;font-family:"JetBrains Mono",monospace;color:#2a3550;display:flex;align-items:center;gap:6px}
+.proof-item span{color:#3a4a6a}
+
+/* ── Pricing ── */
+.section{padding:96px 24px;border-bottom:1px solid #1a2540}
+.section-inner{max-width:1100px;margin:0 auto}
+.section-header{text-align:center;margin-bottom:56px}
+.section-tag{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;border:1px solid #1a2540;font-size:10px;font-family:"JetBrains Mono",monospace;color:#3a4a6a;text-transform:uppercase;letter-spacing:.06em;margin-bottom:16px}
+h2{font-size:clamp(24px,4vw,36px);font-weight:900;color:#fff;letter-spacing:-.02em;margin-bottom:12px}
+.section-sub{color:#3a4a6a;font-size:15px;max-width:520px;margin:0 auto}
+
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start}
+.plan{border:1px solid #1a2540;border-radius:20px;padding:32px;background:#0c1120;position:relative;overflow:hidden;transition:border-color .2s}
+.plan:hover{border-color:#2a3550}
+.plan-featured{border-color:#4f8ef740;background:#0c1628}
+.plan-featured:hover{border-color:#4f8ef7}
+.plan-accent{position:absolute;top:0;left:0;right:0;height:2px}
+.plan-badge{position:absolute;top:20px;right:20px;font-size:9px;font-family:"JetBrains Mono",monospace;padding:3px 10px;border-radius:999px;background:#4f8ef718;color:#4f8ef7;border:1px solid #4f8ef730}
+.plan-name{font-size:13px;font-family:"JetBrains Mono",monospace;color:#3a4a6a;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.plan-price{font-size:40px;font-weight:900;color:#fff;letter-spacing:-.03em;line-height:1;margin-bottom:4px}
+.plan-price span{font-size:16px;font-weight:500;color:#3a4a6a}
+.plan-cycle{font-size:12px;font-family:"JetBrains Mono",monospace;color:#2a3550;margin-bottom:24px}
+.plan-desc{font-size:14px;color:#8898b8;margin-bottom:28px;line-height:1.7;min-height:56px}
+.plan-divider{height:1px;background:#1a2540;margin-bottom:24px}
+.plan-features{list-style:none;padding:0;margin-bottom:32px}
+.plan-features li{font-size:13px;color:#8898b8;padding:7px 0;display:flex;align-items:flex-start;gap:10px;border-bottom:1px solid #0f1628}
+.plan-features li:last-child{border-bottom:none}
+.plan-features li::before{content:"✓";color:#3ddc84;font-weight:700;flex-shrink:0;margin-top:1px;font-size:11px}
+.plan-features li.muted::before{color:#2a3550}
+.plan-features li.muted{color:#2a3550}
+.plan-btn{display:block;width:100%;padding:13px;border-radius:12px;font-weight:700;font-size:14px;text-align:center;transition:all .2s;cursor:pointer;border:none}
+.plan-btn-primary{background:#4f8ef7;color:#050810}
+.plan-btn-primary:hover{background:#6ba3f9}
+.plan-btn-white{background:#fff;color:#050810}
+.plan-btn-white:hover{background:#e2e8f0}
+.plan-btn-outline{background:transparent;border:1px solid #1a2540;color:#c8d4f0}
+.plan-btn-outline:hover{border-color:#4f8ef760;background:#4f8ef708;color:#fff}
+.plan-note{text-align:center;font-size:11px;font-family:"JetBrains Mono",monospace;color:#2a3550;margin-top:10px}
+
+/* ── Onboarding ── */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.step{border:1px solid #1a2540;border-radius:16px;padding:24px;background:#0c1120;display:flex;gap:16px;align-items:flex-start}
+.step-num{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:"JetBrains Mono",monospace;font-weight:700;font-size:13px;flex-shrink:0}
+.step-body h3{font-size:14px;font-weight:700;color:#fff;margin-bottom:6px}
+.step-body p{font-size:13px;color:#3a4a6a;line-height:1.6;margin:0}
+
+/* ── Contact ── */
+.contact-card{border:1px solid #1a2540;border-radius:24px;background:#0c1120;padding:48px;max-width:680px;margin:0 auto;text-align:center;position:relative;overflow:hidden}
+.contact-card::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(to right,#4f8ef7,#a78bfa,#f97316)}
+.avatar{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#4f8ef7,#a78bfa);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;color:#fff;margin:0 auto 16px;font-family:"JetBrains Mono",monospace}
+.contact-name{font-size:22px;font-weight:800;color:#fff;margin-bottom:4px}
+.contact-title{font-size:12px;font-family:"JetBrains Mono",monospace;color:#4f8ef7;margin-bottom:8px;letter-spacing:.04em}
+.contact-org{font-size:12px;font-family:"JetBrains Mono",monospace;color:#2a3550;margin-bottom:24px}
+.contact-desc{font-size:14px;color:#8898b8;max-width:440px;margin:0 auto 32px;line-height:1.75}
+.contact-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.contact-btn-email{display:inline-flex;align-items:center;gap:8px;padding:13px 28px;border-radius:12px;background:#4f8ef7;color:#050810;font-weight:700;font-size:14px;transition:background .2s}
+.contact-btn-email:hover{background:#6ba3f9}
+.contact-btn-cal{display:inline-flex;align-items:center;gap:8px;padding:13px 28px;border-radius:12px;border:1px solid #1a2540;color:#c8d4f0;font-weight:600;font-size:14px;transition:all .2s}
+.contact-btn-cal:hover{border-color:#4f8ef760;background:#4f8ef708;color:#fff}
+
+/* ── FAQ ── */
+.faq{display:flex;flex-direction:column;gap:12px;max-width:720px;margin:0 auto}
+.faq-item{border:1px solid #1a2540;border-radius:12px;padding:20px 24px;background:#0c1120}
+.faq-q{font-size:14px;font-weight:700;color:#fff;margin-bottom:8px}
+.faq-a{font-size:14px;color:#3a4a6a;line-height:1.7;margin:0}
+
+/* ── Footer ── */
+footer{padding:28px 24px;border-top:1px solid #1a2540;background:#080d18}
+.footer-inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;font-size:11px;font-family:"JetBrains Mono",monospace;color:#2a3550;flex-wrap:wrap;gap:12px}
+.footer-inner a:hover{color:#fff;transition:color .2s}
+</style>
+</head>
+<body>
+
+<!-- ── Nav ── -->
+<nav>
+  <div class="nav-inner">
+    <a href="/" class="nav-logo">
+      <span style="color:#4f8ef7">F</span><span style="color:#a78bfa">R</span><span style="color:#f97316">A</span><span style="color:#3ddc84">K</span><span style="color:#f43f5e">M</span><span style="color:#fbbf24">A</span>
+    </a>
+    <a href="/" class="nav-back">← frakma.io</a>
+  </div>
+</nav>
+
+<!-- ── Hero ── -->
+<section class="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-glow2"></div>
+  <div class="eyebrow"><span class="dot"></span> Enterprise MLOps &amp; LLMOps</div>
+  <h1>Production-grade ML infrastructure,<br/>deployed by the team that built it.</h1>
+  <p class="hero-sub">
+    FRAKMA fully managed — your cluster, your data, your agents. We handle the platform so your team can focus on the models.
+  </p>
+  <div class="hero-cta">
+    <a href="#pricing" class="btn-primary">See pricing</a>
+    <a href="#contact" class="btn-secondary">Talk to Avinash →</a>
+  </div>
+</section>
+
+<!-- ── Social proof bar ── -->
+<div class="proof">
+  <div class="proof-inner">
+    <p class="proof-label">Built on &amp; managed alongside</p>
+    <div class="proof-items">
+      <span class="proof-item"><span style="color:#4f8ef7">●</span> <span>OpenFaaS</span></span>
+      <span class="proof-item"><span style="color:#a78bfa">●</span> <span>KubeRay</span></span>
+      <span class="proof-item"><span style="color:#f97316">●</span> <span>Argo CD</span></span>
+      <span class="proof-item"><span style="color:#3ddc84">●</span> <span>KServe</span></span>
+      <span class="proof-item"><span style="color:#f43f5e">●</span> <span>MLflow</span></span>
+      <span class="proof-item"><span style="color:#fbbf24">●</span> <span>Airflow</span></span>
+      <span class="proof-item"><span style="color:#4f8ef7">●</span> <span>AKS &amp; GKE</span></span>
+      <span class="proof-item"><span style="color:#3ddc84">●</span> <span>Reflexion AI</span></span>
+    </div>
+  </div>
+</div>
+
+<!-- ── Pricing ── -->
+<section class="section" id="pricing">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag">Pricing</div>
+      <h2>Simple, transparent plans</h2>
+      <p class="section-sub">All plans include cluster setup, platform deployment, and ongoing support. Billed monthly, cancel any time for Starter.</p>
+    </div>
+
+    <div class="plans">
+
+      <!-- Starter -->
+      <div class="plan">
+        <div class="plan-accent" style="background:linear-gradient(to right,#3ddc84,#4f8ef7)"></div>
+        <div class="plan-name">Starter</div>
+        <div class="plan-price">$5,000<span>/mo</span></div>
+        <div class="plan-cycle">billed monthly · cancel any time</div>
+        <div class="plan-desc">Full FRAKMA stack deployed on your AKS or GKE cluster. Ideal for teams moving from notebook-driven ML to production pipelines.</div>
+        <div class="plan-divider"></div>
+        <ul class="plan-features">
+          <li>FRAKMA platform deployment &amp; configuration</li>
+          <li>Up to 3 WarbleApp agent deployments</li>
+          <li>Airflow DAG setup (up to 5 DAGs)</li>
+          <li>MLflow experiment tracking + Azure Blob artifacts</li>
+          <li>Wildcard TLS + NGINX ingress + cert-manager</li>
+          <li>Prometheus + Grafana dashboards</li>
+          <li>Monthly architecture review call</li>
+          <li>Email support · 48h response SLA</li>
+          <li class="muted">Custom agent development</li>
+          <li class="muted">Dedicated Slack channel</li>
+          <li class="muted">SLA &lt; 4h response</li>
+        </ul>
+        <a href="https://buy.stripe.com/5kQ00j0v44Pwaws2U9gIo00" class="plan-btn plan-btn-primary">
+          Get started with Starter
+        </a>
+        <p class="plan-note">Secured by Stripe · No credit card stored</p>
+      </div>
+
+      <!-- Growth — featured -->
+      <div class="plan plan-featured">
+        <div class="plan-accent" style="background:linear-gradient(to right,#4f8ef7,#a78bfa)"></div>
+        <div class="plan-badge">Most popular</div>
+        <div class="plan-name">Growth</div>
+        <div class="plan-price">$15,000<span>/mo</span></div>
+        <div class="plan-cycle">billed monthly · 3-month minimum</div>
+        <div class="plan-desc">Full platform plus custom agent development and priority support. For teams running production LLM workloads and needing faster iteration.</div>
+        <div class="plan-divider"></div>
+        <ul class="plan-features">
+          <li>Everything in Starter</li>
+          <li>Unlimited WarbleApp agent deployments</li>
+          <li>Custom Airflow DAG development (up to 15 DAGs)</li>
+          <li>Reflexion AI engine deployment + LLM provider config</li>
+          <li>KubeRay fine-tuning pipeline setup</li>
+          <li>KServe InferenceService + canary rollout config</li>
+          <li>Dedicated Slack channel</li>
+          <li>Bi-weekly architecture review + roadmap sessions</li>
+          <li>4h response SLA · business hours</li>
+          <li class="muted">24/7 on-call support</li>
+          <li class="muted">On-premises deployment</li>
+        </ul>
+        <a href="https://buy.stripe.com/fZu00jcdMdm2eMIeCRgIo01" class="plan-btn plan-btn-white">
+          Get started with Growth
+        </a>
+        <p class="plan-note">Secured by Stripe · 3-month commitment</p>
+      </div>
+
+      <!-- Enterprise -->
+      <div class="plan">
+        <div class="plan-accent" style="background:linear-gradient(to right,#a78bfa,#f97316)"></div>
+        <div class="plan-name">Enterprise</div>
+        <div class="plan-price" style="font-size:28px;padding-top:6px">Custom</div>
+        <div class="plan-cycle">annual contract · custom terms</div>
+        <div class="plan-desc">White-glove deployment, dedicated infrastructure, compliance requirements, on-premises option. Let's scope it together.</div>
+        <div class="plan-divider"></div>
+        <ul class="plan-features">
+          <li>Everything in Growth</li>
+          <li>Dedicated AKS/GKE cluster or on-premises</li>
+          <li>SOC 2 / HIPAA / GDPR advisory support</li>
+          <li>Multi-cluster and multi-region setup</li>
+          <li>Custom SLA — including 24/7 on-call</li>
+          <li>Staff augmentation (platform engineer embed)</li>
+          <li>Quarterly executive business reviews</li>
+          <li>Private Helm chart registry + operator builds</li>
+          <li>Training &amp; enablement for internal teams</li>
+          <li>Custom billing and invoicing</li>
+        </ul>
+        <a href="#contact" class="plan-btn plan-btn-outline">
+          Contact us for Enterprise pricing
+        </a>
+        <p class="plan-note">Talk to Avinash · avinash@warblecloud.com</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ── Onboarding guide ── -->
+<section class="section" id="onboarding" style="background:#080d18">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag">Onboarding</div>
+      <h2>From sign-up to running cluster<br/>in 5 working days.</h2>
+      <p class="section-sub">A structured onboarding process so nothing gets lost between procurement and production.</p>
+    </div>
+
+    <div class="steps">
+
+      <div class="step">
+        <div class="step-num" style="background:#4f8ef718;color:#4f8ef7">01</div>
+        <div class="step-body">
+          <h3>Purchase &amp; kickoff scheduling</h3>
+          <p>Complete checkout via Stripe (Starter/Growth) or contact us for Enterprise. You'll receive a calendar link for the kickoff call within 2 business hours.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num" style="background:#a78bfa18;color:#a78bfa">02</div>
+        <div class="step-body">
+          <h3>Discovery call with Avinash</h3>
+          <p>60-minute session with our Chief Flow Officer. We map your current ML stack, target use cases, cluster constraints, and define success metrics for month one.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num" style="background:#f9731618;color:#f97316">03</div>
+        <div class="step-body">
+          <h3>Cluster &amp; infrastructure assessment</h3>
+          <p>We review your AKS/GKE cluster, node pool topology, existing namespaces, networking, and secrets management. You get a written assessment with recommendations before we touch anything.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num" style="background:#3ddc8418;color:#3ddc84">04</div>
+        <div class="step-body">
+          <h3>FRAKMA platform deployment</h3>
+          <p>We deploy the full stack: namespaces, cert-manager, NGINX ingress, Argo CD app-of-apps, Airflow, MLflow, KServe, OpenFaaS, and the WarbleApp CRD operator. Wildcard TLS and DNS records wired to your domain.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num" style="background:#f43f5e18;color:#f43f5e">05</div>
+        <div class="step-body">
+          <h3>Agent stack &amp; pipeline setup</h3>
+          <p>We deploy your chosen agent variants (Reflexion engine, custom WarbleApp CRs), wire Airflow DAGs to your data sources, configure MLflow to your artifact store, and validate the end-to-end pipeline.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num" style="background:#fbbf2418;color:#fbbf24">06</div>
+        <div class="step-body">
+          <h3>Handoff, docs &amp; ongoing support</h3>
+          <p>Your team gets a complete runbook, architecture diagrams, and recorded walkthrough. Ongoing support begins immediately — we're in your Slack channel the same day.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ── What you get ── -->
+<section class="section">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag">What's included</div>
+      <h2>The platform, not just the software.</h2>
+      <p class="section-sub">FRAKMA is open source. What you're buying is the expertise, the operational support, and the time you'd otherwise spend figuring it out.</p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px">
+      <div style="border:1px solid #1a2540;border-radius:16px;padding:24px;background:#0c1120">
+        <div style="font-size:20px;margin-bottom:12px">🏗️</div>
+        <div style="font-size:14px;font-weight:700;color:#fff;margin-bottom:8px">Cluster architecture design</div>
+        <p style="font-size:13px;color:#3a4a6a;margin:0;line-height:1.7">Node pool topology, resource quotas, namespace isolation, network policies — designed for your workload profile and budget.</p>
+      </div>
+      <div style="border:1px solid #1a2540;border-radius:16px;padding:24px;background:#0c1120">
+        <div style="font-size:20px;margin-bottom:12px">🔄</div>
+        <div style="font-size:14px;font-weight:700;color:#fff;margin-bottom:8px">GitOps pipeline setup</div>
+        <p style="font-size:13px;color:#3a4a6a;margin:0;line-height:1.7">Argo CD app-of-apps wired to your Git repo. Every platform component managed declaratively — no manual cluster access needed for day-to-day ops.</p>
+      </div>
+      <div style="border:1px solid #1a2540;border-radius:16px;padding:24px;background:#0c1120">
+        <div style="font-size:20px;margin-bottom:12px">🤖</div>
+        <div style="font-size:14px;font-weight:700;color:#fff;margin-bottom:8px">LLM agent deployment</div>
+        <p style="font-size:13px;color:#3a4a6a;margin:0;line-height:1.7">Reflexion AI engine variants configured and deployed. Actor/Critic loop tuned to your incident taxonomy. Provider selection (Vertex, Groq, Ollama) based on your latency and cost requirements.</p>
+      </div>
+      <div style="border:1px solid #1a2540;border-radius:16px;padding:24px;background:#0c1120">
+        <div style="font-size:20px;margin-bottom:12px">📊</div>
+        <div style="font-size:14px;font-weight:700;color:#fff;margin-bottom:8px">Observability stack</div>
+        <p style="font-size:13px;color:#3a4a6a;margin:0;line-height:1.7">Prometheus, Grafana dashboards for model metrics, LLM token costs, pipeline health, and cluster utilisation. Alerting rules configured for your SLOs.</p>
+      </div>
+      <div style="border:1px solid #1a2540;border-radius:16px;padding:24px;background:#0c1120">
+        <div style="font-size:20px;margin-bottom:12px">🔐</div>
+        <div style="font-size:14px;font-weight:700;color:#fff;margin-bottom:8px">Secrets &amp; TLS management</div>
+        <p style="font-size:13px;color:#3a4a6a;margin:0;line-height:1.7">cert-manager wildcard certificates via Cloudflare DNS-01. Kubernetes Secrets wired to all platform components. Key rotation procedures documented.</p>
+      </div>
+      <div style="border:1px solid #1a2540;border-radius:16px;padding:24px;background:#0c1120">
+        <div style="font-size:20px;margin-bottom:12px">📦</div>
+        <div style="font-size:14px;font-weight:700;color:#fff;margin-bottom:8px">Image registry &amp; CI/CD</div>
+        <p style="font-size:13px;color:#3a4a6a;margin:0;line-height:1.7">ACR setup, GitHub Actions workflows for image build and guided manual deploy. Build matrix, image tag strategy, and production approval gates configured.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Contact ── -->
+<section class="section" id="contact" style="background:#080d18">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag">Talk to us</div>
+      <h2>Start with a conversation.</h2>
+      <p class="section-sub">No sales deck. No qualification form. Just a direct line to the person who will run your onboarding.</p>
+    </div>
+
+    <div class="contact-card">
+      <div class="avatar">AP</div>
+      <div class="contact-name">Avinash Patil</div>
+      <div class="contact-title">Chief Flow Officer</div>
+      <div class="contact-org">Warble Cloud &nbsp;·&nbsp; warblecloud.com</div>
+      <p class="contact-desc">
+        I lead all enterprise onboarding and platform architecture engagements at Warble Cloud.
+        If you're evaluating FRAKMA for production, I'm the right person to talk to — whether that's a 20-minute intro call or a detailed technical deep-dive.
+      </p>
+      <div class="contact-actions">
+        <a href="mailto:avinash@warblecloud.com?subject=FRAKMA Enterprise Enquiry&body=Hi Avinash,%0A%0AI'm interested in deploying FRAKMA for [describe your use case].%0A%0AOur cluster target is [AKS / GKE / on-prem].%0A%0ALooking forward to connecting.%0A" class="contact-btn-email">
+          ✉ avinash@warblecloud.com
+        </a>
+        <a href="https://cal.com/warble-cloud" target="_blank" rel="noopener noreferrer" class="contact-btn-cal">
+          📅 Schedule a call
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FAQ ── -->
+<section class="section">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag">FAQ</div>
+      <h2>Common questions</h2>
+    </div>
+    <div class="faq">
+      <div class="faq-item">
+        <p class="faq-q">Do I need to give you access to my cluster?</p>
+        <p class="faq-a">For deployment we need temporary cluster-admin access, which we'll coordinate with your team. We use a dedicated service account scoped to the namespaces we manage, and we hand everything back documented in your Git repo. You're never locked out or dependent on us to make changes.</p>
+      </div>
+      <div class="faq-item">
+        <p class="faq-q">We're already using Kubeflow / SageMaker — can FRAKMA run alongside it?</p>
+        <p class="faq-a">Yes. FRAKMA is namespace-scoped and doesn't conflict with existing cluster workloads. The WarbleApp CRD uses its own API group (warble.io) and the operator runs in its own namespace. We've migrated teams from both Kubeflow and SageMaker Pipelines without downtime.</p>
+      </div>
+      <div class="faq-item">
+        <p class="faq-q">Can we use our existing PostgreSQL or artifact store?</p>
+        <p class="faq-a">Absolutely. Airflow and MLflow both support external PostgreSQL — we configure them to point at your existing instance. For artifact storage we support Azure Blob, GCS, and S3. We document the configuration in your Helm values files so it's reproducible.</p>
+      </div>
+      <div class="faq-item">
+        <p class="faq-q">What if we want to switch LLM providers?</p>
+        <p class="faq-a">That's one of the core design goals of FRAKMA. Each engine variant is a separate WarbleApp manifest. Switching from Vertex to Groq is a single kubectl apply — no code changes, no redeployment of the full stack. We set up all three variants during onboarding so you can switch at any time.</p>
+      </div>
+      <div class="faq-item">
+        <p class="faq-q">How does billing work? Can I cancel?</p>
+        <p class="faq-a">Starter is month-to-month via Stripe — cancel any time with 30 days notice. Growth requires a 3-month minimum. Enterprise is annual with custom payment terms. All plans are invoiced transparently; no hidden infrastructure markup — you pay your cloud provider directly.</p>
+      </div>
+      <div class="faq-item">
+        <p class="faq-q">Is FRAKMA itself open source? What am I paying for?</p>
+        <p class="faq-a">Yes — FRAKMA is Apache 2.0, always. You're paying for deployment expertise, operational support, custom agent and DAG development, and the time saved not figuring out how six OSS tools compose in production. You can cancel and run everything yourself at any point — that's the point of open source.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-inner">
+    <span>
+      <span style="color:#4f8ef7">F</span><span style="color:#a78bfa">R</span><span style="color:#f97316">A</span><span style="color:#3ddc84">K</span><span style="color:#f43f5e">M</span><span style="color:#fbbf24">A</span>
+      &nbsp;·&nbsp; Apache 2.0 &nbsp;·&nbsp; <a href="https://warblecloud.com">by Warble Cloud</a>
+    </span>
+    <div style="display:flex;gap:20px">
+      <a href="/">frakma.io</a>
+      <a href="/#blog">Blog</a>
+      <a href="https://github.com/warble-tech/warble-oss">GitHub</a>
+      <a href="mailto:avinash@warblecloud.com">avinash@warblecloud.com</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

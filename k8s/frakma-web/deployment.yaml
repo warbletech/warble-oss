@@ -13,9 +13,11 @@ spec:
       labels:
         app: frakma-web
     spec:
+      nodeSelector:
+        warble.io/pool: workload
       containers:
         - name: frakma-web
-          image: us-central1-docker.pkg.dev/warble-tech/warble/frakma-web:latest
+          image: warbleoss.azurecr.io/frakma-web:latest
           ports:
             - containerPort: 80
           resources:

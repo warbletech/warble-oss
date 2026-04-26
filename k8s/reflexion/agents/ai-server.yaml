@@ -1,0 +1,32 @@
+# Reflexion AI Server — Python FastAPI (hypothesis engine, healing, metrics)
+# port: 8000 tells the reconciler to wire the Service + Ingress backend to 8000.
+apiVersion: warble.io/v1alpha1
+kind: WarbleApp
+metadata:
+  name: reflexion-ai-server
+  namespace: warble-system
+  labels:
+    warble.io/agent: ai-server
+spec:
+  stack: api
+  image: warbleoss.azurecr.io/reflexion-ai-server:latest
+  replicas: 1
+  port: 8000
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+  env:
+    - name: GOOGLE_CLOUD_PROJECT
+      valueFrom:
+        secretKeyRef:
+          name: reflexion-secrets
+          key: GOOGLE_CLOUD_PROJECT
+    - name: DATABASE_URL
+      valueFrom:
+        secretKeyRef:
+          name: reflexion-secrets
+          key: DATABASE_URL

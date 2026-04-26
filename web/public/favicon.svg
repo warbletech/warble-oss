@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="12" fill="#050810"/>
+  <!-- F -->
+  <text x="2"  y="46" font-family="monospace" font-size="14" font-weight="900" fill="#4f8ef7">F</text>
+  <!-- R -->
+  <text x="12" y="46" font-family="monospace" font-size="14" font-weight="900" fill="#a78bfa">R</text>
+  <!-- A -->
+  <text x="22" y="46" font-family="monospace" font-size="14" font-weight="900" fill="#f97316">A</text>
+  <!-- K -->
+  <text x="33" y="46" font-family="monospace" font-size="14" font-weight="900" fill="#3ddc84">K</text>
+  <!-- M -->
+  <text x="43" y="46" font-family="monospace" font-size="14" font-weight="900" fill="#f43f5e">M</text>
+  <!-- A -->
+  <text x="53" y="46" font-family="monospace" font-size="14" font-weight="900" fill="#fbbf24">A</text>
+</svg>

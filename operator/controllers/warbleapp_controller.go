@@ -13,6 +13,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/intstr"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/log"
@@ -64,8 +65,16 @@ func (r *WarbleAppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 	return r.updateStatus(ctx, app)
 }
 
+func appPort(app *warblev1alpha1.WarbleApp) int32 {
+	if app.Spec.Port > 0 {
+		return app.Spec.Port
+	}
+	return 8080
+}
+
 func (r *WarbleAppReconciler) reconcileDeployment(ctx context.Context, app *warblev1alpha1.WarbleApp) error {
 	replicas := app.Spec.Replicas
+	port := appPort(app)
 	deploy := &appsv1.Deployment{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      app.Name,
@@ -81,6 +90,7 @@ func (r *WarbleAppReconciler) reconcileDeployment(ctx context.Context, app *warb
 					Containers: []corev1.Container{{
 						Name:  app.Name,
 						Image: app.Spec.Image,
+						Ports: []corev1.ContainerPort{{ContainerPort: port, Name: "http"}},
 					}},
 					NodeSelector: map[string]string{"warble.io/pool": "workload"},
 				},
@@ -114,7 +124,7 @@ func (r *WarbleAppReconciler) reconcileService(ctx context.Context, app *warblev
 		},
 		Spec: corev1.ServiceSpec{
 			Selector: labelsFor(app),
-			Ports:    []corev1.ServicePort{{Port: 8080, Name: "http"}},
+			Ports:    []corev1.ServicePort{{Port: appPort(app), TargetPort: intstr(appPort(app)), Name: "http"}},
 			Type:     corev1.ServiceTypeClusterIP,
 		},
 	}
@@ -153,7 +163,7 @@ func (r *WarbleAppReconciler) reconcileIngress(ctx context.Context, app *warblev
 							Backend: networkingv1.IngressBackend{
 								Service: &networkingv1.IngressServiceBackend{
 									Name: app.Name,
-									Port: networkingv1.ServiceBackendPort{Number: 8080},
+									Port: networkingv1.ServiceBackendPort{Number: appPort(app)},
 								},
 							},
 						}},
@@ -208,6 +218,10 @@ func (r *WarbleAppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Owns(&corev1.Service{}).
 		Owns(&networkingv1.Ingress{}).
 		Complete(r)
+}
+
+func intstr(port int32) intstr.IntOrString {
+	return intstr.FromInt32(port)
 }
 
 func labelsFor(app *warblev1alpha1.WarbleApp) map[string]string {

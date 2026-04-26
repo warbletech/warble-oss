@@ -1,0 +1,31 @@
+# Reflexion Executor — dry-run action executor with guardrails
+# Validates SLO impact (<95% threshold) + blast radius (max 3) before executing.
+apiVersion: warble.io/v1alpha1
+kind: WarbleApp
+metadata:
+  name: reflexion-executor
+  namespace: warble-system
+  labels:
+    warble.io/agent: executor
+spec:
+  stack: reflexion
+  image: warbleoss.azurecr.io/reflexion-executor:latest
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  env:
+    - name: DATABASE_URL
+      valueFrom:
+        secretKeyRef:
+          name: reflexion-secrets
+          key: DATABASE_URL
+    - name: GOOGLE_CLOUD_PROJECT
+      valueFrom:
+        secretKeyRef:
+          name: reflexion-secrets
+          key: GOOGLE_CLOUD_PROJECT
