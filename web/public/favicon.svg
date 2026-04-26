@@ -1,15 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="12" fill="#050810"/>
-  <!-- F -->
-  <text x="2"  y="46" font-family="monospace" font-size="14" font-weight="900" fill="#4f8ef7">F</text>
-  <!-- R -->
-  <text x="12" y="46" font-family="monospace" font-size="14" font-weight="900" fill="#a78bfa">R</text>
-  <!-- A -->
-  <text x="22" y="46" font-family="monospace" font-size="14" font-weight="900" fill="#f97316">A</text>
-  <!-- K -->
-  <text x="33" y="46" font-family="monospace" font-size="14" font-weight="900" fill="#3ddc84">K</text>
-  <!-- M -->
-  <text x="43" y="46" font-family="monospace" font-size="14" font-weight="900" fill="#f43f5e">M</text>
-  <!-- A -->
-  <text x="53" y="46" font-family="monospace" font-size="14" font-weight="900" fill="#fbbf24">A</text>
+  <rect width="64" height="64" rx="14" fill="#050810"/>
+  <!-- F - blue bar -->
+  <rect x="7"  y="10" width="7" height="44" rx="2" fill="#4f8ef7"/>
+  <rect x="7"  y="10" width="18" height="7"  rx="2" fill="#4f8ef7"/>
+  <rect x="7"  y="30" width="14" height="6"  rx="2" fill="#4f8ef7"/>
+  <!-- R - purple bar -->
+  <rect x="29" y="10" width="7" height="44" rx="2" fill="#a78bfa"/>
+  <rect x="29" y="10" width="18" height="6"  rx="2" fill="#a78bfa"/>
+  <rect x="29" y="28" width="16" height="6"  rx="2" fill="#a78bfa"/>
+  <rect x="38" y="34" width="9"  height="20" rx="2" fill="#a78bfa"/>
+  <!-- dot accent - orange/green/red/gold row -->
+  <rect x="7"  y="58" width="10" height="4" rx="2" fill="#f97316"/>
+  <rect x="20" y="58" width="10" height="4" rx="2" fill="#3ddc84"/>
+  <rect x="33" y="58" width="10" height="4" rx="2" fill="#f43f5e"/>
+  <rect x="46" y="58" width="10" height="4" rx="2" fill="#fbbf24"/>
 </svg>
