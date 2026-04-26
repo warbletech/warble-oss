@@ -52,22 +52,6 @@ tr:hover td{background:#0c1120}
 footer{padding:28px 24px;border-top:1px solid #1a2540;background:#080d18}
 .footer-inner{max-width:860px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;font-size:11px;font-family:"JetBrains Mono",monospace;color:#2a3550;flex-wrap:wrap;gap:12px}
 .footer-inner a:hover{color:#fff;transition:color .2s}
-
-.pw-wrap{position:relative;margin-top:0}
-.pw-blur{filter:blur(5px);pointer-events:none;user-select:none;max-height:320px;overflow:hidden;mask-image:linear-gradient(to bottom,black 0%,transparent 80%);-webkit-mask-image:linear-gradient(to bottom,black 0%,transparent 80%)}
-.pw-gate{position:relative;z-index:10;margin:-40px 0 0;text-align:center;padding:48px 24px 56px;background:linear-gradient(to bottom,transparent,#050810 18%,#050810)}
-.pw-gate-card{display:inline-block;border:1px solid #1a2540;border-radius:20px;background:#0c1120;padding:40px 48px;max-width:560px;width:100%;position:relative;overflow:hidden}
-.pw-gate-card::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(to right,#4f8ef7,#a78bfa,#f97316)}
-.pw-lock{font-size:28px;margin-bottom:12px}
-.pw-title{font-size:20px;font-weight:900;color:#fff;margin-bottom:8px;letter-spacing:-.01em}
-.pw-sub{font-size:14px;color:#3a4a6a;margin-bottom:28px;line-height:1.7}
-.pw-sub strong{color:#8898b8}
-.pw-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-.pw-btn-primary{display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:12px;background:#4f8ef7;color:#fff;font-weight:700;font-size:14px;transition:background .2s}
-.pw-btn-primary:hover{background:#6ba3f9}
-.pw-btn-secondary{display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:12px;border:1px solid #1a2540;color:#c8d4f0;font-weight:600;font-size:14px;transition:all .2s}
-.pw-btn-secondary:hover{border-color:#4f8ef760;background:#4f8ef708}
-.pw-note{margin-top:16px;font-size:11px;font-family:'JetBrains Mono',monospace;color:#2a3550}
 </style>
 </head>
 <body>
@@ -238,45 +222,5 @@ spec:
     <a href="https://github.com/warble-tech/frakma-oss">github.com/warble-tech/frakma-oss</a>
   </div>
 </footer>
-
-<script>
-(function(){
-  var article = document.querySelector('article');
-  if(!article) return;
-  var h2s = article.querySelectorAll('h2');
-  var cutAt = h2s[2]; // gate after 2nd h2 (index 2 = 3rd)
-  if(!cutAt) return;
-
-  // collect everything from cutAt to end of article
-  var nodes = [];
-  var el = cutAt;
-  while(el){ nodes.push(el); el = el.nextSibling; }
-
-  // build blur wrapper
-  var wrap = document.createElement('div');
-  wrap.className = 'pw-wrap';
-
-  var blur = document.createElement('div');
-  blur.className = 'pw-blur';
-  nodes.forEach(function(n){ blur.appendChild(n); });
-
-  var gate = document.createElement('div');
-  gate.className = 'pw-gate';
-  gate.innerHTML = '<div class="pw-gate-card">'
-    + '<div class="pw-lock">&#128274;</div>'
-    + '<div class="pw-title">This content is for FRAKMA Enterprise</div>'
-    + '<div class="pw-sub">Full deep-dives, production configs, and case studies are available to <strong>FRAKMA Enterprise</strong> customers. Starting at <strong>$5,000/month</strong> — we deploy the full stack and hand it off running.</div>'
-    + '<div class="pw-btns">'
-    + '<a class="pw-btn-primary" href="/enterprise.html">Learn about Enterprise &rarr;</a>'
-    + '<a class="pw-btn-secondary" href="https://buy.stripe.com/5kQ00j0v44Pwaws2U9gIo00">Get Starter &mdash; $5k/mo</a>'
-    + '</div>'
-    + '<div class="pw-note">Already a customer? Contact <a href="mailto:avinash@warblecloud.com" style="color:#4f8ef7">avinash@warblecloud.com</a></div>'
-    + '</div>';
-
-  wrap.appendChild(blur);
-  wrap.appendChild(gate);
-  article.appendChild(wrap);
-})();
-</script>
 </body>
 </html>
