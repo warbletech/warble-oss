@@ -46,7 +46,7 @@ We also just launched **FRAKMA Enterprise** for teams that want us to deploy and
 Starting at $5,000/month — we assess your cluster, deploy the full FRAKMA stack, wire your agent workflows, and hand it off running.
 
 If that's you, reach out directly: **avinash@warblecloud.com**
-Or book a 30-min call: cal.com/warble-cloud
+Or book a 30-min call: cal.com/frakma.io
 
 ---
 
