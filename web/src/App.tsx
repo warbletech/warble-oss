@@ -283,6 +283,10 @@ export default function App() {
             <a href="#pipeline" className="hidden sm:block text-[#3a4a6a] hover:text-white transition-colors text-xs font-mono">Pipeline</a>
             <a href="#blog" className="hidden sm:block text-[#3a4a6a] hover:text-white transition-colors text-xs font-mono">Blog</a>
             <a href="#quickstart" className="hidden sm:block text-[#3a4a6a] hover:text-white transition-colors text-xs font-mono">Quickstart</a>
+            <a href="/enterprise.html"
+              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#4f8ef7]/10 border border-[#4f8ef7]/30 hover:border-[#4f8ef7]/70 text-[#4f8ef7] hover:text-white transition-all text-xs font-mono font-semibold">
+              Enterprise
+            </a>
             <a href="https://github.com/warble-tech/warble-oss" target="_blank" rel="noopener noreferrer"
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#1a2540] hover:border-[#4f8ef7] text-[#c8d4f0] hover:text-white transition-all text-xs font-mono">
               <Github className="w-3.5 h-3.5" /> GitHub
@@ -675,6 +679,37 @@ export default function App() {
             className="inline-flex items-center gap-2 text-sm font-mono text-[#3a4a6a] hover:text-white transition-colors">
             warblecloud.com <ExternalLink className="w-3.5 h-3.5" />
           </a>
+        </div>
+      </section>
+
+      {/* ── Enterprise CTA ── */}
+      <section className="py-20 px-6 border-b border-[#1a2540] bg-[#080d18]">
+        <div className="max-w-3xl mx-auto text-center">
+          <div className="relative rounded-2xl border border-[#4f8ef7]/20 bg-[#0c1628] px-8 py-12 overflow-hidden">
+            {/* glow */}
+            <div className="absolute inset-0 bg-gradient-to-br from-[#4f8ef7]/5 via-transparent to-[#a78bfa]/5 pointer-events-none" />
+            <div className="relative">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#4f8ef7]/20 text-[10px] font-mono text-[#4f8ef7] mb-5 uppercase tracking-widest bg-[#4f8ef7]/5">
+                Enterprise
+              </div>
+              <h2 className="text-3xl font-black text-white mb-4">
+                Need FRAKMA deployed and managed for you?
+              </h2>
+              <p className="text-[#8898b8] max-w-lg mx-auto mb-8 leading-relaxed text-sm">
+                We handle cluster setup, GitOps wiring, agent deployment, and ongoing support — starting at <span className="text-white font-semibold">$5,000/month</span>. Talk directly to our Chief Flow Officer.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-4">
+                <a href="/enterprise.html"
+                  className="flex items-center gap-2 px-7 py-3 rounded-xl bg-[#4f8ef7] text-[#050810] font-bold text-sm hover:bg-[#6ba3f9] transition-colors shadow-lg shadow-[#4f8ef7]/20">
+                  View plans & pricing
+                </a>
+                <a href="mailto:avinash@warblecloud.com?subject=FRAKMA Enterprise Enquiry"
+                  className="flex items-center gap-2 px-7 py-3 rounded-xl border border-[#1a2540] hover:border-[#4f8ef7]/60 text-[#c8d4f0] font-semibold text-sm transition-all hover:bg-[#4f8ef7]/5">
+                  avinash@warblecloud.com
+                </a>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
