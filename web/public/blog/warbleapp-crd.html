@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>WarbleApp CRD: One Manifest to Rule Them All — FRAKMA Blog</title>
+<meta name="description" content="How the warble.io/v1alpha1 operator reconciles a single WarbleApp manifest into Deployment, Service, Ingress, and KServe InferenceService."/>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;scroll-behavior:smooth}
+body{background:#050810;color:#c8d4f0;font-family:"Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.6}
+a{color:inherit;text-decoration:none}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:#050810}::-webkit-scrollbar-thumb{background:#1a2540;border-radius:3px}
+nav{position:fixed;top:0;left:0;right:0;z-index:50;border-bottom:1px solid #1a2540;background:rgba(5,8,16,.92);backdrop-filter:blur(12px)}
+.nav-inner{max-width:860px;margin:0 auto;padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between}
+.nav-back{font-size:11px;font-family:"JetBrains Mono",monospace;color:#3a4a6a;transition:color .2s}.nav-back:hover{color:#fff}
+.hero{padding:100px 24px 48px;max-width:860px;margin:0 auto}
+.tag{display:inline-block;font-size:10px;font-family:"JetBrains Mono",monospace;padding:3px 10px;border-radius:999px;margin-bottom:20px;background:#4f8ef718;color:#4f8ef7}
+h1{font-size:clamp(26px,5vw,40px);font-weight:900;color:#fff;line-height:1.15;margin-bottom:16px;letter-spacing:-.02em}
+.meta{display:flex;gap:16px;font-size:11px;color:#3a4a6a;font-family:"JetBrains Mono",monospace;margin-bottom:20px;flex-wrap:wrap}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:40px}
+.pill{font-size:10px;font-family:"JetBrains Mono",monospace;padding:3px 10px;border:1px solid #1a2540;border-radius:6px;color:#3a4a6a;background:#0c1120}
+.divider{height:1px;background:#1a2540;max-width:860px;margin:0 auto 40px}
+article{max-width:860px;margin:0 auto;padding:0 24px 80px}
+h2{font-size:20px;font-weight:800;color:#fff;margin:44px 0 12px;letter-spacing:-.01em}
+p{color:#8898b8;font-size:15px;margin-bottom:16px;line-height:1.8}
+ul{color:#8898b8;font-size:15px;padding-left:22px;margin-bottom:16px}
+li{margin-bottom:8px;line-height:1.75}
+strong{color:#c8d4f0}
+pre{background:#080d18;border:1px solid #1a2540;border-radius:12px;padding:20px 24px;overflow-x:auto;margin:20px 0;line-height:1.75}
+code{font-family:"JetBrains Mono","Fira Code",monospace;font-size:13px;color:#c8d4f0}
+.cm{color:#2a3550}.kw{color:#4f8ef7}.str{color:#3ddc84}.fn{color:#a78bfa}.hl{color:#fbbf24}.num{color:#f43f5e}
+.callout{border:1px solid #1a2540;border-left:3px solid #4f8ef7;border-radius:8px;padding:14px 18px;margin:24px 0;background:#0c1120}
+.callout strong{display:block;margin-bottom:6px;font-size:10px;font-family:"JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:#4f8ef7}
+.callout p{margin:0;font-size:14px}
+table{width:100%;border-collapse:collapse;margin:20px 0;font-size:13px}
+th{text-align:left;padding:10px 14px;border-bottom:1px solid #1a2540;color:#c8d4f0;font-size:10px;font-family:"JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em}
+td{padding:10px 14px;border-bottom:1px solid #0f1628;color:#8898b8;vertical-align:top}
+tr:hover td{background:#0c1120}
+footer{padding:28px 24px;border-top:1px solid #1a2540;background:#080d18}
+.footer-inner{max-width:860px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;font-size:11px;font-family:"JetBrains Mono",monospace;color:#2a3550;flex-wrap:wrap;gap:12px}
+.footer-inner a:hover{color:#fff;transition:color .2s}
+</style>
+</head>
+<body>
+<nav>
+  <div class="nav-inner">
+    <a href="/" style="font-family:'JetBrains Mono',monospace;font-weight:900;font-size:13px;letter-spacing:.15em">
+      <span style="color:#4f8ef7">F</span><span style="color:#a78bfa">R</span><span style="color:#f97316">A</span><span style="color:#3ddc84">K</span><span style="color:#f43f5e">M</span><span style="color:#fbbf24">A</span>
+    </a>
+    <a href="/#blog" class="nav-back">← Blog</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <span class="tag">Tutorial</span>
+  <h1>WarbleApp CRD:<br/>One Manifest for Deployment, Service, Ingress, and InferenceService</h1>
+  <div class="meta"><span>Warble Cloud</span><span>·</span><span>7 min read</span><span>·</span><span>WarbleApp CRD · KServe · cert-manager · NGINX</span></div>
+  <div class="pills">
+    <span class="pill">WarbleApp CRD</span><span class="pill">KServe</span><span class="pill">cert-manager</span><span class="pill">NGINX Ingress</span><span class="pill">Go operator</span>
+  </div>
+</div>
+<div class="divider"></div>
+
+<article>
+
+<p>Kubernetes is powerful but verbose. Deploying a single ML service typically requires writing a <code>Deployment</code>, a <code>Service</code>, an <code>Ingress</code>, a cert-manager <code>Certificate</code> or annotation, and optionally a KServe <code>InferenceService</code> — five resources, hundreds of lines of YAML, and a maintainability burden that compounds with every new component you add.</p>
+
+<p>The <code>WarbleApp</code> CRD collapses all of that into a single resource. This post walks through how the operator works, what it creates, and how to write your first manifest.</p>
+
+<h2>What a WarbleApp creates</h2>
+
+<table>
+  <thead><tr><th>Resource</th><th>Created when</th><th>Key fields set by operator</th></tr></thead>
+  <tbody>
+    <tr><td><code>Deployment</code></td><td>Always</td><td>Image, replicas, containerPort, nodeSelector <code>warble.io/pool=workload</code>, env vars</td></tr>
+    <tr><td><code>Service</code></td><td>Always</td><td>ClusterIP, port + targetPort from <code>spec.port</code> (default 8080)</td></tr>
+    <tr><td><code>Ingress</code></td><td><code>ingress.enabled: true</code></td><td>nginx class, cert-manager letsencrypt-prod, TLS secret <code>&lt;name&gt;-tls</code></td></tr>
+    <tr><td><code>InferenceService</code></td><td><code>mlServing.enabled: true</code></td><td>Model URI, runtime, GPU request, namespace <code>warble-models</code></td></tr>
+  </tbody>
+</table>
+
+<p>All four are owned by the WarbleApp. Delete the CR and all four are garbage-collected. Update the image tag and the Deployment rolls out automatically.</p>
+
+<h2>A minimal manifest</h2>
+
+<pre><code>apiVersion: warble.io/v1alpha1
+kind: WarbleApp
+metadata:
+  name: sentiment-api
+  namespace: warble-system
+spec:
+  stack: <span class="str">api</span>
+  image: <span class="str">warbleoss.azurecr.io/sentiment-api:v1.2.0</span>
+  replicas: <span class="num">2</span>
+  port: <span class="num">8000</span>          <span class="cm"># FastAPI — not the default 8080</span>
+  resources:
+    requests: {cpu: <span class="str">250m</span>, memory: <span class="str">256Mi</span>}
+    limits:   {cpu: <span class="str">"1"</span>, memory: <span class="str">512Mi</span>}
+  ingress:
+    enabled: <span class="kw">true</span>
+    host: <span class="str">sentiment.frakma.io</span>
+    tlsEnabled: <span class="kw">true</span>
+  env:
+    - name: MODEL_NAME
+      value: <span class="str">sentiment-v2</span>
+    - name: DATABASE_URL
+      valueFrom:
+        secretKeyRef: {name: app-secrets, key: DATABASE_URL}</code></pre>
+
+<p>Apply it: <code>kubectl apply -f sentiment-api.yaml</code>. Within seconds, the operator has created all four owned resources and the status reflects the Deployment's rollout progress.</p>
+
+<h2>Checking status</h2>
+
+<pre><code><span class="kw">kubectl</span> get wapp -n warble-system
+
+NAME              STACK   REPLICAS   PHASE     AGE
+sentiment-api     api     2          Running   2m
+
+<span class="kw">kubectl</span> describe wapp sentiment-api -n warble-system
+<span class="cm"># Events show each reconcile step and any errors</span></code></pre>
+
+<h2>Adding KServe model serving</h2>
+
+<p>For components that both serve an API <em>and</em> expose a model endpoint, add the <code>mlServing</code> block. The operator creates a KServe <code>InferenceService</code> alongside the Deployment:</p>
+
+<pre><code>spec:
+  <span class="cm"># ... existing fields ...</span>
+  mlServing:
+    enabled: <span class="kw">true</span>
+    modelUri: <span class="str">"azureblob://warbleosstate/mlflow-artifacts/sentiment/v2"</span>
+    runtime: <span class="str">mlserver</span>      <span class="cm"># triton | mlserver | torchserve | ollama</span>
+    gpuEnabled: <span class="kw">false</span></code></pre>
+
+<p>The InferenceService is created in the <code>warble-models</code> namespace with the model URI from MLflow's artifact store. KServe handles autoscaling, canary traffic splitting, and health-checking the model runtime independently of the application Deployment.</p>
+
+<h2>The port field: why it matters</h2>
+
+<p>The reconciler's first version hardcoded port 8080 everywhere — Service port, targetPort, and Ingress backend. This was fine for Go services but broke FastAPI (8000) and Next.js (3000). Rather than adding a <code>PORT=8080</code> env var hack to every non-standard service, we added a <code>port:</code> field to the spec:</p>
+
+<pre><code><span class="cm"># In types.go</span>
+<span class="cm">// +kubebuilder:default=8080</span>
+Port int32 <span class="str">`json:"port,omitempty"`</span>
+
+<span class="cm">// In the reconciler — one helper, three callsites</span>
+<span class="kw">func</span> <span class="fn">appPort</span>(app *warblev1alpha1.WarbleApp) int32 {
+    <span class="kw">if</span> app.Spec.Port > <span class="num">0</span> { <span class="kw">return</span> app.Spec.Port }
+    <span class="kw">return</span> <span class="num">8080</span>
+}</code></pre>
+
+<div class="callout">
+  <strong>Kubebuilder default</strong>
+  <p>The <code>+kubebuilder:default=8080</code> marker sets the OpenAPI default in the CRD schema, so existing manifests that don't specify <code>port:</code> continue to work without change — fully backwards-compatible.</p>
+</div>
+
+<h2>Reconciler architecture</h2>
+
+<p>The controller follows the standard kubebuilder pattern: fetch the CR, reconcile each owned resource via create-or-update, then update the status subresource with the current Deployment replica count.</p>
+
+<ul>
+  <li><strong>Idempotent:</strong> calling Reconcile twice has the same effect as calling it once. Safe to re-queue on any error.</li>
+  <li><strong>Ownership:</strong> <code>ctrl.SetControllerReference</code> is called on every owned resource. Garbage collection is automatic.</li>
+  <li><strong>Status:</strong> phases are derived purely from <code>Deployment.Status.AvailableReplicas</code> vs <code>Spec.Replicas</code> — no custom state machine.</li>
+</ul>
+
+<h2>Extending the operator</h2>
+
+<p>The most common extensions teams add after using WarbleApp for a few weeks:</p>
+<ul>
+  <li><strong>HPA:</strong> add a <code>scaling</code> block that creates a <code>HorizontalPodAutoscaler</code> — min/max replicas, CPU or custom metric target.</li>
+  <li><strong>ConfigMap:</strong> add a <code>config</code> map field that the reconciler projects as a volume mount.</li>
+  <li><strong>PodMonitor:</strong> add a <code>metrics</code> block that creates a Prometheus <code>PodMonitor</code> for the service.</li>
+</ul>
+<p>Each is a small addition to <code>types.go</code> and a new <code>reconcile*</code> function in the controller. The kubebuilder scaffolding handles the rest.</p>
+
+</article>
+
+<div style="border-top:1px solid #1a2540;padding:40px 24px;text-align:center;background:#080d18">
+  <p style="color:#3a4a6a;font-size:12px;font-family:'JetBrains Mono',monospace;margin-bottom:16px">Continue reading</p>
+  <a href="/blog/mlflow-kubernetes.html" style="display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:12px;border:1px solid #1a2540;color:#c8d4f0;font-size:13px;font-weight:600;transition:all .2s" onmouseover="this.style.borderColor='rgba(244,63,94,.6)';this.style.background='rgba(244,63,94,.05)'" onmouseout="this.style.borderColor='#1a2540';this.style.background='transparent'">
+    Next: MLflow on Kubernetes →
+  </a>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <span><span style="color:#4f8ef7">F</span><span style="color:#a78bfa">R</span><span style="color:#f97316">A</span><span style="color:#3ddc84">K</span><span style="color:#f43f5e">M</span><span style="color:#fbbf24">A</span> &nbsp;·&nbsp; Apache 2.0 &nbsp;·&nbsp; <a href="https://warblecloud.com">by Warble Cloud</a></span>
+    <a href="https://github.com/warble-tech/warble-oss">github.com/warble-tech/warble-oss</a>
+  </div>
+</footer>
+</body>
+</html>

@@ -172,7 +172,7 @@ const BLOGS = [
       "How we wired Airflow drift detection → KubeRay QLoRA training → MLflow promotion → KServe canary rollout into a single automated pipeline. Zero humans in the critical path.",
     tools: ["Airflow", "KubeRay", "MLflow", "KServe"],
     readTime: "8 min",
-    href: "https://github.com/warble-tech/warble-oss/blob/main/docs/solution.md",
+    href: "/blog/closed-loop-llm-finetuning.html",
   },
   {
     tag: "Case Study",
@@ -182,7 +182,7 @@ const BLOGS = [
       "Deploying an Actor/Critic LLM agent stack with three engine variants — Vertex, Groq, and Ollama — using a single WarbleApp CRD manifest. Swap providers without touching application code.",
     tools: ["WarbleApp CRD", "Argo CD", "OpenFaaS", "KServe"],
     readTime: "10 min",
-    href: "https://github.com/warble-tech/warble-oss/blob/main/k8s/reflexion/README.md",
+    href: "/blog/reflexion-ai-on-frakma.html",
   },
   {
     tag: "Deep Dive",
@@ -192,7 +192,7 @@ const BLOGS = [
       "A single serverless function routes inference requests to the cheapest capable provider. Groq for sub-200ms tasks, Vertex for complex reasoning, Ollama for air-gapped environments.",
     tools: ["OpenFaaS", "KubeRay", "Prometheus"],
     readTime: "6 min",
-    href: "https://github.com/warble-tech/warble-oss/blob/main/docs/solution.md",
+    href: "/blog/llm-routing-openfaas.html",
   },
   {
     tag: "Tutorial",
@@ -202,7 +202,7 @@ const BLOGS = [
       "A walkthrough of the warble.io/v1alpha1 operator — how the reconciler works, what resources it creates, and how to wire KServe model serving into a standard application deployment.",
     tools: ["WarbleApp CRD", "KServe", "cert-manager", "NGINX"],
     readTime: "7 min",
-    href: "https://github.com/warble-tech/warble-oss/blob/main/operator/README.md",
+    href: "/blog/warbleapp-crd.html",
   },
   {
     tag: "Deep Dive",
@@ -212,7 +212,7 @@ const BLOGS = [
       "Moving from bundled PostgreSQL to a shared warble-system cluster database, wiring Azure Blob artifact storage, and securing the tracker behind basic-auth nginx ingress with a cert-manager wildcard cert.",
     tools: ["MLflow", "cert-manager", "NGINX", "Azure Blob"],
     readTime: "5 min",
-    href: "https://github.com/warble-tech/warble-oss/blob/main/platform/mlflow/values.yaml",
+    href: "/blog/mlflow-kubernetes.html",
   },
   {
     tag: "Tutorial",
@@ -222,7 +222,7 @@ const BLOGS = [
       "Upgrading from Airflow 2.9 to 3.x, removing the bundled PostgreSQL in favour of the shared cluster DB, disabling Helm hooks, and writing your first drift-detection DAG with a KubeRay sensor.",
     tools: ["Airflow", "KubeRay", "MLflow", "Azure Blob"],
     readTime: "9 min",
-    href: "https://github.com/warble-tech/warble-oss/blob/main/platform/airflow/values.yaml",
+    href: "/blog/airflow-3-aks.html",
   },
 ];
 
@@ -536,7 +536,7 @@ export default function App() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {BLOGS.map((post) => (
-              <a key={post.title} href={post.href} target="_blank" rel="noopener noreferrer"
+              <a key={post.title} href={post.href}
                 className="group flex flex-col p-6 rounded-2xl border border-[#1a2540] bg-[#0c1120] hover:bg-[#0f1628] transition-all relative overflow-hidden">
                 {/* top accent line */}
                 <div className="absolute top-0 left-0 right-0 h-px"
@@ -582,10 +582,9 @@ export default function App() {
           </div>
 
           <div className="mt-10 text-center">
-            <a href="https://github.com/warble-tech/warble-oss/blob/main/docs/solution.md"
-              target="_blank" rel="noopener noreferrer"
+            <a href="/blog/closed-loop-llm-finetuning.html"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-[#1a2540] hover:border-[#4f8ef7]/60 text-[#c8d4f0] font-semibold text-sm transition-all hover:bg-[#4f8ef7]/5">
-              <BookOpen className="w-4 h-4" /> Read the full solution doc <ArrowRight className="w-3.5 h-3.5" />
+              <BookOpen className="w-4 h-4" /> Start with the featured case study <ArrowRight className="w-3.5 h-3.5" />
             </a>
           </div>
         </div>

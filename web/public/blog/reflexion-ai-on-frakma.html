@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Running Reflexion AI on FRAKMA — FRAKMA Blog</title>
+<meta name="description" content="Deploying an Actor/Critic LLM agent stack with three engine variants using a single WarbleApp CRD manifest. Swap providers without touching application code."/>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;scroll-behavior:smooth}
+body{background:#050810;color:#c8d4f0;font-family:"Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.6}
+a{color:inherit;text-decoration:none}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:#050810}::-webkit-scrollbar-thumb{background:#1a2540;border-radius:3px}
+nav{position:fixed;top:0;left:0;right:0;z-index:50;border-bottom:1px solid #1a2540;background:rgba(5,8,16,.92);backdrop-filter:blur(12px)}
+.nav-inner{max-width:860px;margin:0 auto;padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between}
+.nav-back{font-size:11px;font-family:"JetBrains Mono",monospace;color:#3a4a6a;transition:color .2s}.nav-back:hover{color:#fff}
+.hero{padding:100px 24px 48px;max-width:860px;margin:0 auto}
+.tag{display:inline-block;font-size:10px;font-family:"JetBrains Mono",monospace;padding:3px 10px;border-radius:999px;margin-bottom:20px;background:#a78bfa18;color:#a78bfa}
+h1{font-size:clamp(26px,5vw,40px);font-weight:900;color:#fff;line-height:1.15;margin-bottom:16px;letter-spacing:-.02em}
+.meta{display:flex;gap:16px;font-size:11px;color:#3a4a6a;font-family:"JetBrains Mono",monospace;margin-bottom:20px;flex-wrap:wrap}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:40px}
+.pill{font-size:10px;font-family:"JetBrains Mono",monospace;padding:3px 10px;border:1px solid #1a2540;border-radius:6px;color:#3a4a6a;background:#0c1120}
+.divider{height:1px;background:#1a2540;max-width:860px;margin:0 auto 40px}
+article{max-width:860px;margin:0 auto;padding:0 24px 80px}
+h2{font-size:20px;font-weight:800;color:#fff;margin:44px 0 12px;letter-spacing:-.01em}
+h3{font-size:13px;font-weight:700;color:#a78bfa;margin:28px 0 8px;font-family:"JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em}
+p{color:#8898b8;font-size:15px;margin-bottom:16px;line-height:1.8}
+ul{color:#8898b8;font-size:15px;padding-left:22px;margin-bottom:16px}
+li{margin-bottom:8px;line-height:1.75}
+strong{color:#c8d4f0}
+pre{background:#080d18;border:1px solid #1a2540;border-radius:12px;padding:20px 24px;overflow-x:auto;margin:20px 0;line-height:1.75}
+code{font-family:"JetBrains Mono","Fira Code",monospace;font-size:13px;color:#c8d4f0}
+.cm{color:#2a3550}.kw{color:#4f8ef7}.str{color:#3ddc84}.fn{color:#a78bfa}.hl{color:#fbbf24}.num{color:#f43f5e}
+.callout{border:1px solid #1a2540;border-left:3px solid #a78bfa;border-radius:8px;padding:14px 18px;margin:24px 0;background:#0c1120}
+.callout strong{display:block;margin-bottom:6px;font-size:10px;font-family:"JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:#a78bfa}
+.callout p{margin:0;font-size:14px}
+.variant-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:24px 0}
+.variant{border:1px solid #1a2540;border-radius:12px;padding:18px;background:#0c1120;position:relative;overflow:hidden}
+.variant::before{content:"";position:absolute;top:0;left:0;right:0;height:2px}
+.variant-vertex::before{background:linear-gradient(to right,#4f8ef7,#a78bfa)}
+.variant-groq::before{background:linear-gradient(to right,#a78bfa,#f97316)}
+.variant-ollama::before{background:linear-gradient(to right,#3ddc84,#4f8ef7)}
+.variant h4{font-size:13px;font-weight:700;color:#fff;margin-bottom:6px}
+.variant p{font-size:12px;color:#3a4a6a;margin:0}
+.variant .badge{display:inline-block;font-size:9px;font-family:"JetBrains Mono",monospace;padding:2px 8px;border-radius:4px;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;margin:20px 0;font-size:13px}
+th{text-align:left;padding:10px 14px;border-bottom:1px solid #1a2540;color:#c8d4f0;font-size:10px;font-family:"JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em}
+td{padding:10px 14px;border-bottom:1px solid #0f1628;color:#8898b8;vertical-align:top}
+tr:hover td{background:#0c1120}
+footer{padding:28px 24px;border-top:1px solid #1a2540;background:#080d18}
+.footer-inner{max-width:860px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;font-size:11px;font-family:"JetBrains Mono",monospace;color:#2a3550;flex-wrap:wrap;gap:12px}
+.footer-inner a:hover{color:#fff;transition:color .2s}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a href="/" style="font-family:'JetBrains Mono',monospace;font-weight:900;font-size:13px;letter-spacing:.15em">
+      <span style="color:#4f8ef7">F</span><span style="color:#a78bfa">R</span><span style="color:#f97316">A</span><span style="color:#3ddc84">K</span><span style="color:#f43f5e">M</span><span style="color:#fbbf24">A</span>
+    </a>
+    <a href="/#blog" class="nav-back">← Blog</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <span class="tag">Case Study</span>
+  <h1>Running Reflexion AI on FRAKMA:<br/>Autonomous Incident Resolution with Swappable LLM Agents</h1>
+  <div class="meta">
+    <span>Warble Cloud</span><span>·</span><span>10 min read</span><span>·</span><span>WarbleApp CRD · Argo CD · OpenFaaS · KServe</span>
+  </div>
+  <div class="pills">
+    <span class="pill">WarbleApp CRD</span><span class="pill">Argo CD</span><span class="pill">Actor/Critic</span>
+    <span class="pill">Groq</span><span class="pill">Vertex AI</span><span class="pill">Ollama</span><span class="pill">KServe</span>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<article>
+
+<p>Reflexion AI is Warble Cloud's autonomous incident resolution platform. It uses an Actor/Critic LLM loop to detect, diagnose, and remediate production incidents without waking anyone up. This post documents how we deploy it on FRAKMA using the <code>WarbleApp</code> CRD — and how the three-variant agent design lets us swap LLM providers with a single <code>kubectl apply</code>, with no changes to application code.</p>
+
+<h2>The Actor/Critic architecture</h2>
+
+<p>Reflexion Engine runs a two-phase reasoning loop for every incident:</p>
+
+<ul>
+  <li><strong>Actor LLM:</strong> generates a remediation hypothesis — "scale the deployment to 5 replicas", "restart the pod", "roll back to v1.2". Fast, cheap, creative.</li>
+  <li><strong>Critic LLM:</strong> evaluates the hypothesis for SLO impact and blast radius. Conservative temperature (0.1). Safety-critical. Always on Vertex AI.</li>
+  <li><strong>Executor:</strong> if the Critic approves, the action is dry-run, guardrails-checked, and applied.</li>
+</ul>
+
+<p>The key insight: only the Actor needs to change when you want to try a different model. The Critic is a fixed-point validator — it should never be cost-optimised.</p>
+
+<h2>Three agent variants, one image</h2>
+
+<p>All three engine variants use the same container image. The LLM provider is selected at runtime via the <code>LLM_PROVIDER</code> environment variable. This means one build, three deployment manifests.</p>
+
+<div class="variant-grid">
+  <div class="variant variant-vertex">
+    <span class="badge" style="background:#4f8ef718;color:#4f8ef7">Production default</span>
+    <h4>engine-vertex</h4>
+    <p>Gemini 2.5 Flash as both Actor and Critic. Best reasoning quality. Requires GCP Workload Identity or service account key.</p>
+  </div>
+  <div class="variant variant-groq">
+    <span class="badge" style="background:#a78bfa18;color:#a78bfa">Cost-optimised</span>
+    <h4>engine-groq</h4>
+    <p>Llama 3.1-8b via Groq Cloud as Actor. Vertex Critic stays. ~10× cheaper per incident, &lt;200ms actor latency.</p>
+  </div>
+  <div class="variant variant-ollama">
+    <span class="badge" style="background:#3ddc8418;color:#3ddc84">Air-gapped</span>
+    <h4>engine-ollama</h4>
+    <p>Local Ollama on GPU spot nodes as Actor. No external API calls for inference. Vertex Critic still fires — one outbound call per validation.</p>
+  </div>
+</div>
+
+<h2>The WarbleApp CRD manifests</h2>
+
+<p>Each variant is a <code>WarbleApp</code> custom resource. The reconciler creates a <code>Deployment</code>, <code>ClusterIP Service</code>, and <code>nginx Ingress</code> automatically. You never write those resources by hand.</p>
+
+<pre><code><span class="cm"># k8s/reflexion/agents/engine-groq.yaml</span>
+apiVersion: warble.io/v1alpha1
+kind: WarbleApp
+metadata:
+  name: reflexion-engine-groq
+  namespace: warble-system
+  labels:
+    warble.io/agent: reflexion-engine
+    warble.io/llm-provider: groq
+spec:
+  stack: reflexion
+  image: <span class="str">warbleoss.azurecr.io/reflexion-engine:latest</span>
+  replicas: <span class="num">2</span>
+  resources:
+    requests: {cpu: <span class="str">250m</span>, memory: <span class="str">256Mi</span>}
+    limits:   {cpu: <span class="str">500m</span>, memory: <span class="str">512Mi</span>}
+  ingress:
+    enabled: <span class="kw">true</span>
+    host: <span class="str">reflexion.frakma.io</span>
+    tlsEnabled: <span class="kw">true</span>
+  env:
+    - name: <span class="hl">LLM_PROVIDER</span>
+      value: <span class="str">groq</span>
+    - name: GROQ_API_KEY
+      valueFrom:
+        secretKeyRef: {name: reflexion-secrets, key: GROQ_API_KEY}
+    - name: DATABASE_URL
+      valueFrom:
+        secretKeyRef: {name: reflexion-secrets, key: DATABASE_URL}</code></pre>
+
+<p>The Vertex and Ollama variants are structurally identical — only the <code>LLM_PROVIDER</code> value and the corresponding API key secret differ. Resource requests are smaller for the Groq variant because the Actor call returns in milliseconds rather than seconds.</p>
+
+<h2>Switching variants in production</h2>
+
+<p>All three variants share the same <code>reflexion.frakma.io</code> ingress host, so only one should be active at a time. Switching is two commands:</p>
+
+<pre><code><span class="cm"># Remove current engine</span>
+<span class="kw">kubectl</span> delete wapp reflexion-engine-vertex -n warble-system
+
+<span class="cm"># Apply the new variant</span>
+<span class="kw">kubectl</span> apply -f k8s/reflexion/agents/engine-groq.yaml
+
+<span class="cm"># Watch the rollout</span>
+<span class="kw">kubectl</span> get wapp -n warble-system --watch</code></pre>
+
+<p>Or trigger the GitHub Actions deploy workflow with <code>agent=engine-groq</code> — it handles the image tag patch, <code>kubectl diff</code>, and the production approval gate for you.</p>
+
+<h2>Supporting components</h2>
+
+<table>
+  <thead><tr><th>Component</th><th>Manifest</th><th>Why it exists</th></tr></thead>
+  <tbody>
+    <tr><td><strong>reflexion-ai-server</strong></td><td><code>agents/ai-server.yaml</code></td><td>FastAPI service: hypothesis engine, healing API, metrics. port: 8000</td></tr>
+    <tr><td><strong>reflexion-executor</strong></td><td><code>agents/executor.yaml</code></td><td>Validates and executes remediation actions with SLO + blast radius guardrails</td></tr>
+    <tr><td><strong>reflexion-frontend</strong></td><td><code>agents/frontend.yaml</code></td><td>Next.js dashboard. port: 3000, ingress: app.reflexion.frakma.io</td></tr>
+    <tr><td><strong>qdrant</strong></td><td><code>qdrant.yaml</code></td><td>Vector DB for semantic recipe search. Raw k8s — not a WarbleApp.</td></tr>
+  </tbody>
+</table>
+
+<div class="callout">
+  <strong>Why the port field matters</strong>
+  <p>The WarbleApp reconciler hardcoded port 8080 in its first version. ai-server runs on 8000 and frontend on 3000. Rather than forcing a <code>PORT=8080</code> env var hack on every non-standard service, we added a <code>port:</code> field to the CRD spec so the reconciler wires the Service and Ingress backend to the right port natively.</p>
+</div>
+
+<h2>Observability</h2>
+
+<p>Each component is scraped by Prometheus. Grafana dashboards track:</p>
+<ul>
+  <li>Incident volume and resolution rate by severity</li>
+  <li>Actor LLM latency (p50/p99) by provider</li>
+  <li>Critic rejection rate — high rejection = Actor producing unsafe hypotheses</li>
+  <li>Executor action success/failure + rollback rate</li>
+  <li>Token cost per incident (from OpenFaaS function logs)</li>
+</ul>
+
+<p>The cost dashboard is how we validated the Groq variant: same resolution rate, $0.003 per incident vs $0.031 on Vertex-only — a 10× cost reduction with no measurable quality difference on the incidents we tested.</p>
+
+<h2>Lessons learned</h2>
+
+<ul>
+  <li><strong>Separate Actor from Critic early.</strong> The temptation is to use one model for everything. Separating them lets you cost-optimise the Actor without compromising the safety guarantees of the Critic.</li>
+  <li><strong>Provider-neutral LLM abstraction pays off immediately.</strong> The <code>internal/llm</code> Go interface — just <code>Generate(ctx, prompt)</code> — took one afternoon to build and made swapping providers trivial.</li>
+  <li><strong>WarbleApp CRD eliminates deployment boilerplate.</strong> Three variants, zero hand-written Deployment or Service YAMLs. The reconciler handles it all.</li>
+  <li><strong>GitOps means every provider switch is auditable.</strong> The Argo CD diff shows exactly what changed, who approved it, and when.</li>
+</ul>
+
+</article>
+
+<div style="border-top:1px solid #1a2540;padding:40px 24px;text-align:center;background:#080d18">
+  <p style="color:#3a4a6a;font-size:12px;font-family:'JetBrains Mono',monospace;margin-bottom:16px">Continue reading</p>
+  <a href="/blog/llm-routing-openfaas.html" style="display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:12px;border:1px solid #1a2540;color:#c8d4f0;font-size:13px;font-weight:600;transition:all .2s" onmouseover="this.style.borderColor='rgba(249,115,22,.6)';this.style.background='rgba(249,115,22,.05)'" onmouseout="this.style.borderColor='#1a2540';this.style.background='transparent'">
+    Next: Multi-Provider LLM Routing with OpenFaaS →
+  </a>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <span><span style="color:#4f8ef7">F</span><span style="color:#a78bfa">R</span><span style="color:#f97316">A</span><span style="color:#3ddc84">K</span><span style="color:#f43f5e">M</span><span style="color:#fbbf24">A</span> &nbsp;·&nbsp; Apache 2.0 &nbsp;·&nbsp; <a href="https://warblecloud.com">by Warble Cloud</a></span>
+    <a href="https://github.com/warble-tech/warble-oss">github.com/warble-tech/warble-oss</a>
+  </div>
+</footer>
+</body>
+</html>

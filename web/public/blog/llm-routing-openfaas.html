@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Multi-Provider LLM Routing with OpenFaaS — FRAKMA Blog</title>
+<meta name="description" content="Route LLM inference to Groq, Vertex AI, or Ollama behind a single OpenFaaS endpoint based on latency budget and task type."/>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;scroll-behavior:smooth}
+body{background:#050810;color:#c8d4f0;font-family:"Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.6}
+a{color:inherit;text-decoration:none}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:#050810}::-webkit-scrollbar-thumb{background:#1a2540;border-radius:3px}
+nav{position:fixed;top:0;left:0;right:0;z-index:50;border-bottom:1px solid #1a2540;background:rgba(5,8,16,.92);backdrop-filter:blur(12px)}
+.nav-inner{max-width:860px;margin:0 auto;padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between}
+.nav-back{font-size:11px;font-family:"JetBrains Mono",monospace;color:#3a4a6a;transition:color .2s}.nav-back:hover{color:#fff}
+.hero{padding:100px 24px 48px;max-width:860px;margin:0 auto}
+.tag{display:inline-block;font-size:10px;font-family:"JetBrains Mono",monospace;padding:3px 10px;border-radius:999px;margin-bottom:20px;background:#f9731618;color:#f97316}
+h1{font-size:clamp(26px,5vw,40px);font-weight:900;color:#fff;line-height:1.15;margin-bottom:16px;letter-spacing:-.02em}
+.meta{display:flex;gap:16px;font-size:11px;color:#3a4a6a;font-family:"JetBrains Mono",monospace;margin-bottom:20px;flex-wrap:wrap}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:40px}
+.pill{font-size:10px;font-family:"JetBrains Mono",monospace;padding:3px 10px;border:1px solid #1a2540;border-radius:6px;color:#3a4a6a;background:#0c1120}
+.divider{height:1px;background:#1a2540;max-width:860px;margin:0 auto 40px}
+article{max-width:860px;margin:0 auto;padding:0 24px 80px}
+h2{font-size:20px;font-weight:800;color:#fff;margin:44px 0 12px;letter-spacing:-.01em}
+h3{font-size:13px;font-weight:700;color:#f97316;margin:28px 0 8px;font-family:"JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em}
+p{color:#8898b8;font-size:15px;margin-bottom:16px;line-height:1.8}
+ul{color:#8898b8;font-size:15px;padding-left:22px;margin-bottom:16px}
+li{margin-bottom:8px;line-height:1.75}
+strong{color:#c8d4f0}
+pre{background:#080d18;border:1px solid #1a2540;border-radius:12px;padding:20px 24px;overflow-x:auto;margin:20px 0;line-height:1.75}
+code{font-family:"JetBrains Mono","Fira Code",monospace;font-size:13px;color:#c8d4f0}
+.cm{color:#2a3550}.kw{color:#4f8ef7}.str{color:#3ddc84}.fn{color:#a78bfa}.hl{color:#fbbf24}.num{color:#f43f5e}
+.callout{border:1px solid #1a2540;border-left:3px solid #f97316;border-radius:8px;padding:14px 18px;margin:24px 0;background:#0c1120}
+.callout strong{display:block;margin-bottom:6px;font-size:10px;font-family:"JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:#f97316}
+.callout p{margin:0;font-size:14px}
+table{width:100%;border-collapse:collapse;margin:20px 0;font-size:13px}
+th{text-align:left;padding:10px 14px;border-bottom:1px solid #1a2540;color:#c8d4f0;font-size:10px;font-family:"JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em}
+td{padding:10px 14px;border-bottom:1px solid #0f1628;color:#8898b8;vertical-align:top}
+tr:hover td{background:#0c1120}
+footer{padding:28px 24px;border-top:1px solid #1a2540;background:#080d18}
+.footer-inner{max-width:860px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;font-size:11px;font-family:"JetBrains Mono",monospace;color:#2a3550;flex-wrap:wrap;gap:12px}
+.footer-inner a:hover{color:#fff;transition:color .2s}
+</style>
+</head>
+<body>
+<nav>
+  <div class="nav-inner">
+    <a href="/" style="font-family:'JetBrains Mono',monospace;font-weight:900;font-size:13px;letter-spacing:.15em">
+      <span style="color:#4f8ef7">F</span><span style="color:#a78bfa">R</span><span style="color:#f97316">A</span><span style="color:#3ddc84">K</span><span style="color:#f43f5e">M</span><span style="color:#fbbf24">A</span>
+    </a>
+    <a href="/#blog" class="nav-back">← Blog</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <span class="tag">Deep Dive</span>
+  <h1>Multi-Provider LLM Routing with OpenFaaS:<br/>Groq, Vertex, and Ollama Behind One Endpoint</h1>
+  <div class="meta"><span>Warble Cloud</span><span>·</span><span>6 min read</span><span>·</span><span>OpenFaaS · KubeRay · Prometheus</span></div>
+  <div class="pills">
+    <span class="pill">OpenFaaS</span><span class="pill">Groq</span><span class="pill">Vertex AI</span>
+    <span class="pill">Ollama</span><span class="pill">Prometheus</span><span class="pill">Cost control</span>
+  </div>
+</div>
+<div class="divider"></div>
+
+<article>
+
+<p>Every team with more than one LLM use case ends up with the same problem: some tasks need maximum reasoning quality, others need sub-200ms latency, and some need to run without any external API calls. Hardcoding a single provider into every service is the path to sprawl — when you want to switch, you're touching application code everywhere.</p>
+
+<p>On FRAKMA we solve this with a single OpenFaaS function that acts as the LLM gateway. Every inference request goes through it. The function decides which provider to use based on the task type and latency budget declared by the caller.</p>
+
+<h2>Why OpenFaaS for the router?</h2>
+
+<p>A router function fits the serverless model perfectly: stateless, fast to invoke, scales to zero when idle, and the built-in Prometheus metrics give you per-function cost tracking without extra instrumentation. The alternative — a dedicated microservice — adds a persistent deployment with idle CPU and memory costs even when no inference is happening.</p>
+
+<h2>The routing logic</h2>
+
+<pre><code><span class="cm"># functions/llm-router/handler.py</span>
+<span class="kw">import</span> os, json
+<span class="kw">from</span> providers <span class="kw">import</span> groq_generate, vertex_generate, ollama_embed
+
+<span class="kw">def</span> <span class="fn">handle</span>(req: str) -> str:
+    body     = json.loads(req)
+    task     = body.get(<span class="str">"task"</span>, <span class="str">"generate"</span>)  <span class="cm"># embed | classify | generate | reason</span>
+    budget   = body.get(<span class="str">"max_latency_ms"</span>, <span class="num">2000</span>)
+    private  = body.get(<span class="str">"private"</span>, <span class="kw">False</span>)  <span class="cm"># force local Ollama</span>
+    prompt   = body[<span class="str">"prompt"</span>]
+
+    <span class="kw">if</span> private <span class="kw">or</span> task == <span class="str">"embed"</span>:
+        <span class="cm"># Embeddings always local — no token cost, no data leaves cluster</span>
+        result = ollama_embed(prompt)
+
+    <span class="kw">elif</span> task <span class="kw">in</span> (<span class="str">"classify"</span>, <span class="str">"generate"</span>) <span class="kw">and</span> budget < <span class="num">300</span>:
+        <span class="cm"># Low latency budget → Groq Llama 3.1: ~120ms typical</span>
+        result = groq_generate(prompt, model=<span class="str">"llama-3.1-8b-instant"</span>)
+
+    <span class="kw">else</span>:
+        <span class="cm"># Complex reasoning → Vertex Gemini 2.5 Flash</span>
+        result = vertex_generate(prompt, model=<span class="str">"gemini-2.5-flash"</span>)
+
+    <span class="kw">return</span> json.dumps({<span class="str">"result"</span>: result, <span class="str">"provider"</span>: result.provider})</code></pre>
+
+<h2>Provider comparison on FRAKMA</h2>
+
+<table>
+  <thead><tr><th>Provider</th><th>p50 latency</th><th>Cost / 1M tokens</th><th>Best for</th><th>Data leaves cluster</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Ollama (in-cluster)</strong></td><td>80–300ms</td><td>$0 (GPU spot ~$0.52/hr)</td><td>Embeddings, classification, privacy-sensitive tasks</td><td>No</td></tr>
+    <tr><td><strong>Groq Cloud</strong></td><td>120–200ms</td><td>~$0.05–0.08</td><td>Low-latency generation, agentic Actor calls</td><td>Yes</td></tr>
+    <tr><td><strong>Vertex Gemini 2.5 Flash</strong></td><td>800–1500ms</td><td>~$0.30–0.75</td><td>Complex reasoning, safety-critical Critic calls</td><td>Yes (GCP)</td></tr>
+  </tbody>
+</table>
+
+<h2>Deploying the router function</h2>
+
+<pre><code><span class="cm"># functions/llm-router/stack.yml</span>
+version: <span class="str">"1.0"</span>
+functions:
+  llm-router:
+    image: <span class="str">warbleoss.azurecr.io/fn-llm-router:latest</span>
+    environment:
+      GROQ_API_KEY_FILE:   <span class="str">/var/openfaas/secrets/groq-api-key</span>
+      OLLAMA_HOST:         <span class="str">http://ollama.warble-system.svc.cluster.local:11434</span>
+      GOOGLE_CLOUD_PROJECT: <span class="str">warble-cloud</span>
+    secrets:
+      - groq-api-key
+    limits:
+      memory: <span class="str">256Mi</span>
+      cpu: <span class="str">200m</span>
+    labels:
+      com.openfaas.scale.zero: <span class="str">"true"</span>
+      com.openfaas.scale.zero-duration: <span class="str">5m</span></code></pre>
+
+<pre><code><span class="cm"># Deploy</span>
+faas-cli build -f functions/llm-router/stack.yml
+faas-cli push  -f functions/llm-router/stack.yml
+faas-cli deploy -f functions/llm-router/stack.yml \
+  --gateway https://faas.frakma.io</code></pre>
+
+<h2>Per-function cost tracking with Prometheus</h2>
+
+<p>OpenFaaS exposes <code>gateway_function_duration_seconds</code> and invocation counters per function out of the box. We extend this with a custom counter that records token cost per provider, emitted from the handler:</p>
+
+<pre><code><span class="kw">from</span> prometheus_client <span class="kw">import</span> Counter
+
+token_cost = Counter(
+    <span class="str">"llm_token_cost_usd_total"</span>,
+    <span class="str">"Estimated LLM token cost in USD"</span>,
+    [<span class="str">"provider"</span>, <span class="str">"task"</span>]
+)
+
+<span class="cm"># After each call:</span>
+token_cost.labels(provider=result.provider, task=task).inc(result.estimated_cost)</code></pre>
+
+<div class="callout">
+  <strong>Cost result after 30 days</strong>
+  <p>Routing embeddings to Ollama and classification to Groq reduced our monthly LLM spend by 67% compared to sending everything to Vertex AI, with no measurable change in downstream task quality on the Reflexion incident resolution benchmark.</p>
+</div>
+
+<h2>Scale-to-zero on idle</h2>
+
+<p>The <code>com.openfaas.scale.zero: "true"</code> label tells the OpenFaaS autoscaler to terminate the router pod after 5 minutes of inactivity. Cold start is ~2s for the Python handler. For use cases where 2s cold start is unacceptable, set the minimum replicas to 1 — you pay for one idle pod but eliminate cold starts entirely.</p>
+
+<h2>Lessons learned</h2>
+<ul>
+  <li><strong>Declare intent at the call site, not the provider.</strong> Callers specify <code>task</code> and <code>max_latency_ms</code> — never a specific provider. This lets you swap routing logic without changing any caller.</li>
+  <li><strong>Embeddings are always free to run locally.</strong> Ollama with <code>nomic-embed-text</code> on a T4 spot node produces embeddings at &lt;100ms. There is no reason to pay a cloud provider for this.</li>
+  <li><strong>Track cost at the function level.</strong> The Prometheus counter per provider + task gave us the data to justify the routing investment in the first place.</li>
+</ul>
+
+</article>
+
+<div style="border-top:1px solid #1a2540;padding:40px 24px;text-align:center;background:#080d18">
+  <p style="color:#3a4a6a;font-size:12px;font-family:'JetBrains Mono',monospace;margin-bottom:16px">Continue reading</p>
+  <a href="/blog/warbleapp-crd.html" style="display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:12px;border:1px solid #1a2540;color:#c8d4f0;font-size:13px;font-weight:600;transition:all .2s" onmouseover="this.style.borderColor='rgba(79,142,247,.6)';this.style.background='rgba(79,142,247,.05)'" onmouseout="this.style.borderColor='#1a2540';this.style.background='transparent'">
+    Next: WarbleApp CRD Deep Dive →
+  </a>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <span><span style="color:#4f8ef7">F</span><span style="color:#a78bfa">R</span><span style="color:#f97316">A</span><span style="color:#3ddc84">K</span><span style="color:#f43f5e">M</span><span style="color:#fbbf24">A</span> &nbsp;·&nbsp; Apache 2.0 &nbsp;·&nbsp; <a href="https://warblecloud.com">by Warble Cloud</a></span>
+    <a href="https://github.com/warble-tech/warble-oss">github.com/warble-tech/warble-oss</a>
+  </div>
+</footer>
+</body>
+</html>

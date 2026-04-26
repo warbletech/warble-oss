@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Closed-Loop LLM Fine-Tuning — FRAKMA</title>
+<meta name="description" content="How we wired Airflow drift detection, KubeRay QLoRA training, MLflow promotion, and KServe canary rollout into a single automated pipeline."/>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+/* --- base --- */
+*{box-sizing:border-box;margin:0;padding:0;scroll-behavior:smooth}
+body{background:#050810;color:#c8d4f0;font-family:"Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.6}
+a{color:inherit;text-decoration:none}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:#050810}::-webkit-scrollbar-thumb{background:#1a2540;border-radius:3px}
+nav{position:fixed;top:0;left:0;right:0;z-index:50;border-bottom:1px solid #1a2540;background:rgba(5,8,16,.92);backdrop-filter:blur(12px)}
+.nav-inner{max-width:860px;margin:0 auto;padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between}
+.nav-logo span{font-family:"JetBrains Mono",monospace;font-weight:900;font-size:13px;letter-spacing:.15em}
+.nav-back{font-size:11px;font-family:"JetBrains Mono",monospace;color:#3a4a6a;display:flex;align-items:center;gap:6px;transition:color .2s}.nav-back:hover{color:#fff}
+.hero{padding:100px 24px 48px;max-width:860px;margin:0 auto}
+.tag{display:inline-block;font-size:10px;font-family:"JetBrains Mono",monospace;padding:3px 10px;border-radius:999px;margin-bottom:20px;background:#3ddc8418;color:#3ddc84}
+h1{font-size:clamp(26px,5vw,40px);font-weight:900;color:#fff;line-height:1.15;margin-bottom:16px;letter-spacing:-.02em}
+.meta{display:flex;gap:16px;font-size:11px;color:#3a4a6a;font-family:"JetBrains Mono",monospace;margin-bottom:20px;flex-wrap:wrap}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:40px}
+.pill{font-size:10px;font-family:"JetBrains Mono",monospace;padding:3px 10px;border:1px solid #1a2540;border-radius:6px;color:#3a4a6a;background:#0c1120}
+.divider{height:1px;background:#1a2540;max-width:860px;margin:0 auto 40px}
+article{max-width:860px;margin:0 auto;padding:0 24px 80px}
+h2{font-size:20px;font-weight:800;color:#fff;margin:44px 0 12px;letter-spacing:-.01em}
+h3{font-size:14px;font-weight:700;color:#e2e8f0;margin:28px 0 8px;font-family:"JetBrains Mono",monospace;letter-spacing:.02em}
+p{color:#8898b8;font-size:15px;margin-bottom:16px;line-height:1.8}
+ul,ol{color:#8898b8;font-size:15px;padding-left:22px;margin-bottom:16px}
+li{margin-bottom:8px;line-height:1.75}
+strong{color:#c8d4f0}
+pre{background:#080d18;border:1px solid #1a2540;border-radius:12px;padding:20px 24px;overflow-x:auto;margin:20px 0;line-height:1.75}
+code{font-family:"JetBrains Mono","Fira Code",monospace;font-size:13px;color:#c8d4f0}
+.cm{color:#2a3550}.kw{color:#4f8ef7}.str{color:#3ddc84}.fn{color:#a78bfa}.hl{color:#fbbf24}.num{color:#f43f5e}
+.callout{border:1px solid #1a2540;border-left:3px solid #3ddc84;border-radius:8px;padding:14px 18px;margin:24px 0;background:#0c1120}
+.callout strong{display:block;margin-bottom:6px;font-size:10px;font-family:"JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:#3ddc84}
+.callout p{margin:0;font-size:14px}
+table{width:100%;border-collapse:collapse;margin:20px 0;font-size:13px}
+th{text-align:left;padding:10px 14px;border-bottom:1px solid #1a2540;color:#c8d4f0;font-size:10px;font-family:"JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em}
+td{padding:10px 14px;border-bottom:1px solid #0f1628;color:#8898b8;vertical-align:top}
+tr:hover td{background:#0c1120}
+.flow{background:#080d18;border:1px solid #1a2540;border-radius:12px;padding:24px;margin:24px 0;font-family:"JetBrains Mono",monospace;font-size:12px;color:#8898b8;line-height:2}
+.flow .step{color:#c8d4f0}.flow .tool{color:#3ddc84}.flow .arrow{color:#2a3550}
+footer{padding:28px 24px;border-top:1px solid #1a2540;background:#080d18}
+.footer-inner{max-width:860px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;font-size:11px;font-family:"JetBrains Mono",monospace;color:#2a3550;flex-wrap:wrap;gap:12px}
+.footer-inner a:hover{color:#fff;transition:color .2s}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a href="/" class="nav-logo">
+      <span style="color:#4f8ef7">F</span><span style="color:#a78bfa">R</span><span style="color:#f97316">A</span><span style="color:#3ddc84">K</span><span style="color:#f43f5e">M</span><span style="color:#fbbf24">A</span>
+    </a>
+    <a href="/#blog" class="nav-back">← Blog</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <span class="tag">Case Study</span>
+  <h1>Closed-Loop LLM Fine-Tuning:<br/>From Drift to Production in One DAG</h1>
+  <div class="meta">
+    <span>Warble Cloud</span>
+    <span>·</span>
+    <span>8 min read</span>
+    <span>·</span>
+    <span>Airflow · KubeRay · MLflow · KServe</span>
+  </div>
+  <div class="pills">
+    <span class="pill">Airflow</span>
+    <span class="pill">KubeRay</span>
+    <span class="pill">MLflow</span>
+    <span class="pill">KServe</span>
+    <span class="pill">LLMOps</span>
+    <span class="pill">LoRA / QLoRA</span>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<article>
+
+<p>Most fine-tuning workflows look like this: a data scientist notices model quality has dropped, opens a notebook, kicks off a training run locally, uploads the checkpoint manually, and tells the platform team to "update the model". This process takes days, is not reproducible, and happens <em>after</em> customers have already seen degraded output.</p>
+
+<p>This post documents how we replaced that process with a single Airflow DAG on the FRAKMA stack — one that runs automatically when embedding drift crosses a threshold and ends with a KServe canary rollout, with zero humans in the critical path.</p>
+
+<h2>The problem: drift is silent until it isn't</h2>
+
+<p>LLMs trained on a static corpus drift when the real-world distribution shifts. For a classification model, you'd measure accuracy on labelled holdout data. For an LLM, there's usually no ground truth to compute accuracy against — so drift goes undetected until users start complaining.</p>
+
+<p>The practical proxy is <strong>embedding drift</strong>: compare the cosine similarity distribution of today's query embeddings against a baseline from when the model was last trained. When the distribution diverges beyond a threshold, it's time to retrain.</p>
+
+<div class="callout">
+  <strong>Why embeddings?</strong>
+  <p>Embedding vectors encode semantic meaning. When the query distribution shifts — new topics, new vocabulary, seasonal patterns — the embedding distribution shifts with it. This is measurable without labels and correlates well with downstream quality degradation in our experience.</p>
+</div>
+
+<h2>The DAG: seven steps, fully automated</h2>
+
+<div class="flow">
+  <div><span class="step">1. detect_embedding_drift</span> <span class="arrow">→</span> <span class="tool">Qdrant cosine similarity vs baseline</span></div>
+  <div><span class="arrow">   └─ drift_score &gt; 0.15 </span><span class="step">→ branch: retrain</span></div>
+  <div><span class="step">2. prepare_finetune_dataset</span> <span class="arrow">→</span> <span class="tool">fetch last 30d queries + synthetic pairs</span></div>
+  <div><span class="step">3. submit_rayjob</span> <span class="arrow">→</span> <span class="tool">KubeRay QLoRA on GPU spot nodes</span></div>
+  <div><span class="step">4. evaluate_model</span> <span class="arrow">→</span> <span class="tool">ROUGE-L, BERTScore, task-specific eval</span></div>
+  <div><span class="arrow">   └─ eval_score &gt; baseline </span><span class="step">→ branch: promote</span></div>
+  <div><span class="step">5. register_model</span> <span class="arrow">→</span> <span class="tool">MLflow registry: staging → production</span></div>
+  <div><span class="step">6. update_kserve_canary</span> <span class="arrow">→</span> <span class="tool">10% traffic to new InferenceService</span></div>
+  <div><span class="step">7. monitor_and_promote</span> <span class="arrow">→</span> <span class="tool">watch error rate 1h → full promote</span></div>
+</div>
+
+<h2>Step 1: Detecting drift with Airflow + Qdrant</h2>
+
+<p>The drift sensor runs daily. It pulls the last 24h of query embeddings from Qdrant (stored by the inference function as a side effect), computes the mean pairwise cosine similarity, and compares it to a rolling baseline stored in PostgreSQL.</p>
+
+<pre><code><span class="cm"># dags/llm_retrain_on_drift.py</span>
+<span class="kw">from</span> airflow.decorators <span class="kw">import</span> dag, task
+<span class="kw">from</span> airflow.utils.dates <span class="kw">import</span> days_ago
+
+<span class="fn">@dag</span>(schedule_interval=<span class="str">"0 6 * * *"</span>, start_date=days_ago(<span class="num">1</span>), catchup=<span class="kw">False</span>)
+<span class="kw">def</span> <span class="fn">llm_retrain_on_drift</span>():
+
+    <span class="fn">@task</span>
+    <span class="kw">def</span> <span class="fn">detect_drift</span>() -> float:
+        <span class="kw">from</span> qdrant_client <span class="kw">import</span> QdrantClient
+        client = QdrantClient(host=<span class="str">"qdrant.warble-system.svc.cluster.local"</span>)
+        vectors = client.scroll(<span class="str">"query_embeddings"</span>, limit=<span class="num">1000</span>)[<span class="num">0</span>]
+        <span class="cm"># cosine similarity vs stored baseline</span>
+        drift_score = compute_drift(vectors)
+        <span class="kw">return</span> drift_score
+
+    <span class="fn">@task.branch</span>
+    <span class="kw">def</span> <span class="fn">should_retrain</span>(drift_score: float) -> str:
+        <span class="kw">return</span> <span class="str">"prepare_dataset"</span> <span class="kw">if</span> drift_score > <span class="num">0.15</span> <span class="kw">else</span> <span class="str">"skip"</span>
+
+    drift = detect_drift()
+    should_retrain(drift)</code></pre>
+
+<h2>Step 2–3: QLoRA fine-tuning on GPU spot nodes (KubeRay)</h2>
+
+<p>Once drift is confirmed, the DAG submits a <code>RayJob</code> to the KubeRay cluster. The job runs QLoRA fine-tuning on Llama 3.1-8b using the last 30 days of production queries as preference data. Spot GPU nodes (Standard_NC4as_T4_v3 on AKS) cost ~$0.52/hr and are only active during the job.</p>
+
+<pre><code><span class="fn">@task</span>
+<span class="kw">def</span> <span class="fn">submit_rayjob</span>(dataset_uri: str) -> str:
+    <span class="kw">import</span> subprocess
+    manifest = f<span class="str">"""
+apiVersion: ray.io/v1
+kind: RayJob
+metadata:
+  name: lora-finetune-{run_id}
+  namespace: kuberay
+spec:
+  entrypoint: python train/qlora_finetune.py --data {dataset_uri}
+  rayClusterSpec:
+    workerGroupSpecs:
+      - replicas: 2
+        minReplicas: 1
+        maxReplicas: 4
+        groupName: gpu-workers
+        template:
+          spec:
+            nodeSelector:
+              warble.io/pool: gpu
+            containers:
+              - resources:
+                  limits:
+                    nvidia.com/gpu: "1"
+"""</span>
+    subprocess.run([<span class="str">"kubectl"</span>, <span class="str">"apply"</span>, <span class="str">"-f"</span>, <span class="str">"-"</span>], input=manifest.encode())
+    <span class="kw">return</span> f<span class="str">"lora-finetune-{run_id}"</span></code></pre>
+
+<p>The training script logs all hyperparameters, per-epoch loss, and the final adapter checkpoint to MLflow automatically via <code>mlflow.autolog()</code>. The artifact is uploaded to Azure Blob storage (<code>warbleosstate/mlflow-artifacts</code>).</p>
+
+<h2>Step 4: Automated evaluation as a gate</h2>
+
+<p>Fine-tuning improved loss doesn't guarantee production quality improvement. Before promoting, the DAG runs an eval suite against a held-out test set:</p>
+
+<table>
+  <thead><tr><th>Metric</th><th>Threshold</th><th>Why</th></tr></thead>
+  <tbody>
+    <tr><td>ROUGE-L</td><td>&gt; baseline + 0.02</td><td>Surface-level quality vs reference outputs</td></tr>
+    <tr><td>BERTScore F1</td><td>&gt; 0.88</td><td>Semantic similarity to reference</td></tr>
+    <tr><td>Task accuracy</td><td>&gt; current production</td><td>Domain-specific correctness metric</td></tr>
+    <tr><td>Latency p95</td><td>&lt; 2s</td><td>No regression in serving speed</td></tr>
+  </tbody>
+</table>
+
+<p>If any gate fails, the DAG ends without promoting. The failed run is logged in MLflow for comparison, and a Slack alert fires via an Airflow callback.</p>
+
+<h2>Step 5–6: Promote to MLflow → canary on KServe</h2>
+
+<p>On passing all eval gates, the model is transitioned from <code>staging</code> to <code>production</code> in the MLflow registry. The next task patches the KServe <code>InferenceService</code> to route 10% of traffic to the new model:</p>
+
+<pre><code><span class="fn">@task</span>
+<span class="kw">def</span> <span class="fn">update_kserve_canary</span>(model_uri: str):
+    patch = {
+        <span class="str">"spec"</span>: {
+            <span class="str">"predictor"</span>: {
+                <span class="str">"canaryTrafficPercent"</span>: <span class="num">10</span>,
+                <span class="str">"model"</span>: {
+                    <span class="str">"storageUri"</span>: model_uri,
+                    <span class="str">"modelFormat"</span>: {<span class="str">"name"</span>: <span class="str">"mlserver"</span>}
+                }
+            }
+        }
+    }
+    k8s_client.patch(
+        group=<span class="str">"serving.kserve.io"</span>, version=<span class="str">"v1beta1"</span>,
+        plural=<span class="str">"inferenceservices"</span>, name=<span class="str">"llm-prod"</span>,
+        body=patch, namespace=<span class="str">"warble-models"</span>
+    )</code></pre>
+
+<h2>Step 7: Monitor and auto-promote</h2>
+
+<p>The final task is a sensor that polls the canary's error rate every 5 minutes for 1 hour. If the error rate stays below 1%, it promotes the canary to 100% traffic. If it exceeds 2%, it rolls back automatically.</p>
+
+<div class="callout">
+  <strong>Result</strong>
+  <p>End-to-end: drift detected at 06:00 → retrain job submitted at 06:02 → training completes ~45 min on 2× T4 GPU spot nodes → eval passes → canary live at 07:10 → full promote at 08:10. Total cost: ~$0.80 in GPU time per retrain cycle.</p>
+</div>
+
+<h2>Key takeaways</h2>
+
+<ul>
+  <li><strong>Drift as a first-class trigger.</strong> Embedding distance is a reliable, label-free proxy for LLM quality degradation.</li>
+  <li><strong>Eval gates prevent bad promotions.</strong> Improved training loss ≠ improved production quality. Always measure on a held-out task-specific benchmark.</li>
+  <li><strong>GPU spot nodes make continuous retraining economically viable.</strong> ~$0.80 per cycle vs $200+ on on-demand.</li>
+  <li><strong>KServe canary + auto-rollback removes the last human gate.</strong> You're shipping a new model the same way you'd ship a new service version.</li>
+</ul>
+
+<h2>What's next</h2>
+<p>The natural extension is connecting the monitor step back to Qdrant — failed canary queries become labelled examples for the next training run, creating a genuine data flywheel. We'll cover that in a follow-up post on RAG pipeline orchestration.</p>
+
+</article>
+
+<div style="border-top:1px solid #1a2540;padding:40px 24px;text-align:center;background:#080d18">
+  <p style="color:#3a4a6a;font-size:12px;font-family:'JetBrains Mono',monospace;margin-bottom:16px">Continue reading</p>
+  <a href="/blog/reflexion-ai-on-frakma.html" style="display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:12px;border:1px solid #1a2540;color:#c8d4f0;font-size:13px;font-weight:600;transition:all .2s" onmouseover="this.style.borderColor='rgba(167,139,250,.6)';this.style.background='rgba(167,139,250,.05)'" onmouseout="this.style.borderColor='#1a2540';this.style.background='transparent'">
+    Next: Running Reflexion AI on FRAKMA →
+  </a>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <span><span style="color:#4f8ef7">F</span><span style="color:#a78bfa">R</span><span style="color:#f97316">A</span><span style="color:#3ddc84">K</span><span style="color:#f43f5e">M</span><span style="color:#fbbf24">A</span> &nbsp;·&nbsp; Apache 2.0 &nbsp;·&nbsp; <a href="https://warblecloud.com">by Warble Cloud</a></span>
+    <a href="https://github.com/warble-tech/warble-oss">github.com/warble-tech/warble-oss</a>
+  </div>
+</footer>
+
+</body>
+</html>
