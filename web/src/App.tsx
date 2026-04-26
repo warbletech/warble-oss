@@ -287,7 +287,7 @@ export default function App() {
               className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#4f8ef7]/10 border border-[#4f8ef7]/30 hover:border-[#4f8ef7]/70 text-[#4f8ef7] hover:text-white transition-all text-xs font-mono font-semibold">
               Enterprise
             </a>
-            <a href="https://github.com/warble-tech/warble-oss" target="_blank" rel="noopener noreferrer"
+            <a href="https://github.com/warble-tech/frakma-oss" target="_blank" rel="noopener noreferrer"
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#1a2540] hover:border-[#4f8ef7] text-[#c8d4f0] hover:text-white transition-all text-xs font-mono">
               <Github className="w-3.5 h-3.5" /> GitHub
             </a>
@@ -334,7 +334,7 @@ export default function App() {
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-4">
-            <a href="https://github.com/warble-tech/warble-oss" target="_blank" rel="noopener noreferrer"
+            <a href="https://github.com/warble-tech/frakma-oss" target="_blank" rel="noopener noreferrer"
               className="flex items-center gap-2 px-7 py-3 rounded-xl bg-white text-[#050810] font-bold text-sm hover:bg-[#e2e8f0] transition-colors shadow-lg shadow-white/5">
               <Github className="w-4 h-4" /> View on GitHub
             </a>
@@ -634,7 +634,7 @@ export default function App() {
           </div>
 
           <div className="mt-6 text-center">
-            <a href="https://github.com/warble-tech/warble-oss/blob/main/README.md" target="_blank" rel="noopener noreferrer"
+            <a href="https://github.com/warble-tech/frakma-oss" target="_blank" rel="noopener noreferrer"
               className="inline-flex items-center gap-2 text-sm text-[#4f8ef7] hover:text-white transition-colors font-mono">
               Full documentation on GitHub <ExternalLink className="w-3.5 h-3.5" />
             </a>
@@ -730,9 +730,9 @@ export default function App() {
             </a>
           </div>
           <div className="flex items-center gap-5">
-            <a href="https://github.com/warble-tech/warble-oss" target="_blank" rel="noopener noreferrer"
+            <a href="https://github.com/warble-tech/frakma-oss" target="_blank" rel="noopener noreferrer"
               className="flex items-center gap-1.5 hover:text-white transition-colors">
-              <Github className="w-3.5 h-3.5" /> warble-tech/warble-oss
+              <Github className="w-3.5 h-3.5" /> warble-tech/frakma-oss
             </a>
             <a href="https://frakma.io" target="_blank" rel="noopener noreferrer"
               className="flex items-center gap-1 hover:text-white transition-colors">
