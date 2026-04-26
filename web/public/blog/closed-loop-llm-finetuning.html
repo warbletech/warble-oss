@@ -273,7 +273,7 @@ spec:
   var article = document.querySelector('article');
   if(!article) return;
   var h2s = article.querySelectorAll('h2');
-  var cutAt = h2s[2]; // gate after 2nd h2 (index 2 = 3rd)
+  var cutAt = h2s[1]; // gate after 1st h2 — hides all YAML implementation
   if(!cutAt) return;
 
   // collect everything from cutAt to end of article
