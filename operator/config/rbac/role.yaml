@@ -38,6 +38,10 @@ rules:
   - apiGroups: ["ray.io"]
     resources: ["rayservices", "rayclusters"]
     verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # Leader election
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
   # Events
   - apiGroups: [""]
     resources: ["events"]
