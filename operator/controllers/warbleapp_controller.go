@@ -1,10 +1,10 @@
-// Package controllers implements the WarbleApp reconciliation loop.
-// Build with: kubebuilder create api --group warble.io --version v1alpha1 --kind WarbleApp
+// Package controllers implements WarbleApp / RAGPipeline / ReflexionAgent reconciliation.
 package controllers
 
 import (
 	"context"
 	"fmt"
+	"os"
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -19,12 +19,15 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
 	warblev1alpha1 "github.com/warble-tech/warble-oss/operator/api/v1alpha1"
+	"github.com/warble-tech/warble-oss/operator/pkg/airflow"
+	"github.com/warble-tech/warble-oss/operator/pkg/kserve"
 )
 
 // WarbleAppReconciler reconciles WarbleApp objects.
 type WarbleAppReconciler struct {
 	client.Client
-	Scheme *runtime.Scheme
+	Scheme  *runtime.Scheme
+	Airflow *airflow.Client
 }
 
 // +kubebuilder:rbac:groups=warble.io,resources=warbleapps,verbs=get;list;watch;create;update;patch;delete
@@ -33,6 +36,7 @@ type WarbleAppReconciler struct {
 // +kubebuilder:rbac:groups=apps,resources=deployments,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=core,resources=services,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=networking.k8s.io,resources=ingresses,verbs=get;list;watch;create;update;patch;delete
+// +kubebuilder:rbac:groups=serving.kserve.io,resources=inferenceservices,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=core,resources=events,verbs=create;patch
 
 func (r *WarbleAppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
@@ -51,14 +55,27 @@ func (r *WarbleAppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 	if err := r.reconcileDeployment(ctx, app); err != nil {
 		return ctrl.Result{}, fmt.Errorf("deployment: %w", err)
 	}
-
 	if err := r.reconcileService(ctx, app); err != nil {
 		return ctrl.Result{}, fmt.Errorf("service: %w", err)
 	}
-
 	if app.Spec.Ingress != nil && app.Spec.Ingress.Enabled {
 		if err := r.reconcileIngress(ctx, app); err != nil {
 			return ctrl.Result{}, fmt.Errorf("ingress: %w", err)
+		}
+	}
+	if app.Spec.MLServing != nil && app.Spec.MLServing.Enabled {
+		if err := r.reconcileInferenceService(ctx, app); err != nil {
+			return ctrl.Result{}, fmt.Errorf("inferenceservice: %w", err)
+		}
+	}
+	if app.Spec.Airflow != nil && app.Spec.Airflow.DagID != "" && r.Airflow != nil {
+		if _, err := r.Airflow.TriggerDAG(ctx, app.Spec.Airflow.DagID, map[string]interface{}{
+			"warbleapp":   app.Name,
+			"namespace":   app.Namespace,
+			"image":       app.Spec.Image,
+			"generation":  app.Generation,
+		}); err != nil {
+			logger.Error(err, "airflow trigger failed (non-fatal)")
 		}
 	}
 
@@ -74,6 +91,9 @@ func appPort(app *warblev1alpha1.WarbleApp) int32 {
 
 func (r *WarbleAppReconciler) reconcileDeployment(ctx context.Context, app *warblev1alpha1.WarbleApp) error {
 	replicas := app.Spec.Replicas
+	if replicas == 0 {
+		replicas = 2
+	}
 	port := appPort(app)
 	deploy := &appsv1.Deployment{
 		ObjectMeta: metav1.ObjectMeta{
@@ -91,13 +111,13 @@ func (r *WarbleAppReconciler) reconcileDeployment(ctx context.Context, app *warb
 						Name:  app.Name,
 						Image: app.Spec.Image,
 						Ports: []corev1.ContainerPort{{ContainerPort: port, Name: "http"}},
+						Env:   buildEnv(app.Spec.Env),
 					}},
 					NodeSelector: map[string]string{"warble.io/pool": "workload"},
 				},
 			},
 		},
 	}
-
 	if err := ctrl.SetControllerReference(app, deploy, r.Scheme); err != nil {
 		return err
 	}
@@ -112,6 +132,7 @@ func (r *WarbleAppReconciler) reconcileDeployment(ctx context.Context, app *warb
 	}
 	existing.Spec.Replicas = &replicas
 	existing.Spec.Template.Spec.Containers[0].Image = app.Spec.Image
+	existing.Spec.Template.Spec.Containers[0].Env = buildEnv(app.Spec.Env)
 	return r.Update(ctx, existing)
 }
 
@@ -124,7 +145,7 @@ func (r *WarbleAppReconciler) reconcileService(ctx context.Context, app *warblev
 		},
 		Spec: corev1.ServiceSpec{
 			Selector: labelsFor(app),
-			Ports:    []corev1.ServicePort{{Port: appPort(app), TargetPort: intstr(appPort(app)), Name: "http"}},
+			Ports:    []corev1.ServicePort{{Port: appPort(app), TargetPort: intstr.FromInt32(appPort(app)), Name: "http"}},
 			Type:     corev1.ServiceTypeClusterIP,
 		},
 	}
@@ -189,18 +210,37 @@ func (r *WarbleAppReconciler) reconcileIngress(ctx context.Context, app *warblev
 	return err
 }
 
+func (r *WarbleAppReconciler) reconcileInferenceService(ctx context.Context, app *warblev1alpha1.WarbleApp) error {
+	isvc := kserve.Build(kserve.Spec{
+		Name:       app.Name + "-serving",
+		Namespace:  app.Namespace,
+		Runtime:    app.Spec.MLServing.Runtime,
+		ModelURI:   app.Spec.MLServing.ModelURI,
+		GPUEnabled: app.Spec.MLServing.GPUEnabled,
+		Labels:     labelsFor(app),
+	})
+	if err := ctrl.SetControllerReference(app, isvc, r.Scheme); err != nil {
+		return err
+	}
+	app.Status.InferenceServiceRef = isvc.GetName()
+	return kserve.Apply(ctx, r.Client, isvc)
+}
+
 func (r *WarbleAppReconciler) updateStatus(ctx context.Context, app *warblev1alpha1.WarbleApp) (ctrl.Result, error) {
 	deploy := &appsv1.Deployment{}
-	err := r.Get(ctx, types.NamespacedName{Name: app.Name, Namespace: app.Namespace}, deploy)
-	if err != nil {
+	if err := r.Get(ctx, types.NamespacedName{Name: app.Name, Namespace: app.Namespace}, deploy); err != nil {
 		return ctrl.Result{}, err
 	}
 
 	app.Status.AvailableReplicas = deploy.Status.AvailableReplicas
 	app.Status.ObservedGeneration = app.Generation
 
+	desired := app.Spec.Replicas
+	if desired == 0 {
+		desired = 2
+	}
 	switch {
-	case deploy.Status.AvailableReplicas == app.Spec.Replicas:
+	case deploy.Status.AvailableReplicas == desired:
 		app.Status.Phase = "Running"
 	case deploy.Status.AvailableReplicas == 0:
 		app.Status.Phase = "Deploying"
@@ -212,6 +252,13 @@ func (r *WarbleAppReconciler) updateStatus(ctx context.Context, app *warblev1alp
 }
 
 func (r *WarbleAppReconciler) SetupWithManager(mgr ctrl.Manager) error {
+	if r.Airflow == nil && os.Getenv("AIRFLOW_BASE_URL") != "" {
+		r.Airflow = airflow.New(
+			os.Getenv("AIRFLOW_BASE_URL"),
+			os.Getenv("AIRFLOW_USERNAME"),
+			os.Getenv("AIRFLOW_PASSWORD"),
+		)
+	}
 	return ctrl.NewControllerManagedBy(mgr).
 		For(&warblev1alpha1.WarbleApp{}).
 		Owns(&appsv1.Deployment{}).
@@ -220,14 +267,27 @@ func (r *WarbleAppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Complete(r)
 }
 
-func intstr(port int32) intstr.IntOrString {
-	return intstr.FromInt32(port)
-}
-
 func labelsFor(app *warblev1alpha1.WarbleApp) map[string]string {
 	return map[string]string{
 		"app":             app.Name,
 		"warble.io/stack": app.Spec.Stack,
 		"warble.io/app":   app.Name,
 	}
+}
+
+func buildEnv(env []warblev1alpha1.EnvVar) []corev1.EnvVar {
+	out := make([]corev1.EnvVar, 0, len(env))
+	for _, e := range env {
+		ev := corev1.EnvVar{Name: e.Name, Value: e.Value}
+		if e.ValueFrom != nil && e.ValueFrom.SecretKeyRef != nil {
+			ev.ValueFrom = &corev1.EnvVarSource{
+				SecretKeyRef: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: e.ValueFrom.SecretKeyRef.Name},
+					Key:                  e.ValueFrom.SecretKeyRef.Key,
+				},
+			}
+		}
+		out = append(out, ev)
+	}
+	return out
 }

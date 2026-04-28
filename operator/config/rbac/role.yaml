@@ -3,15 +3,21 @@ kind: ClusterRole
 metadata:
   name: warble-operator-role
 rules:
-  # WarbleApp CRD
+  # Warble CRDs
   - apiGroups: ["warble.io"]
-    resources: ["warbleapps"]
+    resources: ["warbleapps", "ragpipelines", "reflexionagents"]
     verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
   - apiGroups: ["warble.io"]
-    resources: ["warbleapps/status"]
+    resources:
+      - "warbleapps/status"
+      - "ragpipelines/status"
+      - "reflexionagents/status"
     verbs: ["get", "update", "patch"]
   - apiGroups: ["warble.io"]
-    resources: ["warbleapps/finalizers"]
+    resources:
+      - "warbleapps/finalizers"
+      - "ragpipelines/finalizers"
+      - "reflexionagents/finalizers"
     verbs: ["update"]
   # Core workloads
   - apiGroups: ["apps"]
@@ -27,6 +33,10 @@ rules:
   # KServe InferenceService
   - apiGroups: ["serving.kserve.io"]
     resources: ["inferenceservices"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # KubeRay (reserved for ReflexionAgent runtime=rayservice)
+  - apiGroups: ["ray.io"]
+    resources: ["rayservices", "rayclusters"]
     verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
   # Events
   - apiGroups: [""]

@@ -1,0 +1,2 @@
+// Copyright 2026 Warble Cloud.
+// SPDX-License-Identifier: Apache-2.0

@@ -1,0 +1,47 @@
+# Example ReflexionAgent — self-critique loop grounded in the warble-docs RAG pipeline
+apiVersion: warble.io/v1alpha1
+kind: ReflexionAgent
+metadata:
+  name: reflexion-engine
+  namespace: warble-system
+spec:
+  policy: self-critique-v2
+  maxIterations: 4
+  successThreshold: "0.85"
+  actor:
+    servingMode: external
+    endpoint: "https://api.anthropic.com"
+    model: claude-sonnet-4-6
+    apiKeyRef:
+      name: warble-secrets
+      key: anthropic-api-key
+  evaluator:
+    servingMode: external
+    endpoint: "https://api.anthropic.com"
+    model: claude-opus-4-7
+    apiKeyRef:
+      name: warble-secrets
+      key: anthropic-api-key
+  memory:
+    backend: redis
+    namespace: reflexion-engine
+    connectionSecretRef:
+      name: redis-connection
+  ragPipelineRef:
+    name: warble-docs
+  tools:
+    - name: web-search
+      type: openfaas
+      target: search-fn
+    - name: code-exec
+      type: openfaas
+      target: pyrunner-fn
+  traceSink: mlflow
+  runtime: deployment
+  image: warbleoss.azurecr.io/reflexion-engine:v1.0.0
+  replicas: 2
+  port: 8000
+  ingress:
+    enabled: true
+    host: reflexion.warblecloud.ai
+    tlsEnabled: true

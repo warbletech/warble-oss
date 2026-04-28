@@ -1,0 +1,47 @@
+# Example RAGPipeline — embeds with nomic, indexes into pgvector, generates with Claude
+apiVersion: warble.io/v1alpha1
+kind: RAGPipeline
+metadata:
+  name: warble-docs
+  namespace: warble-system
+spec:
+  embedder:
+    servingMode: kserve
+    runtime: huggingface
+    modelUri: "azureblob://warbleosstate/models/nomic-embed-text-v1.5"
+    model: nomic-embed-text
+  vectorStore:
+    provider: pgvector
+    collection: warble_docs
+    embeddingDim: 768
+    connectionSecretRef:
+      name: pgvector-connection
+  retriever:
+    topK: 8
+    mode: hybrid
+    hybridAlpha: "0.7"
+  knowledgeBases:
+    - name: warble-handbook
+      sourceType: azureblob
+      uri: "azureblob://warblecontent/handbook/"
+      airflowDag: rag_ingest
+      chunkSize: 512
+      chunkOverlap: 64
+  generator:
+    servingMode: external
+    endpoint: "https://api.anthropic.com"
+    model: claude-opus-4-7
+    apiKeyRef:
+      name: warble-secrets
+      key: anthropic-api-key
+  systemPrompt: |
+    You are Warble's docs assistant. Answer using ONLY the provided context.
+    Cite sources by filename. If the answer is not in context, say so.
+  serveAs:
+    image: warbleoss.azurecr.io/rag-gateway:v0.1.0
+    replicas: 2
+    port: 8000
+    ingress:
+      enabled: true
+      host: rag.warblecloud.ai
+      tlsEnabled: true

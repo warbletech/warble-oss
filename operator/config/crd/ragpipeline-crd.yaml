@@ -1,0 +1,55 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: ragpipelines.warble.io
+spec:
+  group: warble.io
+  scope: Namespaced
+  names:
+    kind: RAGPipeline
+    listKind: RAGPipelineList
+    plural: ragpipelines
+    singular: ragpipeline
+    shortNames: ["rag"]
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: Generator
+          type: string
+          jsonPath: .spec.generator.model
+        - name: VectorStore
+          type: string
+          jsonPath: .spec.vectorStore.provider
+        - name: Phase
+          type: string
+          jsonPath: .status.phase
+        - name: Docs
+          type: integer
+          jsonPath: .status.indexedDocuments
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              required: [embedder, vectorStore, generator]
+              properties:
+                embedder:    { type: object, x-kubernetes-preserve-unknown-fields: true }
+                generator:   { type: object, x-kubernetes-preserve-unknown-fields: true }
+                retriever:   { type: object, x-kubernetes-preserve-unknown-fields: true }
+                vectorStore: { type: object, x-kubernetes-preserve-unknown-fields: true }
+                knowledgeBases:
+                  type: array
+                  items: { type: object, x-kubernetes-preserve-unknown-fields: true }
+                systemPrompt: { type: string }
+                serveAs:     { type: object, x-kubernetes-preserve-unknown-fields: true }
+            status:
+              type: object
+              x-kubernetes-preserve-unknown-fields: true

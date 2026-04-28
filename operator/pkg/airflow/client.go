@@ -1,0 +1,70 @@
+// Package airflow is a thin REST client for Airflow's stable API (v1).
+// Used by the operator to trigger ingestion / retrain DAGs from reconcilers.
+package airflow
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"time"
+)
+
+type Client struct {
+	BaseURL  string
+	Username string
+	Password string
+	HTTP     *http.Client
+}
+
+func New(baseURL, user, pass string) *Client {
+	return &Client{
+		BaseURL:  baseURL,
+		Username: user,
+		Password: pass,
+		HTTP:     &http.Client{Timeout: 15 * time.Second},
+	}
+}
+
+type DagRunRequest struct {
+	DagRunID string                 `json:"dag_run_id,omitempty"`
+	Conf     map[string]interface{} `json:"conf,omitempty"`
+	LogicalDate string              `json:"logical_date,omitempty"`
+}
+
+type DagRunResponse struct {
+	DagRunID string `json:"dag_run_id"`
+	State    string `json:"state"`
+}
+
+// TriggerDAG kicks off a DAG run and returns the run id.
+func (c *Client) TriggerDAG(ctx context.Context, dagID string, conf map[string]interface{}) (*DagRunResponse, error) {
+	body, _ := json.Marshal(DagRunRequest{
+		DagRunID: fmt.Sprintf("warble-%d", time.Now().UnixNano()),
+		Conf:     conf,
+		LogicalDate: time.Now().UTC().Format(time.RFC3339),
+	})
+	url := fmt.Sprintf("%s/api/v1/dags/%s/dagRuns", c.BaseURL, dagID)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if c.Username != "" {
+		req.SetBasicAuth(c.Username, c.Password)
+	}
+	resp, err := c.HTTP.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 400 {
+		return nil, fmt.Errorf("airflow trigger %s: status %d", dagID, resp.StatusCode)
+	}
+	var out DagRunResponse
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
