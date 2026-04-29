@@ -29,6 +29,25 @@ FRAKMA is the open-source MLOps platform stack extracted from [Warble Cloud's](h
 
 ---
 
+## Why FRAKMA?
+
+|  | **FRAKMA** | Kubeflow | SageMaker | Vertex AI |
+|---|---|---|---|---|
+| **License** | Apache 2.0 | Apache 2.0 | Proprietary | Proprietary |
+| **Self-hosted** | ✅ Any K8s | ✅ Any K8s | ❌ AWS only | ❌ GCP only |
+| **Cloud lock-in** | None — runs on AKS, GKE, EKS, k3s | None | AWS | GCP |
+| **GitOps-native** | ✅ Argo CD app-of-apps | ⚠️ DIY | ❌ Console / SDK | ❌ Console / SDK |
+| **Composable** | ✅ Swap any component (Ray ↔ Dask, MLflow ↔ W&B) | ⚠️ Tightly coupled | ❌ AWS-native only | ❌ GCP-native only |
+| **GPU autoscaling** | ✅ Spot, scale-to-zero | ⚠️ Manual config | ✅ Per-endpoint | ✅ Per-endpoint |
+| **Cost model** | Your cluster + your LLM bill | Your cluster | Per-instance-hour + per-request | Per-instance-hour + per-request |
+| **Time-to-platform** | < 30 min (one `kubectl apply`) | Hours–days | Account setup + config | Account setup + config |
+| **Data residency** | Your VPC | Your VPC | AWS-managed | GCP-managed |
+| **Operator pattern** | `WarbleApp` CRD reconciles whole stack | Per-component CRDs | N/A | N/A |
+
+**TL;DR:** FRAKMA is what you'd get if Kubeflow had been designed for GitOps from day one and didn't ship a half-dozen overlapping CRDs to learn. If you're a platform team that already runs Kubernetes, you can be serving models in under 30 minutes without writing a single Helm chart.
+
+---
+
 ## Architecture
 
 ```
