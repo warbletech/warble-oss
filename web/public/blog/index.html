@@ -23,17 +23,6 @@ nav{position:fixed;top:0;left:0;right:0;z-index:50;border-bottom:1px solid #1a25
 h1{font-size:clamp(28px,5vw,44px);font-weight:900;color:#fff;letter-spacing:-.02em;margin-bottom:12px}
 .hero-sub{font-size:16px;color:#3a4a6a;max-width:480px;margin:0 auto}
 
-.gate-banner{margin:0 24px 48px;max-width:1052px;margin-left:auto;margin-right:auto;border:1px solid #4f8ef740;border-radius:16px;background:#0c1628;padding:24px 32px;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;position:relative;overflow:hidden}
-.gate-banner::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(to right,#4f8ef7,#a78bfa)}
-.gate-text h3{font-size:15px;font-weight:700;color:#fff;margin-bottom:4px}
-.gate-text p{font-size:13px;color:#3a4a6a;line-height:1.6}
-.gate-text p strong{color:#8898b8}
-.gate-actions{display:flex;gap:10px;flex-shrink:0;flex-wrap:wrap}
-.btn-enterprise{display:inline-flex;align-items:center;gap:6px;padding:10px 22px;border-radius:10px;background:#4f8ef7;color:#fff;font-weight:700;font-size:13px;transition:background .2s;white-space:nowrap}
-.btn-enterprise:hover{background:#6ba3f9}
-.btn-stripe{display:inline-flex;align-items:center;gap:6px;padding:10px 22px;border-radius:10px;border:1px solid #1a2540;color:#c8d4f0;font-weight:600;font-size:13px;transition:all .2s;white-space:nowrap}
-.btn-stripe:hover{border-color:#4f8ef760;background:#4f8ef708}
-
 .grid{max-width:1100px;margin:0 auto;padding:0 24px 80px;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
 .card{border:1px solid #1a2540;border-radius:16px;background:#0c1120;overflow:hidden;display:flex;flex-direction:column;transition:border-color .2s;position:relative}
 .card:hover{border-color:#2a3550}
@@ -48,6 +37,22 @@ h1{font-size:clamp(28px,5vw,44px);font-weight:900;color:#fff;letter-spacing:-.02
 .card-cta{font-size:11px;font-family:"JetBrains Mono",monospace;color:#4f8ef7;display:flex;align-items:center;gap:4px;transition:color .2s;white-space:nowrap}
 .card:hover .card-cta{color:#6ba3f9}
 .lock-badge{position:absolute;top:12px;right:12px;width:24px;height:24px;border-radius:50%;background:#0c1120;border:1px solid #1a2540;display:flex;align-items:center;justify-content:center;font-size:10px}
+
+.pw-wrap{position:relative}
+.pw-blur{filter:blur(5px);pointer-events:none;user-select:none;max-height:360px;overflow:hidden;mask-image:linear-gradient(to bottom,black 0%,transparent 85%);-webkit-mask-image:linear-gradient(to bottom,black 0%,transparent 85%)}
+.pw-gate{position:relative;z-index:10;margin:-40px 0 0;text-align:center;padding:48px 24px 80px;background:linear-gradient(to bottom,transparent,#050810 18%,#050810)}
+.pw-gate-card{display:inline-block;border:1px solid #1a2540;border-radius:20px;background:#0c1120;padding:40px 48px;max-width:560px;width:100%;position:relative;overflow:hidden}
+.pw-gate-card::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(to right,#4f8ef7,#a78bfa,#f97316)}
+.pw-lock{font-size:28px;margin-bottom:12px}
+.pw-title{font-size:20px;font-weight:900;color:#fff;margin-bottom:8px;letter-spacing:-.01em}
+.pw-sub{font-size:14px;color:#3a4a6a;margin-bottom:28px;line-height:1.7}
+.pw-sub strong{color:#8898b8}
+.pw-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.pw-btn-primary{display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:12px;background:#4f8ef7;color:#fff;font-weight:700;font-size:14px;transition:background .2s}
+.pw-btn-primary:hover{background:#6ba3f9}
+.pw-btn-secondary{display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:12px;border:1px solid #1a2540;color:#c8d4f0;font-weight:600;font-size:14px;transition:all .2s}
+.pw-btn-secondary:hover{border-color:#4f8ef760;background:#4f8ef708}
+.pw-note{margin-top:16px;font-size:11px;font-family:'JetBrains Mono',monospace;color:#2a3550}
 
 footer{padding:28px 24px;border-top:1px solid #1a2540;background:#080d18}
 .footer-inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;font-size:11px;font-family:"JetBrains Mono",monospace;color:#2a3550;flex-wrap:wrap;gap:12px}
@@ -70,17 +75,8 @@ footer{padding:28px 24px;border-top:1px solid #1a2540;background:#080d18}
   <p class="hero-sub">Production MLOps and LLMOps guides from the team that built FRAKMA.</p>
 </div>
 
-<div class="gate-banner">
-  <div class="gate-text">
-    <h3>Full access is included with FRAKMA Enterprise</h3>
-    <p>All 6 deep-dives — production configs, case studies, and runbooks — are available to Enterprise customers. <strong>Starting at $5,000/month.</strong></p>
-  </div>
-  <div class="gate-actions">
-    <a href="/enterprise.html" class="btn-enterprise">Learn about Enterprise →</a>
-    <a href="https://buy.stripe.com/5kQ00j0v44Pwaws2U9gIo00" class="btn-stripe">Get Starter — $5k/mo</a>
-  </div>
-</div>
-
+<div class="pw-wrap">
+<div class="pw-blur">
 <div class="grid">
 
   <div class="card">
@@ -167,6 +163,20 @@ footer{padding:28px 24px;border-top:1px solid #1a2540;background:#080d18}
     </div>
   </div>
 
+</div>
+</div>
+<div class="pw-gate">
+  <div class="pw-gate-card">
+    <div class="pw-lock">&#128274;</div>
+    <div class="pw-title">The FRAKMA blog is for Enterprise customers</div>
+    <div class="pw-sub">All 6 deep-dives — production configs, case studies, and runbooks — are available to <strong>FRAKMA Enterprise</strong> customers. Starting at <strong>$5,000/month</strong> — we deploy the full stack and hand it off running.</div>
+    <div class="pw-btns">
+      <a class="pw-btn-primary" href="/enterprise.html">Learn about Enterprise &rarr;</a>
+      <a class="pw-btn-secondary" href="https://buy.stripe.com/5kQ00j0v44Pwaws2U9gIo00">Get Starter &mdash; $5k/mo</a>
+    </div>
+    <div class="pw-note">Already a customer? Contact <a href="mailto:avinash@warblecloud.com" style="color:#4f8ef7">avinash@warblecloud.com</a></div>
+  </div>
+</div>
 </div>
 
 <footer>
