@@ -138,16 +138,7 @@ func (r *RAGPipelineReconciler) reconcileGateway(ctx context.Context, rag *warbl
 		Replicas: rag.Spec.ServeAs.Replicas,
 		Port:     rag.Spec.ServeAs.Port,
 		Ingress:  rag.Spec.ServeAs.Ingress,
-		Env: []warblev1alpha1.EnvVar{
-			{Name: "RAG_NAME", Value: rag.Name},
-			{Name: "VECTOR_STORE_PROVIDER", Value: rag.Spec.VectorStore.Provider},
-			{Name: "VECTOR_STORE_COLLECTION", Value: rag.Spec.VectorStore.Collection},
-			{Name: "EMBEDDER_REF", Value: rag.Name + "-embedder"},
-			{Name: "GENERATOR_REF", Value: rag.Name + "-generator"},
-			{Name: "RETRIEVER_TOPK", Value: fmt.Sprintf("%d", rag.Spec.Retriever.TopK)},
-			{Name: "RETRIEVER_MODE", Value: rag.Spec.Retriever.Mode},
-			{Name: "SYSTEM_PROMPT", Value: rag.Spec.SystemPrompt},
-		},
+		Env: buildGatewayEnv(rag),
 	}
 	if err := ctrl.SetControllerReference(rag, app, r.Scheme); err != nil {
 		return err
@@ -162,6 +153,68 @@ func (r *RAGPipelineReconciler) reconcileGateway(ctx context.Context, rag *warbl
 	}
 	existing.Spec = app.Spec
 	return r.Update(ctx, existing)
+}
+
+// buildGatewayEnv assembles the environment for the RAG gateway pod.
+// Covers KServe + external (Anthropic/OpenAI) embedder/generator dispatch
+// and pgvector connectivity. Empty string fields are dropped so the
+// gateway falls back to its kserve-mode defaults.
+func buildGatewayEnv(rag *warblev1alpha1.RAGPipeline) []warblev1alpha1.EnvVar {
+	env := []warblev1alpha1.EnvVar{
+		{Name: "RAG_NAME", Value: rag.Name},
+		{Name: "VECTOR_STORE_PROVIDER", Value: rag.Spec.VectorStore.Provider},
+		{Name: "VECTOR_STORE_COLLECTION", Value: rag.Spec.VectorStore.Collection},
+		{Name: "EMBEDDING_DIM", Value: fmt.Sprintf("%d", rag.Spec.VectorStore.EmbeddingDim)},
+		{Name: "EMBEDDER_REF", Value: rag.Name + "-embedder"},
+		{Name: "GENERATOR_REF", Value: rag.Name + "-generator"},
+		{Name: "RETRIEVER_TOPK", Value: fmt.Sprintf("%d", rag.Spec.Retriever.TopK)},
+		{Name: "RETRIEVER_MODE", Value: rag.Spec.Retriever.Mode},
+		{Name: "SYSTEM_PROMPT", Value: rag.Spec.SystemPrompt},
+	}
+	env = append(env, modelEnv("EMBEDDER", &rag.Spec.Embedder)...)
+	env = append(env, modelEnv("GENERATOR", &rag.Spec.Generator)...)
+	// pgvector reads DATABASE_URL from the connection secret. Convention: the
+	// secret has a key named DATABASE_URL. Other providers ignore this.
+	if rag.Spec.VectorStore.Provider == "pgvector" && rag.Spec.VectorStore.ConnectionSecretRef.Name != "" {
+		env = append(env, warblev1alpha1.EnvVar{
+			Name: "DATABASE_URL",
+			ValueFrom: &warblev1alpha1.EnvVarSource{
+				SecretKeyRef: &warblev1alpha1.SecretKeySelector{
+					Name: rag.Spec.VectorStore.ConnectionSecretRef.Name,
+					Key:  "DATABASE_URL",
+				},
+			},
+		})
+	}
+	return env
+}
+
+func modelEnv(prefix string, m *warblev1alpha1.ModelRef) []warblev1alpha1.EnvVar {
+	mode := m.ServingMode
+	if mode == "" {
+		mode = "kserve"
+	}
+	out := []warblev1alpha1.EnvVar{
+		{Name: prefix + "_MODE", Value: mode},
+	}
+	if m.Endpoint != "" {
+		out = append(out, warblev1alpha1.EnvVar{Name: prefix + "_ENDPOINT", Value: m.Endpoint})
+	}
+	if m.Model != "" {
+		out = append(out, warblev1alpha1.EnvVar{Name: prefix + "_MODEL", Value: m.Model})
+	}
+	if m.APIKeyRef != nil {
+		out = append(out, warblev1alpha1.EnvVar{
+			Name: prefix + "_API_KEY",
+			ValueFrom: &warblev1alpha1.EnvVarSource{
+				SecretKeyRef: &warblev1alpha1.SecretKeySelector{
+					Name: m.APIKeyRef.Name,
+					Key:  m.APIKeyRef.Key,
+				},
+			},
+		})
+	}
+	return out
 }
 
 func (r *RAGPipelineReconciler) SetupWithManager(mgr ctrl.Manager) error {
