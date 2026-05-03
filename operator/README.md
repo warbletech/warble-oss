@@ -44,7 +44,7 @@ spec:
   # Optional: create a KServe InferenceService alongside the Deployment
   mlServing:
     enabled: true
-    modelUri: "azureblob://warbleosstate/mlflow-artifacts/my-model/v1"
+    modelUri: "https://warbleosstate.blob.core.windows.net/mlflow-artifacts/my-model/v1/"
     runtime: mlserver         # triton | mlserver | torchserve | ollama
     gpuEnabled: false
 

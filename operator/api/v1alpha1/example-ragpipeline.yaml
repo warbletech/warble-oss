@@ -8,7 +8,7 @@ spec:
   embedder:
     servingMode: kserve
     runtime: huggingface
-    modelUri: "azureblob://warbleosstate/models/nomic-embed-text-v1.5"
+    modelUri: "https://warbleosstate.blob.core.windows.net/models/nomic-embed-text-v1.5/"
     model: nomic-embed-text
   vectorStore:
     provider: pgvector

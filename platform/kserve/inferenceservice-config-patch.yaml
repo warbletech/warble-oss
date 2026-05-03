@@ -1,0 +1,70 @@
+# Post-install patch for the KServe ConfigMap.
+#
+# The chart ships defaults that assume Knative+Istio; we run RawDeployment behind
+# ingress-nginx with cert-manager. Apply with:
+#
+#   kubectl apply -f inferenceservice-config-patch.yaml
+#
+# The controller hot-reloads this ConfigMap; existing InferenceServices reconcile
+# on next change. The keys below are JSON blobs (KServe schema) — keep formatting.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: inferenceservice-config
+  namespace: kserve
+data:
+  deploy: |
+    {
+      "defaultDeploymentMode": "RawDeployment"
+    }
+
+  ingress: |
+    {
+      "ingressGateway": "",
+      "ingressService": "",
+      "localGateway": "",
+      "localGatewayService": "",
+      "ingressDomain": "frakma.io",
+      "ingressClassName": "nginx",
+      "domainTemplate": "{{ .Name }}-{{ .Namespace }}.{{ .IngressDomain }}",
+      "urlScheme": "https",
+      "disableIstioVirtualHost": true,
+      "disableIngressCreation": false,
+      "additionalIngressDomains": ["warblecloud.ai"],
+      "ingressAnnotations": {
+        "cert-manager.io/cluster-issuer": "letsencrypt-prod",
+        "nginx.ingress.kubernetes.io/force-ssl-redirect": "true",
+        "nginx.ingress.kubernetes.io/proxy-body-size": "32m",
+        "nginx.ingress.kubernetes.io/proxy-read-timeout": "300"
+      }
+    }
+
+  resource: |
+    {
+      "cpuModelServerMemoryThreshold": 0.8,
+      "defaultCpuRequest": "100m",
+      "defaultMemoryRequest": "2Gi",
+      "defaultCpuLimit": "2",
+      "defaultMemoryLimit": "8Gi",
+      "defaultGpuLimit": "1"
+    }
+
+  storageInitializer: |
+    {
+      "image": "kserve/storage-initializer:v0.13.0",
+      "memoryRequest": "200Mi",
+      "memoryLimit": "1Gi",
+      "cpuRequest": "100m",
+      "cpuLimit": "1",
+      "enableDirectPvcVolumeMount": false,
+      "caBundleConfigMapName": "",
+      "caBundleVolumeMountPath": "/etc/ssl/custom-certs"
+    }
+
+  explainers: |
+    {
+      "alibi": {
+        "image": "kserve/alibi-explainer",
+        "defaultImageVersion": "latest"
+      }
+    }
