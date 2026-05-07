@@ -1,0 +1,6 @@
+apiVersion: v2
+name: warble-operator
+description: Warble Operator — local dev chart for Rancher Desktop / k3s.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

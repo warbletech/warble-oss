@@ -1,0 +1,68 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: warble-operator
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: warble-operator
+spec:
+  replicas: {{ .Values.replicaCount | default 1 }}
+  selector:
+    matchLabels:
+      app: warble-operator
+  template:
+    metadata:
+      labels:
+        app: warble-operator
+    spec:
+      serviceAccountName: warble-operator
+      containers:
+        - name: manager
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["/manager"]
+          args:
+            {{- if .Values.leaderElect }}
+            - --leader-elect
+            {{- end }}
+            - --health-probe-bind-address=:8081
+            - --metrics-bind-address=:8080
+          env:
+            - name: WATCH_NAMESPACE
+              value: {{ .Values.watchNamespace | default "" | quote }}
+            {{- if and .Values.cockpit.url .Values.cockpit.tokenSecret }}
+            - name: COCKPIT_URL
+              value: {{ .Values.cockpit.url | quote }}
+            - name: COCKPIT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.cockpit.tokenSecret }}
+                  key: token
+            {{- end }}
+          ports:
+            - name: metrics
+              containerPort: 8080
+              protocol: TCP
+            - name: health
+              containerPort: 8081
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8081
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8081
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]

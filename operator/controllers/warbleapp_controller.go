@@ -20,6 +20,7 @@ import (
 
 	warblev1alpha1 "github.com/warble-tech/warble-oss/operator/api/v1alpha1"
 	"github.com/warble-tech/warble-oss/operator/pkg/airflow"
+	"github.com/warble-tech/warble-oss/operator/pkg/cockpit"
 	"github.com/warble-tech/warble-oss/operator/pkg/kserve"
 )
 
@@ -28,6 +29,7 @@ type WarbleAppReconciler struct {
 	client.Client
 	Scheme  *runtime.Scheme
 	Airflow *airflow.Client
+	Cockpit *cockpit.Registrar
 }
 
 // +kubebuilder:rbac:groups=warble.io,resources=warbleapps,verbs=get;list;watch;create;update;patch;delete
@@ -248,7 +250,15 @@ func (r *WarbleAppReconciler) updateStatus(ctx context.Context, app *warblev1alp
 		app.Status.Phase = "Degraded"
 	}
 
-	return ctrl.Result{}, r.Status().Update(ctx, app)
+	if err := r.Status().Update(ctx, app); err != nil {
+		return ctrl.Result{}, err
+	}
+	if app.Status.Phase == "Running" && r.Cockpit.Enabled() {
+		if err := r.Cockpit.Register(ctx, cockpit.FromWarbleApp(app)); err != nil {
+			log.FromContext(ctx).Info("cockpit register failed (non-fatal)", "err", err)
+		}
+	}
+	return ctrl.Result{}, nil
 }
 
 func (r *WarbleAppReconciler) SetupWithManager(mgr ctrl.Manager) error {

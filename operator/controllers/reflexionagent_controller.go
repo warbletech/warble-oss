@@ -12,13 +12,15 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
 	warblev1alpha1 "github.com/warble-tech/warble-oss/operator/api/v1alpha1"
+	"github.com/warble-tech/warble-oss/operator/pkg/cockpit"
 )
 
 // ReflexionAgentReconciler materializes a self-critique agent loop as a WarbleApp
 // with the configuration the agent runtime image needs to wire actor/evaluator/memory.
 type ReflexionAgentReconciler struct {
 	client.Client
-	Scheme *runtime.Scheme
+	Scheme  *runtime.Scheme
+	Cockpit *cockpit.Registrar
 }
 
 // +kubebuilder:rbac:groups=warble.io,resources=reflexionagents,verbs=get;list;watch;create;update;patch;delete
@@ -53,7 +55,15 @@ func (r *ReflexionAgentReconciler) Reconcile(ctx context.Context, req ctrl.Reque
 	ag.Status.EvaluatorRef = ag.Spec.Evaluator.Model
 	ag.Status.Phase = "Ready"
 	ag.Status.ObservedGeneration = ag.Generation
-	return ctrl.Result{}, r.Status().Update(ctx, ag)
+	if err := r.Status().Update(ctx, ag); err != nil {
+		return ctrl.Result{}, err
+	}
+	if r.Cockpit.Enabled() {
+		if err := r.Cockpit.Register(ctx, cockpit.FromReflexionAgent(ag)); err != nil {
+			logger.Info("cockpit register failed (non-fatal)", "err", err)
+		}
+	}
+	return ctrl.Result{}, nil
 }
 
 func (r *ReflexionAgentReconciler) reconcileRuntime(ctx context.Context, ag *warblev1alpha1.ReflexionAgent) error {
