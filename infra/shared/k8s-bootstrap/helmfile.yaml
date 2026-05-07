@@ -27,6 +27,29 @@ releases:
     createNamespace: true
     chart: prometheus-community/kube-prometheus-stack
     version: 65.1.1
+    values:
+      - grafana:
+          adminPassword: {{ env "GRAFANA_ADMIN_PASSWORD" | default "warble-grafana" }}
+          ingress:
+            enabled: true
+            ingressClassName: nginx
+            hosts:
+              - {{ env "GRAFANA_HOST" | default "grafana.frakma.io" }}
+            tls:
+              - hosts:
+                  - {{ env "GRAFANA_HOST" | default "grafana.frakma.io" }}
+                secretName: grafana-tls
+            annotations:
+              cert-manager.io/cluster-issuer: letsencrypt-prod
+        prometheus:
+          prometheusSpec:
+            retention: 7d
+            resources:
+              requests: { cpu: 100m, memory: 400Mi }
+        alertmanager:
+          alertmanagerSpec:
+            resources:
+              requests: { cpu: 50m, memory: 64Mi }
 
   - name: warble-operator
     namespace: warble-system
