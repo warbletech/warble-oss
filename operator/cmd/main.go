@@ -15,6 +15,7 @@ import (
 
 	warblev1alpha1 "github.com/warble-tech/warble-oss/operator/api/v1alpha1"
 	"github.com/warble-tech/warble-oss/operator/controllers"
+	"github.com/warble-tech/warble-oss/operator/pkg/cockpit"
 )
 
 var (
@@ -52,23 +53,31 @@ func main() {
 		os.Exit(1)
 	}
 
+	cockpitReg := cockpit.New()
+	if cockpitReg.Enabled() {
+		setupLog.Info("cockpit registrar enabled")
+	}
+
 	if err := (&controllers.WarbleAppReconciler{
-		Client: mgr.GetClient(),
-		Scheme: mgr.GetScheme(),
+		Client:  mgr.GetClient(),
+		Scheme:  mgr.GetScheme(),
+		Cockpit: cockpitReg,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "WarbleApp")
 		os.Exit(1)
 	}
 	if err := (&controllers.RAGPipelineReconciler{
-		Client: mgr.GetClient(),
-		Scheme: mgr.GetScheme(),
+		Client:  mgr.GetClient(),
+		Scheme:  mgr.GetScheme(),
+		Cockpit: cockpitReg,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "RAGPipeline")
 		os.Exit(1)
 	}
 	if err := (&controllers.ReflexionAgentReconciler{
-		Client: mgr.GetClient(),
-		Scheme: mgr.GetScheme(),
+		Client:  mgr.GetClient(),
+		Scheme:  mgr.GetScheme(),
+		Cockpit: cockpitReg,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "ReflexionAgent")
 		os.Exit(1)

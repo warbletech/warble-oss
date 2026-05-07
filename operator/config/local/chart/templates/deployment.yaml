@@ -30,6 +30,15 @@ spec:
           env:
             - name: WATCH_NAMESPACE
               value: {{ .Values.watchNamespace | default "" | quote }}
+            {{- if and .Values.cockpit.url .Values.cockpit.tokenSecret }}
+            - name: COCKPIT_URL
+              value: {{ .Values.cockpit.url | quote }}
+            - name: COCKPIT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.cockpit.tokenSecret }}
+                  key: token
+            {{- end }}
           ports:
             - name: metrics
               containerPort: 8080

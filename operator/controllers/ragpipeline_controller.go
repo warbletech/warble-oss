@@ -14,6 +14,7 @@ import (
 
 	warblev1alpha1 "github.com/warble-tech/warble-oss/operator/api/v1alpha1"
 	"github.com/warble-tech/warble-oss/operator/pkg/airflow"
+	"github.com/warble-tech/warble-oss/operator/pkg/cockpit"
 	"github.com/warble-tech/warble-oss/operator/pkg/kserve"
 )
 
@@ -22,6 +23,7 @@ type RAGPipelineReconciler struct {
 	client.Client
 	Scheme  *runtime.Scheme
 	Airflow *airflow.Client
+	Cockpit *cockpit.Registrar
 }
 
 // +kubebuilder:rbac:groups=warble.io,resources=ragpipelines,verbs=get;list;watch;create;update;patch;delete
@@ -98,7 +100,15 @@ func (r *RAGPipelineReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 
 	rag.Status.Phase = "Ready"
 	rag.Status.ObservedGeneration = rag.Generation
-	return ctrl.Result{}, r.Status().Update(ctx, rag)
+	if err := r.Status().Update(ctx, rag); err != nil {
+		return ctrl.Result{}, err
+	}
+	if r.Cockpit.Enabled() {
+		if err := r.Cockpit.Register(ctx, cockpit.FromRAGPipeline(rag)); err != nil {
+			logger.Info("cockpit register failed (non-fatal)", "err", err)
+		}
+	}
+	return ctrl.Result{}, nil
 }
 
 func (r *RAGPipelineReconciler) validateVectorStoreSecret(ctx context.Context, rag *warblev1alpha1.RAGPipeline) error {

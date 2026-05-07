@@ -7,6 +7,13 @@ replicaCount: 1
 leaderElect: true
 watchNamespace: ""
 
+# Cockpit datasource registrar — when both URL and tokenSecret are set, the
+# operator POSTs each Ready WarbleApp/ReflexionAgent/RAGPipeline to
+# `<url>/api/datasources`. Leave empty to disable.
+cockpit:
+  url: ""           # e.g. https://reflexion.frakma.io
+  tokenSecret: ""   # name of a Secret in operator's namespace with key 'token'
+
 resources:
   requests:
     cpu: 100m
