@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: warble-operator-metrics
+  namespace: warble-system
+  labels: { app: warble-operator }
+spec:
+  selector: { app: warble-operator }
+  ports:
+    - name: metrics
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: warble-operator
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  namespaceSelector:
+    matchNames: [warble-system]
+  selector:
+    matchLabels: { app: warble-operator }
+  endpoints:
+    - port: metrics
+      interval: 30s
+      path: /metrics
