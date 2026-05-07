@@ -1,0 +1,16 @@
+image:
+  repository: warbleoss.azurecr.io/warble-operator
+  tag: latest
+  pullPolicy: Always
+
+replicaCount: 1
+leaderElect: true
+watchNamespace: ""
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
