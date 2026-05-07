@@ -1,0 +1,59 @@
+# Azure Blob Storage wiring for the KServe storage-initializer.
+#
+# storageUri convention:
+#   Use the native Azure Blob HTTPS form — KServe's storage-initializer parses it directly:
+#       https://<account>.blob.core.windows.net/<container>/<path>
+#   The `azureblob://<account>/<container>/<path>` shorthand seen in older examples is NOT
+#   understood by the storage-initializer. Update RAGPipeline / WarbleApp manifests to the
+#   HTTPS form before relying on this. (operator/api/v1alpha1/example-ragpipeline.yaml has
+#   been updated; older fixtures may need bumping.)
+#
+# Auth: AKS workload identity (preferred) — the storage-initializer pod is launched in the
+# tenant namespace (e.g. warble-models) using the `kserve-storage` ServiceAccount below.
+# Federate that SA to a UAMI with `Storage Blob Data Reader` on the target storage account:
+#
+#   az identity create -g <rg> -n kserve-storage-id
+#   az role assignment create --assignee <client-id> --role "Storage Blob Data Reader" \
+#       --scope /subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.Storage/storageAccounts/warbleosstate
+#   az identity federated-credential create -g <rg> --identity-name kserve-storage-id \
+#       --name kserve-storage-fed \
+#       --issuer "$(az aks show -g <aks-rg> -n <aks> --query oidcIssuerProfile.issuerUrl -o tsv)" \
+#       --subject system:serviceaccount:warble-models:kserve-storage \
+#       --audiences api://AzureADTokenExchange
+#
+# Replace AZURE_CLIENT_ID below with the UAMI clientId before applying.
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kserve-storage
+  namespace: warble-models
+  annotations:
+    azure.workload.identity/client-id: "REPLACE_WITH_UAMI_CLIENT_ID"
+  labels:
+    azure.workload.identity/use: "true"
+---
+# ClusterStorageContainer pins the storage-initializer image and env for any
+# InferenceService whose storageUri matches one of the regexes below.
+# Reference: https://kserve.github.io/website/0.13/modelserving/storage/storagecontainers/
+apiVersion: serving.kserve.io/v1alpha1
+kind: ClusterStorageContainer
+metadata:
+  name: azure-blob
+spec:
+  container:
+    name: storage-initializer
+    image: kserve/storage-initializer:v0.13.0
+    env:
+      - name: AZURE_STORAGE_AUTH_TYPE
+        value: workload-identity
+    resources:
+      requests:
+        cpu: "100m"
+        memory: "200Mi"
+      limits:
+        cpu: "1"
+        memory: "1Gi"
+  supportedUriFormats:
+    - regex: "https://(.+?).blob.core.windows.net/(.+)"
+    - prefix: "azure://"

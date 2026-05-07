@@ -1,0 +1,51 @@
+# Smoke test: HuggingFace runtime serving nomic-embed-text-v1.5 from Azure Blob.
+#
+# Preconditions:
+#   - serving-runtimes.yaml applied (provides kserve-huggingfaceserver)
+#   - storage-azure.yaml applied AND federated identity wired for `kserve-storage` SA
+#   - Model artefacts uploaded to:
+#       https://warbleosstate.blob.core.windows.net/models/nomic-embed-text-v1.5/
+#     (config.json, tokenizer.json, model.safetensors, etc — flat layout)
+#   - DNS for *.warblecloud.ai pointed at the ingress-nginx public IP
+#
+# Apply, then verify:
+#
+#   kubectl apply -f smoke-test-nomic-embed.yaml
+#   kubectl -n warble-models get inferenceservice nomic-embed-text -w
+#   # Wait for READY=True; URL column should show https://nomic-embed-text-warble-models.frakma.io
+#
+#   kubectl -n warble-models get ingress
+#   # Confirm tls section populated and cert-manager Certificate transitioned Ready=True:
+#   kubectl -n warble-models get certificate
+#
+#   curl -sS https://nomic-embed-text-warble-models.frakma.io/v1/models/nomic-embed-text \
+#     -H 'Content-Type: application/json' \
+#     -d '{"instances": ["hello world", "frakma is the warble platform"]}' | jq .
+---
+apiVersion: serving.kserve.io/v1beta1
+kind: InferenceService
+metadata:
+  name: nomic-embed-text
+  namespace: warble-models
+  annotations:
+    serving.kserve.io/deploymentMode: RawDeployment
+    serving.kserve.io/autoscalerClass: hpa
+spec:
+  predictor:
+    serviceAccountName: kserve-storage
+    minReplicas: 1
+    maxReplicas: 3
+    model:
+      modelFormat:
+        name: huggingface
+      runtime: kserve-huggingfaceserver
+      storageUri: "https://warbleosstate.blob.core.windows.net/models/nomic-embed-text-v1.5/"
+      args:
+        - --task=feature-extraction
+      resources:
+        requests:
+          cpu: "1"
+          memory: 4Gi
+        limits:
+          cpu: "2"
+          memory: 8Gi

@@ -21,7 +21,7 @@ spec:
     tlsEnabled: true
   mlServing:
     enabled: true
-    modelUri: "azureblob://warbleosstate/mlflow-artifacts/reflexion/v1"
+    modelUri: "https://warbleosstate.blob.core.windows.net/mlflow-artifacts/reflexion/v1/"
     runtime: mlserver
     gpuEnabled: false
   env:

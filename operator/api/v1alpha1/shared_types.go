@@ -7,7 +7,7 @@ type ModelRef struct {
 	// +kubebuilder:default=kserve
 	ServingMode string `json:"servingMode,omitempty"`
 
-	// ModelURI for KServe (e.g. azureblob://..., s3://..., gs://...).
+	// ModelURI for KServe (e.g. https://<acct>.blob.core.windows.net/<container>/<path>/, s3://..., gs://...).
 	ModelURI string `json:"modelUri,omitempty"`
 
 	// Runtime for KServe predictor.
