@@ -1,0 +1,25 @@
+# Fires: KubePodImagePullBackOff
+# Image tag doesn't exist → ErrImagePull → ImagePullBackOff loop forever.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bad-image
+  namespace: demo-rl
+  labels:
+    app: bad-image
+    warble.io/alert-target: KubePodImagePullBackOff
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: bad-image
+  template:
+    metadata:
+      labels:
+        app: bad-image
+    spec:
+      containers:
+        - name: main
+          image: nginx:this-tag-does-not-exist-9999
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }

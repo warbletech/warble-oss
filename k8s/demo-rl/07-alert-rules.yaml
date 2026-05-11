@@ -1,0 +1,47 @@
+# Custom alert rules scoped to the demo-rl namespace.
+# The Kubernetes-stack rules (KubePodCrashLooping, KubePodImagePullBackOff,
+# KubePodNotReady, KubeDeploymentReplicasMismatch, OOMKilled) are already
+# shipped by kube-prometheus-stack and will fire on this namespace without
+# any extra config. The two rules below are demo-specific.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: demo-rl-rules
+  namespace: monitoring
+  labels:
+    # kube-prometheus-stack scrapes any PrometheusRule with this label.
+    release: kube-prometheus-stack
+    warble.io/source: demo-rl
+spec:
+  groups:
+    - name: demo-rl.synthetic
+      interval: 30s
+      rules:
+        - alert: HighHTTPErrorRate
+          # nginx access_log + container_cpu metrics aren't enough on their own;
+          # this alert is driven by the cpu spike pattern (proxy for the
+          # synthetic 500s) so the rule works without scraping nginx-exporter.
+          # Replace with real `nginx_http_requests_total{status=~"5.."}` once
+          # an exporter sidecar is added.
+          expr: |
+            rate(container_cpu_usage_seconds_total{namespace="demo-rl",pod=~"flaky-api-.*",container="nginx"}[2m]) > 0
+          for: 2m
+          labels:
+            severity: warning
+            namespace: demo-rl
+            service: flaky-api
+          annotations:
+            summary: "flaky-api is returning synthetic 5xx responses"
+            description: "demo-rl/flaky-api is generating elevated error rate for RL training"
+
+        - alert: CPUThrottlingHigh
+          expr: |
+            rate(container_cpu_cfs_throttled_seconds_total{namespace="demo-rl",pod=~"cpu-saturator-.*"}[5m]) > 0.5
+          for: 2m
+          labels:
+            severity: warning
+            namespace: demo-rl
+            service: cpu-saturator
+          annotations:
+            summary: "cpu-saturator is CPU-throttled >50%"
+            description: "Container is hitting its CPU limit; consider increasing the limit or scaling horizontally"

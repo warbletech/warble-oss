@@ -1,0 +1,28 @@
+# Fires: KubeCPUOvercommit / container_cpu_cfs_throttled_seconds_total alerts
+# Saturates the 100m CPU limit so Prometheus sees sustained throttling.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cpu-saturator
+  namespace: demo-rl
+  labels:
+    app: cpu-saturator
+    warble.io/alert-target: CPUThrottlingHigh
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cpu-saturator
+  template:
+    metadata:
+      labels:
+        app: cpu-saturator
+    spec:
+      containers:
+        - name: main
+          image: busybox:1.36
+          # Two busy spinners against a 100m CPU limit → ~95% throttled time.
+          command: ["sh", "-c", "yes > /dev/null & yes > /dev/null & wait"]
+          resources:
+            requests: { cpu: 50m,  memory: 16Mi }
+            limits:   { cpu: 100m, memory: 32Mi }

@@ -1,0 +1,35 @@
+# Fires: KubeDeploymentReplicasMismatch + KubePodNotReady
+# Readiness probe targets a path the app never serves → never ready.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: never-ready
+  namespace: demo-rl
+  labels:
+    app: never-ready
+    warble.io/alert-target: KubeDeploymentReplicasMismatch
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: never-ready
+  template:
+    metadata:
+      labels:
+        app: never-ready
+    spec:
+      containers:
+        - name: main
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /this-endpoint-never-exists
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits:   { cpu: 50m, memory: 64Mi }

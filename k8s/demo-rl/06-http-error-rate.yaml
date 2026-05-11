@@ -1,0 +1,76 @@
+# Fires: a custom HighHTTPErrorRate alert (50x rate).
+# nginx is configured to return 500 for ~70% of requests. A tiny in-pod
+# load generator hits / continuously so the rate metric stays elevated.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: flaky-api-config
+  namespace: demo-rl
+data:
+  default.conf: |
+    log_format json escape=json '{"time":"$time_iso8601","status":$status,"path":"$request_uri"}';
+    server {
+      listen 80;
+      access_log /dev/stdout json;
+      location / {
+        # ~70% chance of returning 500. Uses nginx's $request_id (hex) to pick.
+        set $err 0;
+        if ($request_id ~ "^[0-6]") { set $err 1; }
+        if ($err = 1) { return 500 "synthetic 5xx for RL training\n"; }
+        return 200 "ok\n";
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flaky-api
+  namespace: demo-rl
+  labels:
+    app: flaky-api
+    warble.io/alert-target: HighHTTPErrorRate
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: flaky-api
+  template:
+    metadata:
+      labels:
+        app: flaky-api
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port:   "9113"
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports:
+            - { containerPort: 80, name: http }
+          volumeMounts:
+            - { name: cfg, mountPath: /etc/nginx/conf.d }
+          resources:
+            requests: { cpu: 20m, memory: 32Mi }
+            limits:   { cpu: 100m, memory: 64Mi }
+        - name: load
+          image: curlimages/curl:8.10.1
+          # Continuous load — generates ~30 RPS so the error rate is stable.
+          command: ["sh", "-c", "while true; do curl -s -o /dev/null localhost:80/ || true; sleep 0.03; done"]
+          resources:
+            requests: { cpu: 10m, memory: 8Mi }
+            limits:   { cpu: 50m, memory: 16Mi }
+      volumes:
+        - name: cfg
+          configMap:
+            name: flaky-api-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: flaky-api
+  namespace: demo-rl
+spec:
+  selector:
+    app: flaky-api
+  ports:
+    - { name: http, port: 80, targetPort: 80 }

@@ -1,0 +1,20 @@
+# demo-rl — synthetic failing workloads for Reflexion RL training data
+#
+# Every workload here is intentionally broken in a controlled way so that
+# Prometheus fires a different alert. The avirka-incident-handler picks
+# each one up, asks Avirka-EN for a remediation, executes (when allowed),
+# and appends a ShareGPT trace to /data/incident_traces.jsonl. The
+# avirka_data_ingest DAG then promotes executed traces into the training
+# corpus on its next weekly run.
+#
+# Apply with: kubectl apply -f k8s/demo-rl/
+# Tear down:  kubectl delete ns demo-rl
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo-rl
+  labels:
+    warble.io/purpose: rl-training-data
+    warble.io/safe-to-burn: "true"
+  annotations:
+    description: "Synthetic failing workloads for Reflexion RL trace collection. Safe to delete at any time."

@@ -1,0 +1,38 @@
+# Fires: KubePodNotReady + OOMKilled events
+# Container requests 32Mi but allocates ~80Mi, so the OOM killer reaps it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: oom-eater
+  namespace: demo-rl
+  labels:
+    app: oom-eater
+    warble.io/alert-target: KubeContainerOOMKilled
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: oom-eater
+  template:
+    metadata:
+      labels:
+        app: oom-eater
+    spec:
+      containers:
+        - name: main
+          image: python:3.12-alpine
+          command:
+            - python
+            - -c
+            - |
+              # Allocate ~80MiB in 4MiB chunks until the OOMKiller catches us
+              import time
+              buf = []
+              for i in range(20):
+                  buf.append(bytearray(4 * 1024 * 1024))
+                  print(f"allocated {(i + 1) * 4}MiB", flush=True)
+                  time.sleep(2)
+              time.sleep(3600)
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits:   { cpu: 100m, memory: 64Mi }
