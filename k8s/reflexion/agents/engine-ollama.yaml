@@ -1,6 +1,6 @@
-# Reflexion Engine — Ollama Actor (fully local, no external API calls)
-# Air-gapped / private cloud: Actor on local Ollama (llama3.1 or mistral), Critic on Vertex.
-# Requires: Ollama deployed on GPU spot nodes (see platform/ollama).
+# Reflexion Engine — Avirka-EN Actor (Warble Cloud internal LLM)
+# Uses Avirka-EN hosted in the avirka namespace via the OpenAI-compatible API wrapper.
+# Air-gapped / private cloud variant — no external LLM API calls.
 apiVersion: warble.io/v1alpha1
 kind: WarbleApp
 metadata:
@@ -27,16 +27,20 @@ spec:
   env:
     - name: LLM_PROVIDER
       value: ollama
-    - name: OLLAMA_HOST
-      value: "http://ollama.warble-system.svc.cluster.local:11434"
+    - name: AVIRKA_API_HOST
+      value: "http://avirka-api.avirka.svc.cluster.local"
+    - name: REFLEXION_INCIDENT_TIMEOUT_S
+      value: "360"
+    - name: REFLEXION_SHADOW_MODE
+      value: "false"
     - name: OLLAMA_MODEL
-      value: "llama3.1"
+      value: "avirka-en:latest"
     - name: GOOGLE_CLOUD_PROJECT
       valueFrom:
         secretKeyRef:
           name: reflexion-secrets
           key: GOOGLE_CLOUD_PROJECT
-    - name: DATABASE_URL
+    - name: POSTGRES_DSN
       valueFrom:
         secretKeyRef:
           name: reflexion-secrets
