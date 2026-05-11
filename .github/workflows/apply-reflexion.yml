@@ -1,0 +1,82 @@
+name: Apply Reflexion manifests to AKS
+
+# Automatically syncs warble-system manifests to AKS whenever k8s/reflexion/
+# changes on main. Covers WarbleApp CRDs (engine-ollama, engine-vertex, etc.)
+# and any other reflexion-stack k8s resources.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "k8s/reflexion/**"
+      - "operator/config/crd/**"
+      - ".github/workflows/apply-reflexion.yml"
+  workflow_dispatch:
+    inputs:
+      path:
+        description: "Manifest path to apply (default: all of k8s/reflexion/)"
+        required: false
+        default: "k8s/reflexion/"
+      dry_run:
+        description: "Dry run — diff only, no apply"
+        required: false
+        type: boolean
+        default: false
+
+env:
+  K8S_NAMESPACE: warble-system
+
+jobs:
+  apply:
+    name: kubectl apply
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Write kubeconfig
+        run: |
+          mkdir -p $HOME/.kube
+          echo "${{ secrets.KUBECONFIG_B64 }}" | base64 -d > $HOME/.kube/config
+          chmod 600 $HOME/.kube/config
+
+      - name: Resolve manifest path
+        id: path
+        run: |
+          P="${{ github.event.inputs.path }}"
+          [ -z "$P" ] && P="k8s/reflexion/"
+          echo "path=$P" >> $GITHUB_OUTPUT
+
+      - name: kubectl diff
+        run: kubectl diff -f "${{ steps.path.outputs.path }}" -R || true
+
+      - name: kubectl apply
+        if: ${{ github.event.inputs.dry_run != 'true' }}
+        run: |
+          kubectl apply -f "${{ steps.path.outputs.path }}" -R
+
+      - name: Wait for WarbleApp rollouts
+        if: ${{ github.event.inputs.dry_run != 'true' }}
+        run: |
+          # WarbleApp controller reconciles to Deployments — wait on each.
+          for deploy in $(kubectl get deployment -n ${{ env.K8S_NAMESPACE }} \
+            -l warble.io/agent -o jsonpath='{.items[*].metadata.name}' 2>/dev/null); do
+            echo "── waiting on $deploy"
+            kubectl rollout status deployment/$deploy \
+              -n ${{ env.K8S_NAMESPACE }} --timeout=5m
+          done
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "## Apply Summary" >> $GITHUB_STEP_SUMMARY
+          echo "| Field | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|-------|-------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Path | \`${{ steps.path.outputs.path }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Namespace | \`${{ env.K8S_NAMESPACE }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Dry run | \`${{ github.event.inputs.dry_run }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Triggered by | @${{ github.actor }} \`${{ github.ref_name }}\` |" >> $GITHUB_STEP_SUMMARY
