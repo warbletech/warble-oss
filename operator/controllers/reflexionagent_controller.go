@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	"k8s.io/apimachinery/pkg/api/errors"
+	apimeta "k8s.io/apimachinery/pkg/api/meta"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -13,10 +15,12 @@ import (
 
 	warblev1alpha1 "github.com/warble-tech/warble-oss/operator/api/v1alpha1"
 	"github.com/warble-tech/warble-oss/operator/pkg/cockpit"
+	"github.com/warble-tech/warble-oss/operator/pkg/ray"
 )
 
-// ReflexionAgentReconciler materializes a self-critique agent loop as a WarbleApp
-// with the configuration the agent runtime image needs to wire actor/evaluator/memory.
+// ReflexionAgentReconciler materializes a self-critique agent loop as either a
+// KubeRay RayService (runtime=rayservice) or a WarbleApp deployment
+// (runtime=deployment, default).
 type ReflexionAgentReconciler struct {
 	client.Client
 	Scheme  *runtime.Scheme
@@ -39,18 +43,82 @@ func (r *ReflexionAgentReconciler) Reconcile(ctx context.Context, req ctrl.Reque
 		return ctrl.Result{}, err
 	}
 
-	logger.Info("Reconciling ReflexionAgent", "name", ag.Name, "policy", ag.Spec.Policy)
+	logger.Info("Reconciling ReflexionAgent", "name", ag.Name, "policy", ag.Spec.Policy, "runtime", ag.Spec.Runtime)
+
+	// Mark in-progress before touching child resources.
+	apimeta.SetStatusCondition(&ag.Status.Conditions, metav1.Condition{
+		Type:               "Progressing",
+		Status:             metav1.ConditionTrue,
+		Reason:             "Reconciling",
+		Message:            "reconciler is provisioning runtime resources",
+		ObservedGeneration: ag.Generation,
+	})
+
+	var runtimeRef string
+	var reconcileErr error
 
 	if ag.Spec.Runtime == "rayservice" {
-		// Ray runtime not yet wired — fall back to deployment-mode WarbleApp and surface a condition.
-		logger.Info("rayservice runtime requested but not yet implemented; using deployment runtime")
+		runtimeRef = ag.Name + "-runtime"
+		reconcileErr = r.reconcileRayService(ctx, ag)
+	} else {
+		runtimeRef = ag.Name + "-runtime"
+		reconcileErr = r.reconcileRuntime(ctx, ag)
 	}
 
-	if err := r.reconcileRuntime(ctx, ag); err != nil {
-		return ctrl.Result{}, fmt.Errorf("runtime: %w", err)
+	if reconcileErr != nil {
+		apimeta.SetStatusCondition(&ag.Status.Conditions, metav1.Condition{
+			Type:               "Ready",
+			Status:             metav1.ConditionFalse,
+			Reason:             "RuntimeFailed",
+			Message:            reconcileErr.Error(),
+			ObservedGeneration: ag.Generation,
+		})
+		apimeta.SetStatusCondition(&ag.Status.Conditions, metav1.Condition{
+			Type:               "Degraded",
+			Status:             metav1.ConditionTrue,
+			Reason:             "RuntimeFailed",
+			Message:            reconcileErr.Error(),
+			ObservedGeneration: ag.Generation,
+		})
+		apimeta.SetStatusCondition(&ag.Status.Conditions, metav1.Condition{
+			Type:               "Progressing",
+			Status:             metav1.ConditionFalse,
+			Reason:             "RuntimeFailed",
+			Message:            "runtime reconciliation failed",
+			ObservedGeneration: ag.Generation,
+		})
+		ag.Status.Phase = "Degraded"
+		_ = r.Status().Update(ctx, ag)
+		return ctrl.Result{}, fmt.Errorf("runtime: %w", reconcileErr)
 	}
 
-	ag.Status.RuntimeRef = ag.Name + "-runtime"
+	readyReason := "RuntimeDeployed"
+	if ag.Spec.Runtime == "rayservice" {
+		readyReason = "RayServiceDeployed"
+	}
+	apimeta.SetStatusCondition(&ag.Status.Conditions, metav1.Condition{
+		Type:               "Ready",
+		Status:             metav1.ConditionTrue,
+		Reason:             readyReason,
+		Message:            "agent runtime is provisioned",
+		ObservedGeneration: ag.Generation,
+	})
+	apimeta.SetStatusCondition(&ag.Status.Conditions, metav1.Condition{
+		Type:               "Degraded",
+		Status:             metav1.ConditionFalse,
+		Reason:             readyReason,
+		Message:            "no degraded conditions",
+		ObservedGeneration: ag.Generation,
+	})
+	apimeta.SetStatusCondition(&ag.Status.Conditions, metav1.Condition{
+		Type:               "Progressing",
+		Status:             metav1.ConditionFalse,
+		Reason:             readyReason,
+		Message:            "reconciliation complete",
+		ObservedGeneration: ag.Generation,
+	})
+
+	ag.Status.RuntimeRef = runtimeRef
 	ag.Status.ActorRef = ag.Spec.Actor.Model
 	ag.Status.EvaluatorRef = ag.Spec.Evaluator.Model
 	ag.Status.Phase = "Ready"
@@ -64,6 +132,72 @@ func (r *ReflexionAgentReconciler) Reconcile(ctx context.Context, req ctrl.Reque
 		}
 	}
 	return ctrl.Result{}, nil
+}
+
+// reconcileRayService creates or updates a KubeRay RayService that runs the
+// agent loop image. It uses unstructured.Unstructured against ray.io/v1 so
+// the kuberay Go module is not required.
+func (r *ReflexionAgentReconciler) reconcileRayService(ctx context.Context, ag *warblev1alpha1.ReflexionAgent) error {
+	env := buildRayEnv(ag)
+	obj := ray.Build(ray.Spec{
+		Name:      ag.Name + "-runtime",
+		Namespace: ag.Namespace,
+		Image:     ag.Spec.Image,
+		Replicas:  ag.Spec.Replicas,
+		Env:       env,
+		Labels: map[string]string{
+			"app":              ag.Name + "-runtime",
+			"warble.io/stack":  "reflexion",
+			"warble.io/agent":  ag.Name,
+			"warble.io/engine": "ray",
+		},
+	})
+	if err := ctrl.SetControllerReference(ag, obj, r.Scheme); err != nil {
+		return err
+	}
+	return ray.Apply(ctx, r.Client, obj)
+}
+
+// buildRayEnv converts the ReflexionAgent spec into a slice of unstructured
+// env entries suitable for the ray.Spec.Env field.
+func buildRayEnv(ag *warblev1alpha1.ReflexionAgent) []map[string]interface{} {
+	plain := []struct{ k, v string }{
+		{"AGENT_NAME", ag.Name},
+		{"AGENT_POLICY", ag.Spec.Policy},
+		{"AGENT_MAX_ITERATIONS", fmt.Sprintf("%d", ag.Spec.MaxIterations)},
+		{"AGENT_SUCCESS_THRESHOLD", ag.Spec.SuccessThreshold},
+		{"ACTOR_MODEL", ag.Spec.Actor.Model},
+		{"ACTOR_ENDPOINT", ag.Spec.Actor.Endpoint},
+		{"EVALUATOR_MODEL", ag.Spec.Evaluator.Model},
+		{"EVALUATOR_ENDPOINT", ag.Spec.Evaluator.Endpoint},
+		{"MEMORY_BACKEND", ag.Spec.Memory.Backend},
+		{"MEMORY_NAMESPACE", ag.Spec.Memory.Namespace},
+		{"TRACE_SINK", ag.Spec.TraceSink},
+	}
+	env := make([]map[string]interface{}, 0, len(plain)+4)
+	for _, kv := range plain {
+		env = append(env, ray.EnvVar(kv.k, kv.v))
+	}
+	if ag.Spec.RAGPipelineRef != nil {
+		env = append(env, ray.EnvVar("RAG_PIPELINE", ag.Spec.RAGPipelineRef.Name))
+	}
+	if ag.Spec.Reflector != nil {
+		env = append(env, ray.EnvVar("REFLECTOR_MODEL", ag.Spec.Reflector.Model))
+		env = append(env, ray.EnvVar("REFLECTOR_ENDPOINT", ag.Spec.Reflector.Endpoint))
+	}
+	if ag.Spec.Actor.APIKeyRef != nil {
+		env = append(env, ray.EnvVarFromSecret("ACTOR_API_KEY",
+			ag.Spec.Actor.APIKeyRef.Name, ag.Spec.Actor.APIKeyRef.Key))
+	}
+	if ag.Spec.Evaluator.APIKeyRef != nil {
+		env = append(env, ray.EnvVarFromSecret("EVALUATOR_API_KEY",
+			ag.Spec.Evaluator.APIKeyRef.Name, ag.Spec.Evaluator.APIKeyRef.Key))
+	}
+	if ag.Spec.Memory.ConnectionSecretRef.Name != "" {
+		env = append(env, ray.EnvVarFromSecret("MEMORY_URL",
+			ag.Spec.Memory.ConnectionSecretRef.Name, "url"))
+	}
+	return env
 }
 
 func (r *ReflexionAgentReconciler) reconcileRuntime(ctx context.Context, ag *warblev1alpha1.ReflexionAgent) error {

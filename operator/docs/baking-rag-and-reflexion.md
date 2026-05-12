@@ -154,8 +154,8 @@ To add a new capability (e.g. evaluation harness CRD):
 | WarbleApp Airflow trigger           | Wired (best-effort, non-fatal)         |
 | RAGPipeline embedder/generator/gateway | Wired                               |
 | RAGPipeline ingestion DAG trigger   | Wired                                  |
-| RAGPipeline status.indexedDocuments | Stubbed (DAG must report back via Airflow callback or operator must poll MLflow — TODO) |
+| RAGPipeline status.indexedDocuments | Wired — operator polls Airflow `GET /api/v1/dags/{id}/dagRuns/{runId}` every 30 s; parses `indexed_documents` from run `note` JSON on `state=success`. |
 | ReflexionAgent deployment runtime   | Wired                                  |
-| ReflexionAgent rayservice runtime   | Reserved (RBAC ready, reconciler TODO) |
-| Reranker InferenceService           | Schema only (TODO: reconcile when set) |
-| Status conditions (typed)           | Phase only; rich Conditions TODO       |
+| ReflexionAgent rayservice runtime   | Wired — `pkg/ray` reconciles an unstructured `ray.io/v1 RayService`; RBAC was already present. |
+| Reranker InferenceService           | Wired — reconciled as `<rag>-reranker` when `spec.retriever.reranker` is set; `RERANKER_REF` injected into gateway env. |
+| Status conditions (typed)           | Wired — all three CRDs use `meta.SetStatusCondition` with `Ready`, `Progressing`, `Degraded` types; Phase is derived from conditions. |

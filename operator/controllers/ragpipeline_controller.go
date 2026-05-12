@@ -2,10 +2,14 @@ package controllers
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
+	apimeta "k8s.io/apimachinery/pkg/api/meta"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -44,7 +48,29 @@ func (r *RAGPipelineReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 
 	logger.Info("Reconciling RAGPipeline", "name", rag.Name)
 
+	apimeta.SetStatusCondition(&rag.Status.Conditions, metav1.Condition{
+		Type:               "Progressing",
+		Status:             metav1.ConditionTrue,
+		Reason:             "Reconciling",
+		Message:            "reconciler is provisioning pipeline components",
+		ObservedGeneration: rag.Generation,
+	})
+
 	if err := r.validateVectorStoreSecret(ctx, rag); err != nil {
+		apimeta.SetStatusCondition(&rag.Status.Conditions, metav1.Condition{
+			Type:               "Ready",
+			Status:             metav1.ConditionFalse,
+			Reason:             "VectorStoreSecretNotFound",
+			Message:            err.Error(),
+			ObservedGeneration: rag.Generation,
+		})
+		apimeta.SetStatusCondition(&rag.Status.Conditions, metav1.Condition{
+			Type:               "Degraded",
+			Status:             metav1.ConditionTrue,
+			Reason:             "VectorStoreSecretNotFound",
+			Message:            err.Error(),
+			ObservedGeneration: rag.Generation,
+		})
 		rag.Status.Phase = "Failed"
 		_ = r.Status().Update(ctx, rag)
 		return ctrl.Result{}, err
@@ -52,21 +78,53 @@ func (r *RAGPipelineReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 
 	if rag.Spec.Embedder.ServingMode == "kserve" || rag.Spec.Embedder.ServingMode == "" {
 		if err := r.reconcileModel(ctx, rag, &rag.Spec.Embedder, "embedder"); err != nil {
-			return ctrl.Result{}, fmt.Errorf("embedder: %w", err)
+			return ctrl.Result{}, r.failWith(ctx, rag, "InferenceServiceFailed", fmt.Sprintf("embedder: %s", err))
 		}
 		rag.Status.EmbedderRef = rag.Name + "-embedder"
+		apimeta.SetStatusCondition(&rag.Status.Conditions, metav1.Condition{
+			Type:               "Progressing",
+			Status:             metav1.ConditionTrue,
+			Reason:             "InferenceServiceCreated",
+			Message:            "embedder InferenceService reconciled",
+			ObservedGeneration: rag.Generation,
+		})
 	}
 
 	if rag.Spec.Generator.ServingMode == "kserve" {
 		if err := r.reconcileModel(ctx, rag, &rag.Spec.Generator, "generator"); err != nil {
-			return ctrl.Result{}, fmt.Errorf("generator: %w", err)
+			return ctrl.Result{}, r.failWith(ctx, rag, "InferenceServiceFailed", fmt.Sprintf("generator: %s", err))
 		}
 		rag.Status.GeneratorRef = rag.Name + "-generator"
+		apimeta.SetStatusCondition(&rag.Status.Conditions, metav1.Condition{
+			Type:               "Progressing",
+			Status:             metav1.ConditionTrue,
+			Reason:             "InferenceServiceCreated",
+			Message:            "generator InferenceService reconciled",
+			ObservedGeneration: rag.Generation,
+		})
+	}
+
+	// Reranker InferenceService: reconcile when spec.retriever.reranker is set
+	// and its serving mode is kserve (or defaulted).
+	if rag.Spec.Retriever.Reranker != nil {
+		rm := rag.Spec.Retriever.Reranker
+		if rm.ServingMode == "kserve" || rm.ServingMode == "" {
+			if err := r.reconcileModel(ctx, rag, rm, "reranker"); err != nil {
+				return ctrl.Result{}, r.failWith(ctx, rag, "InferenceServiceFailed", fmt.Sprintf("reranker: %s", err))
+			}
+			apimeta.SetStatusCondition(&rag.Status.Conditions, metav1.Condition{
+				Type:               "Progressing",
+				Status:             metav1.ConditionTrue,
+				Reason:             "InferenceServiceCreated",
+				Message:            "reranker InferenceService reconciled",
+				ObservedGeneration: rag.Generation,
+			})
+		}
 	}
 
 	if rag.Spec.ServeAs != nil {
 		if err := r.reconcileGateway(ctx, rag); err != nil {
-			return ctrl.Result{}, fmt.Errorf("gateway: %w", err)
+			return ctrl.Result{}, r.failWith(ctx, rag, "GatewayFailed", fmt.Sprintf("gateway: %s", err))
 		}
 		rag.Status.GatewayRef = rag.Name + "-gateway"
 	}
@@ -78,25 +136,60 @@ func (r *RAGPipelineReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 				dag = "rag_ingest"
 			}
 			run, err := r.Airflow.TriggerDAG(ctx, dag, map[string]interface{}{
-				"ragPipeline":     rag.Name,
-				"namespace":       rag.Namespace,
-				"kbName":          kb.Name,
-				"sourceType":      kb.SourceType,
-				"uri":             kb.URI,
-				"chunkSize":       kb.ChunkSize,
-				"chunkOverlap":    kb.ChunkOverlap,
-				"vectorStore":     rag.Spec.VectorStore.Provider,
-				"collection":      rag.Spec.VectorStore.Collection,
-				"embeddingDim":    rag.Spec.VectorStore.EmbeddingDim,
+				"ragPipeline":      rag.Name,
+				"namespace":        rag.Namespace,
+				"kbName":           kb.Name,
+				"sourceType":       kb.SourceType,
+				"uri":              kb.URI,
+				"chunkSize":        kb.ChunkSize,
+				"chunkOverlap":     kb.ChunkOverlap,
+				"vectorStore":      rag.Spec.VectorStore.Provider,
+				"collection":       rag.Spec.VectorStore.Collection,
+				"embeddingDim":     rag.Spec.VectorStore.EmbeddingDim,
 				"embedderEndpoint": rag.Status.EmbedderRef,
 			})
 			if err != nil {
 				logger.Error(err, "ingestion DAG trigger failed", "kb", kb.Name)
+				apimeta.SetStatusCondition(&rag.Status.Conditions, metav1.Condition{
+					Type:               "Degraded",
+					Status:             metav1.ConditionTrue,
+					Reason:             "AirflowTriggerFailed",
+					Message:            fmt.Sprintf("kb %s: %s", kb.Name, err),
+					ObservedGeneration: rag.Generation,
+				})
 				continue
 			}
 			rag.Status.LastIngestionRunID = run.DagRunID
+			rag.Status.LastIngestionDAGID = dag
 		}
 	}
+
+	// Poll the last ingestion run to populate status.indexedDocuments.
+	if result, err := r.pollIngestionRun(ctx, rag); result != nil {
+		return *result, err
+	}
+
+	apimeta.SetStatusCondition(&rag.Status.Conditions, metav1.Condition{
+		Type:               "Ready",
+		Status:             metav1.ConditionTrue,
+		Reason:             "PipelineReady",
+		Message:            "all pipeline components are reconciled",
+		ObservedGeneration: rag.Generation,
+	})
+	apimeta.SetStatusCondition(&rag.Status.Conditions, metav1.Condition{
+		Type:               "Degraded",
+		Status:             metav1.ConditionFalse,
+		Reason:             "PipelineReady",
+		Message:            "no degraded conditions",
+		ObservedGeneration: rag.Generation,
+	})
+	apimeta.SetStatusCondition(&rag.Status.Conditions, metav1.Condition{
+		Type:               "Progressing",
+		Status:             metav1.ConditionFalse,
+		Reason:             "PipelineReady",
+		Message:            "reconciliation complete",
+		ObservedGeneration: rag.Generation,
+	})
 
 	rag.Status.Phase = "Ready"
 	rag.Status.ObservedGeneration = rag.Generation
@@ -109,6 +202,106 @@ func (r *RAGPipelineReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 		}
 	}
 	return ctrl.Result{}, nil
+}
+
+// pollIngestionRun checks the state of the last Airflow ingestion run.
+// Returns a non-nil result when the caller should return early (run still
+// in-progress → requeue, or run failed → leave conditions set).
+// Returns (nil, nil) when polling is complete or not applicable.
+func (r *RAGPipelineReconciler) pollIngestionRun(ctx context.Context, rag *warblev1alpha1.RAGPipeline) (*ctrl.Result, error) {
+	if r.Airflow == nil || rag.Status.LastIngestionRunID == "" || rag.Status.LastIngestionDAGID == "" {
+		return nil, nil
+	}
+	dagRun, err := r.Airflow.GetDagRun(ctx, rag.Status.LastIngestionDAGID, rag.Status.LastIngestionRunID)
+	if err != nil {
+		// Non-fatal: log and continue; the run may not yet be visible.
+		log.FromContext(ctx).Error(err, "polling ingestion DAG run (non-fatal)",
+			"dagId", rag.Status.LastIngestionDAGID, "runId", rag.Status.LastIngestionRunID)
+		return nil, nil
+	}
+	switch dagRun.State {
+	case "queued", "running":
+		apimeta.SetStatusCondition(&rag.Status.Conditions, metav1.Condition{
+			Type:               "Progressing",
+			Status:             metav1.ConditionTrue,
+			Reason:             "IngestionInProgress",
+			Message:            fmt.Sprintf("DAG run %s is %s", rag.Status.LastIngestionRunID, dagRun.State),
+			ObservedGeneration: rag.Generation,
+		})
+		rag.Status.Phase = "Indexing"
+		_ = r.Status().Update(ctx, rag)
+		res := ctrl.Result{RequeueAfter: 30 * time.Second}
+		return &res, nil
+	case "success":
+		if docs, ok := parseIndexedDocuments(dagRun.Note); ok {
+			rag.Status.IndexedDocuments = docs
+		}
+		apimeta.SetStatusCondition(&rag.Status.Conditions, metav1.Condition{
+			Type:               "Progressing",
+			Status:             metav1.ConditionFalse,
+			Reason:             "IngestionComplete",
+			Message:            fmt.Sprintf("DAG run %s succeeded", rag.Status.LastIngestionRunID),
+			ObservedGeneration: rag.Generation,
+		})
+	case "failed":
+		apimeta.SetStatusCondition(&rag.Status.Conditions, metav1.Condition{
+			Type:               "Degraded",
+			Status:             metav1.ConditionTrue,
+			Reason:             "IngestionFailed",
+			Message:            fmt.Sprintf("DAG run %s failed", rag.Status.LastIngestionRunID),
+			ObservedGeneration: rag.Generation,
+		})
+	}
+	return nil, nil
+}
+
+// parseIndexedDocuments tries to extract an indexed_documents integer from a
+// DAG run note string. The DAG is expected to set note to a JSON object like
+// {"indexed_documents": 42}. Returns (0, false) if parsing fails.
+func parseIndexedDocuments(note string) (int64, bool) {
+	if note == "" {
+		return 0, false
+	}
+	var m map[string]interface{}
+	if err := json.Unmarshal([]byte(note), &m); err != nil {
+		return 0, false
+	}
+	switch v := m["indexed_documents"].(type) {
+	case float64:
+		return int64(v), true
+	case int64:
+		return v, true
+	}
+	return 0, false
+}
+
+// failWith sets the Degraded/Ready conditions, writes status, and returns the
+// wrapped error so callers can `return ctrl.Result{}, r.failWith(...)`.
+func (r *RAGPipelineReconciler) failWith(ctx context.Context, rag *warblev1alpha1.RAGPipeline, reason, msg string) error {
+	apimeta.SetStatusCondition(&rag.Status.Conditions, metav1.Condition{
+		Type:               "Ready",
+		Status:             metav1.ConditionFalse,
+		Reason:             reason,
+		Message:            msg,
+		ObservedGeneration: rag.Generation,
+	})
+	apimeta.SetStatusCondition(&rag.Status.Conditions, metav1.Condition{
+		Type:               "Degraded",
+		Status:             metav1.ConditionTrue,
+		Reason:             reason,
+		Message:            msg,
+		ObservedGeneration: rag.Generation,
+	})
+	apimeta.SetStatusCondition(&rag.Status.Conditions, metav1.Condition{
+		Type:               "Progressing",
+		Status:             metav1.ConditionFalse,
+		Reason:             reason,
+		Message:            "reconciliation failed",
+		ObservedGeneration: rag.Generation,
+	})
+	rag.Status.Phase = "Degraded"
+	_ = r.Status().Update(ctx, rag)
+	return fmt.Errorf("%s: %s", reason, msg)
 }
 
 func (r *RAGPipelineReconciler) validateVectorStoreSecret(ctx context.Context, rag *warblev1alpha1.RAGPipeline) error {
@@ -148,7 +341,7 @@ func (r *RAGPipelineReconciler) reconcileGateway(ctx context.Context, rag *warbl
 		Replicas: rag.Spec.ServeAs.Replicas,
 		Port:     rag.Spec.ServeAs.Port,
 		Ingress:  rag.Spec.ServeAs.Ingress,
-		Env: buildGatewayEnv(rag),
+		Env:      buildGatewayEnv(rag),
 	}
 	if err := ctrl.SetControllerReference(rag, app, r.Scheme); err != nil {
 		return err
@@ -166,9 +359,8 @@ func (r *RAGPipelineReconciler) reconcileGateway(ctx context.Context, rag *warbl
 }
 
 // buildGatewayEnv assembles the environment for the RAG gateway pod.
-// Covers KServe + external (Anthropic/OpenAI) embedder/generator dispatch
-// and pgvector connectivity. Empty string fields are dropped so the
-// gateway falls back to its kserve-mode defaults.
+// Covers KServe + external (Anthropic/OpenAI) embedder/generator dispatch,
+// optional reranker, and pgvector connectivity.
 func buildGatewayEnv(rag *warblev1alpha1.RAGPipeline) []warblev1alpha1.EnvVar {
 	env := []warblev1alpha1.EnvVar{
 		{Name: "RAG_NAME", Value: rag.Name},
@@ -183,6 +375,13 @@ func buildGatewayEnv(rag *warblev1alpha1.RAGPipeline) []warblev1alpha1.EnvVar {
 	}
 	env = append(env, modelEnv("EMBEDDER", &rag.Spec.Embedder)...)
 	env = append(env, modelEnv("GENERATOR", &rag.Spec.Generator)...)
+	if rag.Spec.Retriever.Reranker != nil {
+		env = append(env, warblev1alpha1.EnvVar{
+			Name:  "RERANKER_REF",
+			Value: rag.Name + "-reranker",
+		})
+		env = append(env, modelEnv("RERANKER", rag.Spec.Retriever.Reranker)...)
+	}
 	// pgvector reads DATABASE_URL from the connection secret. Convention: the
 	// secret has a key named DATABASE_URL. Other providers ignore this.
 	if rag.Spec.VectorStore.Provider == "pgvector" && rag.Spec.VectorStore.ConnectionSecretRef.Name != "" {
