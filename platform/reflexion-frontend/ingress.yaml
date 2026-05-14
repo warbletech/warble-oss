@@ -1,0 +1,73 @@
+# Ingress for cockpit.warblecloud.ai — routes to the warblecloud-frontend
+# Service created by warble-operator from the WarbleApp CR.
+#
+# /v1/ → warblecloud-engine:8080 (FinOps + reflexion API, internal token auth)
+# /    → warblecloud-frontend:3000 (Next.js cockpit UI)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: warblecloud-ai-ingress
+  namespace: warble-system
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: 10m
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "120"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "120"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - warblecloud.ai
+        - www.warblecloud.ai
+        - cockpit.warblecloud.ai
+        - api.warblecloud.ai
+      secretName: warblecloud-ai-tls
+  rules:
+    - host: warblecloud.ai
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: warblecloud-frontend
+                port:
+                  number: 3000
+    - host: www.warblecloud.ai
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: warblecloud-frontend
+                port:
+                  number: 3000
+    - host: cockpit.warblecloud.ai
+      http:
+        paths:
+          - path: /v1/
+            pathType: Prefix
+            backend:
+              service:
+                name: warblecloud-engine
+                port:
+                  number: 8080
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: warblecloud-frontend
+                port:
+                  number: 3000
+    - host: api.warblecloud.ai
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: warblecloud-engine
+                port:
+                  number: 8080

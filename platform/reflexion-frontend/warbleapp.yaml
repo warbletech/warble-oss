@@ -1,0 +1,97 @@
+# Reflexion Cockpit Frontend — Next.js app served at cockpit.warblecloud.ai
+#
+# Managed by warble-operator (warble.io/v1alpha1/WarbleApp CRD).
+# Synced by ArgoCD application "reflexion-frontend" — see
+# ../argocd/apps/reflexion-frontend.yaml.
+#
+# Image is built and tagged :latest by .github/workflows/build-push-acr.yml
+# in the warble-tech/reflexion-ai repo. CI must pass Firebase + reCAPTCHA
+# build-args because Next.js inlines NEXT_PUBLIC_* into the static bundle.
+apiVersion: warble.io/v1alpha1
+kind: WarbleApp
+metadata:
+  name: warblecloud-frontend
+  namespace: warble-system
+spec:
+  stack: frontend
+  image: warbleoss.azurecr.io/reflexion-frontend:latest
+  port: 3000
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  ingress:
+    enabled: false
+    tlsEnabled: true
+  env:
+    - name: NODE_ENV
+      value: production
+    - name: NEXT_PUBLIC_API_URL
+      value: https://cockpit.warblecloud.ai/api
+    - name: NEXTAUTH_URL
+      value: https://cockpit.warblecloud.ai
+    - name: AI_SERVER_URL
+      value: http://warblecloud-ai-server.warble-system.svc.cluster.local:8100
+    - name: NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY
+      # reCAPTCHA site key is public (rendered in the browser) but sourced
+      # from the same secret as Firebase config to keep all client-config
+      # values in one place — single rotation surface.
+      valueFrom:
+        secretKeyRef:
+          name: firebase-web-config
+          key: NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY
+
+    # NextAuth + admin creds (NextAuth JWT signing, admin login)
+    - name: NEXTAUTH_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: warblecloud-secrets
+          key: NEXTAUTH_SECRET
+    - name: ADMIN_EMAIL
+      valueFrom:
+        secretKeyRef:
+          name: warblecloud-secrets
+          key: ADMIN_EMAIL
+    - name: ADMIN_PASSWORD_HASH
+      valueFrom:
+        secretKeyRef:
+          name: warblecloud-secrets
+          key: ADMIN_PASSWORD_HASH
+
+    # Firebase web config — public client-side values. Baked into the JS
+    # bundle at Docker build time AND mounted as env vars for server-side
+    # rendering / Firebase Admin verification.
+    - name: NEXT_PUBLIC_FIREBASE_API_KEY
+      valueFrom:
+        secretKeyRef:
+          name: firebase-web-config
+          key: NEXT_PUBLIC_FIREBASE_API_KEY
+    - name: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+      valueFrom:
+        secretKeyRef:
+          name: firebase-web-config
+          key: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+    - name: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+      valueFrom:
+        secretKeyRef:
+          name: firebase-web-config
+          key: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+    - name: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+      valueFrom:
+        secretKeyRef:
+          name: firebase-web-config
+          key: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+    - name: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
+      valueFrom:
+        secretKeyRef:
+          name: firebase-web-config
+          key: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
+    - name: NEXT_PUBLIC_FIREBASE_APP_ID
+      valueFrom:
+        secretKeyRef:
+          name: firebase-web-config
+          key: NEXT_PUBLIC_FIREBASE_APP_ID
