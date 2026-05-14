@@ -5,16 +5,9 @@
 # ../argocd/apps/reflexion-frontend.yaml.
 #
 # Image is built and tagged :latest by .github/workflows/build-push-acr.yml
-# in the warble-tech/reflexion-ai repo. CI must pass Firebase + reCAPTCHA
-# build-args because Next.js inlines NEXT_PUBLIC_* into the static bundle.
-#
-# TEMPORARY: pinned to scratchpad-04845e7 instead of :latest because the
-# ACR build workflow does not currently pass the Firebase --build-args,
-# which causes auth/invalid-api-key in the browser console and blanks
-# the /login page. Tracking PR in warble-tech/reflexion-ai:
-#   fix: pass NEXT_PUBLIC_FIREBASE_* build-args to frontend image build
-# Once that lands and a new :latest is built+pushed, revert this image
-# field back to :latest in the same commit that bumps the pin.
+# in the warble-tech/reflexion-ai repo. CI passes Firebase + reCAPTCHA
+# build-args (fixed in reflexion-ai#170) because Next.js inlines
+# NEXT_PUBLIC_* into the static bundle at `next build` time.
 apiVersion: warble.io/v1alpha1
 kind: WarbleApp
 metadata:
@@ -22,7 +15,7 @@ metadata:
   namespace: warble-system
 spec:
   stack: frontend
-  image: warbleoss.azurecr.io/reflexion-frontend:scratchpad-04845e7
+  image: warbleoss.azurecr.io/reflexion-frontend:latest
   port: 3000
   replicas: 1
   resources:
