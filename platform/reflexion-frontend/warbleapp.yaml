@@ -43,6 +43,19 @@ spec:
     # cockpit pages render empty state.
     - name: REFLEXION_ENGINE_URL
       value: http://warblecloud-engine.warble-system.svc.cluster.local:8080
+    # Bearer token the cockpit proxy auto-attaches when calling the engine
+    # at /api/finops/*, /api/clusters/*, etc. The engine's Firebase auth
+    # middleware (internal/httpmw/firebase_auth.go) accepts this in place
+    # of a Firebase ID token via constant-time compare. The same Secret
+    # value must be set on warblecloud-engine — see Secret
+    # warble-system/internal-api-token (manually created; key=token).
+    # Without this, /api/finops/* returns 401 missing bearer token and
+    # the cockpit FinOps page shows "Failed to load ..." everywhere.
+    - name: INTERNAL_API_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: internal-api-token
+          key: token
     - name: NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY
       # reCAPTCHA site key is public (rendered in the browser) but sourced
       # from the same secret as Firebase config to keep all client-config
