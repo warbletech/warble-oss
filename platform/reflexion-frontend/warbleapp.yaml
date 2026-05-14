@@ -7,6 +7,14 @@
 # Image is built and tagged :latest by .github/workflows/build-push-acr.yml
 # in the warble-tech/reflexion-ai repo. CI must pass Firebase + reCAPTCHA
 # build-args because Next.js inlines NEXT_PUBLIC_* into the static bundle.
+#
+# TEMPORARY: pinned to scratchpad-04845e7 instead of :latest because the
+# ACR build workflow does not currently pass the Firebase --build-args,
+# which causes auth/invalid-api-key in the browser console and blanks
+# the /login page. Tracking PR in warble-tech/reflexion-ai:
+#   fix: pass NEXT_PUBLIC_FIREBASE_* build-args to frontend image build
+# Once that lands and a new :latest is built+pushed, revert this image
+# field back to :latest in the same commit that bumps the pin.
 apiVersion: warble.io/v1alpha1
 kind: WarbleApp
 metadata:
@@ -14,7 +22,7 @@ metadata:
   namespace: warble-system
 spec:
   stack: frontend
-  image: warbleoss.azurecr.io/reflexion-frontend:latest
+  image: warbleoss.azurecr.io/reflexion-frontend:scratchpad-04845e7
   port: 3000
   replicas: 1
   resources:
@@ -36,6 +44,12 @@ spec:
       value: https://cockpit.warblecloud.ai
     - name: AI_SERVER_URL
       value: http://warblecloud-ai-server.warble-system.svc.cluster.local:8100
+    # Cockpit proxies /api/incidents, /api/clusters/*, /api/healing/*, etc.
+    # to this URL from src/lib/datasources-proxy.ts. Without it the
+    # frontend returns 503 from every proxied endpoint and the
+    # cockpit pages render empty state.
+    - name: REFLEXION_ENGINE_URL
+      value: http://warblecloud-engine.warble-system.svc.cluster.local:8080
     - name: NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY
       # reCAPTCHA site key is public (rendered in the browser) but sourced
       # from the same secret as Firebase config to keep all client-config
