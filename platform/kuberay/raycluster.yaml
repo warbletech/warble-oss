@@ -1,4 +1,16 @@
-# RayCluster — GPU-backed distributed training / batch inference
+# RayCluster — distributed training / batch inference
+#
+# Two worker pools, split by accelerator need:
+#   cpu-workers — default pool for CPU training, HPO sweeps, batch inference.
+#                 Uses the non-GPU rayproject/ray-ml image, which ships the
+#                 CPU build of xgboost/lightgbm/torch and pulls NO NVIDIA
+#                 CUDA wheels.
+#   gpu-workers — opt-in pool for GPU jobs. Scales from zero on spot nodes.
+#
+# CUDA libraries are deliberately confined to gpu-workers: the -gpu image
+# adds ~1 GB of NVIDIA wheels (nvidia-cublas-cu12, nvidia-cudnn-cu12, ...)
+# that CPU-only workloads never touch. Keeping them off the CPU pool cuts
+# image pull time and pod cold-start. See docs/poc/kuberay-validation.md.
 apiVersion: ray.io/v1
 kind: RayCluster
 metadata:
@@ -28,7 +40,9 @@ spec:
           warble.io/pool: workload
         containers:
           - name: ray-head
-            image: rayproject/ray-ml:2.20.0-gpu
+            # Non-GPU image: the head schedules tasks and runs no GPU work,
+            # so it has no reason to carry the CUDA stack.
+            image: rayproject/ray-ml:2.20.0
             resources:
               requests:
                 cpu: "2"
@@ -42,6 +56,32 @@ spec:
               - containerPort: 10001  # Client
 
   workerGroupSpecs:
+    # Default CPU pool — distributed training, HPO sweeps, batch inference.
+    # Non-GPU rayproject/ray-ml image: CPU xgboost, no NVIDIA CUDA wheels.
+    - replicas: 1
+      minReplicas: 1
+      maxReplicas: 4
+      groupName: cpu-workers
+      rayStartParams:
+        num-gpus: "0"
+      template:
+        spec:
+          nodeSelector:
+            warble.io/pool: workload
+          containers:
+            - name: ray-worker
+              # CPU build — ships CPU xgboost, pulls no CUDA libraries.
+              image: rayproject/ray-ml:2.20.0
+              resources:
+                requests:
+                  cpu: "2"
+                  memory: "8Gi"
+                limits:
+                  cpu: "4"
+                  memory: "16Gi"
+
+    # Opt-in GPU pool — scales from zero on spot nodes. The ~1 GB NVIDIA
+    # CUDA stack is confined here via the -gpu image.
     - replicas: 0
       minReplicas: 0
       maxReplicas: 4
@@ -63,6 +103,7 @@ spec:
               effect: NoSchedule
           containers:
             - name: ray-worker
+              # GPU build — CUDA stack lives here only, never on cpu-workers.
               image: rayproject/ray-ml:2.20.0-gpu
               resources:
                 requests:
