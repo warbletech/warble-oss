@@ -283,9 +283,18 @@ def finops_ingest():
         print(f"fake_bq_costs: emitted {len(records)} synthetic row(s)")
         return records
 
-    @task
+    @task(trigger_rule="none_failed")
     def ingest(prom_batches: list[list[dict]], bq_records: list[dict]) -> int:
-        """POST the merged batch to the cockpit. Returns rows inserted."""
+        """POST the merged batch to the cockpit. Returns rows inserted.
+
+        trigger_rule='none_failed' so the task runs even when
+        scrape_one was skipped (which happens when no prometheus
+        data sources are registered — list_prometheus_sources
+        returns []). Without this override, an empty expand fans
+        out to zero mapped tasks, Airflow treats that as 'upstream
+        skipped', and the default all_success rule cascades the
+        skip downstream — so the fake_bq feed never lands either.
+        """
         records: list[dict] = []
         for batch in prom_batches:
             records.extend(batch)
