@@ -10,6 +10,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
+	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
@@ -241,13 +242,88 @@ func (r *WarbleAppReconciler) updateStatus(ctx context.Context, app *warblev1alp
 	if desired == 0 {
 		desired = 2
 	}
+
 	switch {
 	case deploy.Status.AvailableReplicas == desired:
 		app.Status.Phase = "Running"
+		apimeta.SetStatusCondition(&app.Status.Conditions, metav1.Condition{
+			Type:               "Ready",
+			Status:             metav1.ConditionTrue,
+			Reason:             "DeploymentAvailable",
+			Message:            fmt.Sprintf("all %d replicas are available", desired),
+			ObservedGeneration: app.Generation,
+		})
+		apimeta.SetStatusCondition(&app.Status.Conditions, metav1.Condition{
+			Type:               "Progressing",
+			Status:             metav1.ConditionFalse,
+			Reason:             "DeploymentAvailable",
+			Message:            "deployment is fully available",
+			ObservedGeneration: app.Generation,
+		})
+		apimeta.SetStatusCondition(&app.Status.Conditions, metav1.Condition{
+			Type:               "Degraded",
+			Status:             metav1.ConditionFalse,
+			Reason:             "DeploymentAvailable",
+			Message:            "no degraded conditions",
+			ObservedGeneration: app.Generation,
+		})
 	case deploy.Status.AvailableReplicas == 0:
 		app.Status.Phase = "Deploying"
+		apimeta.SetStatusCondition(&app.Status.Conditions, metav1.Condition{
+			Type:               "Ready",
+			Status:             metav1.ConditionFalse,
+			Reason:             "DeploymentUnavailable",
+			Message:            "no replicas are available yet",
+			ObservedGeneration: app.Generation,
+		})
+		apimeta.SetStatusCondition(&app.Status.Conditions, metav1.Condition{
+			Type:               "Progressing",
+			Status:             metav1.ConditionTrue,
+			Reason:             "WaitingForDeployment",
+			Message:            fmt.Sprintf("waiting for deployment to roll out (%d/%d)", deploy.Status.AvailableReplicas, desired),
+			ObservedGeneration: app.Generation,
+		})
+		apimeta.SetStatusCondition(&app.Status.Conditions, metav1.Condition{
+			Type:               "Degraded",
+			Status:             metav1.ConditionFalse,
+			Reason:             "WaitingForDeployment",
+			Message:            "deployment is starting",
+			ObservedGeneration: app.Generation,
+		})
 	default:
 		app.Status.Phase = "Degraded"
+		apimeta.SetStatusCondition(&app.Status.Conditions, metav1.Condition{
+			Type:               "Ready",
+			Status:             metav1.ConditionFalse,
+			Reason:             "InsufficientReplicas",
+			Message:            fmt.Sprintf("%d/%d replicas available", deploy.Status.AvailableReplicas, desired),
+			ObservedGeneration: app.Generation,
+		})
+		apimeta.SetStatusCondition(&app.Status.Conditions, metav1.Condition{
+			Type:               "Progressing",
+			Status:             metav1.ConditionFalse,
+			Reason:             "InsufficientReplicas",
+			Message:            "deployment has insufficient replicas",
+			ObservedGeneration: app.Generation,
+		})
+		apimeta.SetStatusCondition(&app.Status.Conditions, metav1.Condition{
+			Type:               "Degraded",
+			Status:             metav1.ConditionTrue,
+			Reason:             "InsufficientReplicas",
+			Message:            fmt.Sprintf("%d/%d replicas available", deploy.Status.AvailableReplicas, desired),
+			ObservedGeneration: app.Generation,
+		})
+	}
+
+	// If an InferenceService was also reconciled, annotate it in conditions.
+	if app.Status.InferenceServiceRef != "" {
+		apimeta.SetStatusCondition(&app.Status.Conditions, metav1.Condition{
+			Type:               "Ready",
+			Status:             metav1.ConditionTrue,
+			Reason:             "InferenceServiceCreated",
+			Message:            fmt.Sprintf("InferenceService %s reconciled", app.Status.InferenceServiceRef),
+			ObservedGeneration: app.Generation,
+		})
 	}
 
 	if err := r.Status().Update(ctx, app); err != nil {

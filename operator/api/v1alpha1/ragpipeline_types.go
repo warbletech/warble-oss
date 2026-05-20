@@ -38,6 +38,7 @@ type RAGPipelineStatus struct {
 	GatewayRef         string `json:"gatewayRef,omitempty"`
 	IndexedDocuments   int64  `json:"indexedDocuments,omitempty"`
 	LastIngestionRunID string `json:"lastIngestionRunId,omitempty"`
+	LastIngestionDAGID string `json:"lastIngestionDagId,omitempty"`
 	ObservedGeneration int64  `json:"observedGeneration,omitempty"`
 
 	Conditions []metav1.Condition `json:"conditions,omitempty"`
