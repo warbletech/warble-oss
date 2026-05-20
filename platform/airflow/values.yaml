@@ -33,9 +33,20 @@ config:
     delete_worker_pods: "True"
     delete_worker_pods_on_failure: "False"
   logging:
-    remote_logging: "True"
-    remote_base_log_folder: "wasb://airflow-logs@warbleosstate.blob.core.windows.net/"
-    remote_log_conn_id: azure_blob_storage
+    # Remote logging was configured to ship task logs to Azure Blob via
+    # the `azure_blob_storage` Airflow connection — but that connection
+    # was never created in this cluster's Airflow connections store.
+    # The KubernetesExecutor worker crashes in _configure_logging before
+    # it can run task code, exit 1, no helpful message. Every DAG fails.
+    #
+    # Disabled until a real connection is provisioned. To re-enable:
+    #   1. Create the wasb connection: airflow connections add
+    #      azure_blob_storage --conn-type wasb --conn-login <storage-account-name>
+    #      --conn-password <storage-account-key>
+    #   2. Flip remote_logging back to "True" + restore the two lines below.
+    remote_logging: "False"
+    # remote_base_log_folder: "wasb://airflow-logs@warbleosstate.blob.core.windows.net/"
+    # remote_log_conn_id: azure_blob_storage
 
 # Use shared in-cluster PostgreSQL (warble-system)
 data:
