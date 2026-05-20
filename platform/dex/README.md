@@ -1,13 +1,13 @@
-# Dex — OIDC federation for warble-oss
+# Dex — OIDC federation for warble-oss platform apps
 
-Helm chart is sourced upstream by the ArgoCD Application at
+The Helm chart is sourced upstream by the ArgoCD Application at
 [`platform/argocd/apps/dex.yaml`](../argocd/apps/dex.yaml). All Dex
 config (issuer, connectors, static clients) lives inline in that file's
-`helm.values` so a single PR review shows every change.
+`helm.values` so a single PR review captures every change.
 
-This directory exists to host operator notes and any future supporting
-manifests (NetworkPolicy, PodDisruptionBudget, etc.) that don't fit the
-upstream chart.
+Issuer: `https://dex.frakma.io` (on the Frakma OSS domain — the
+consumers are OSS platform apps, so the issuer URL stays decoupled
+from customer-facing `warblecloud.ai` surfaces).
 
 ## One-time setup
 
@@ -17,85 +17,108 @@ At [console.cloud.google.com → APIs & Services → Credentials](https://consol
 
 - Application type: **Web application**
 - Name: `Dex — warble-oss`
-- Authorized redirect URI: `https://dex.warblecloud.ai/callback`
-- Scopes consented at OAuth consent screen (internal): `openid email profile`
+- Authorized redirect URI: `https://dex.frakma.io/callback`
+- OAuth consent screen (internal): scopes `openid email profile`
   plus `https://www.googleapis.com/auth/admin.directory.group.readonly`
-  for group claims (requires Workspace admin grant).
+  for the group-claim path used in Phase 5 RBAC mapping.
 
-Save the resulting client ID + secret to AKV:
+Save the resulting client id + secret to AKV:
 
 ```bash
-az keyvault secret set --vault-name warble-kv \
+az keyvault secret set --vault-name warble-oss-kv \
   --name DEX-GOOGLE-CLIENT-ID --value '<client-id>.apps.googleusercontent.com'
-az keyvault secret set --vault-name warble-kv \
+az keyvault secret set --vault-name warble-oss-kv \
   --name DEX-GOOGLE-CLIENT-SECRET --value '<google-client-secret>'
 ```
 
-### 2. Cockpit client secret
+### 2. Per-client secrets
 
-Generate a random secret and store both sides:
+Each static OIDC client needs a random shared secret stored both in AKV
+(for Dex) and in the consuming app's own secret store. Generate once,
+store in two places:
 
 ```bash
-COCKPIT_SECRET=$(openssl rand -hex 32)
-az keyvault secret set --vault-name warble-kv \
-  --name DEX-COCKPIT-CLIENT-SECRET --value "$COCKPIT_SECRET"
+for app in COCKPIT ARGOCD GRAFANA MLFLOW AIRFLOW OPENFAAS; do
+  v=$(openssl rand -hex 32)
+  az keyvault secret set --vault-name warble-oss-kv \
+    --name DEX-${app}-CLIENT-SECRET --value "$v" > /dev/null
+done
 ```
 
-The same value goes into reflexion-ai's `frontend-secrets` as
-`DEX_COCKPIT_CLIENT_SECRET` (see reflexion-ai PR for the cockpit-side wiring).
+The cockpit-side value also needs to land in reflexion-ai's
+`frontend-secrets` AKS Secret as `DEX_COCKPIT_CLIENT_SECRET` — see the
+cockpit PR (warble-platform/reflexion-ai#188).
 
 ### 3. Materialize the cluster Secret
 
-ESO is not yet wired into warble-oss (filed as a follow-up). Until then,
-populate by hand once per cluster:
+ESO is not yet wired into warble-oss (filed as follow-up #189). Until
+then, populate by hand from AKV:
 
 ```bash
 kubectl create namespace dex --dry-run=client -o yaml | kubectl apply -f -
 kubectl -n dex create secret generic dex-secrets \
   --from-literal=GOOGLE_CLIENT_ID=$(az keyvault secret show \
-    --vault-name warble-kv --name DEX-GOOGLE-CLIENT-ID --query value -o tsv) \
+    --vault-name warble-oss-kv --name DEX-GOOGLE-CLIENT-ID --query value -o tsv) \
   --from-literal=GOOGLE_CLIENT_SECRET=$(az keyvault secret show \
-    --vault-name warble-kv --name DEX-GOOGLE-CLIENT-SECRET --query value -o tsv) \
+    --vault-name warble-oss-kv --name DEX-GOOGLE-CLIENT-SECRET --query value -o tsv) \
   --from-literal=COCKPIT_CLIENT_SECRET=$(az keyvault secret show \
-    --vault-name warble-kv --name DEX-COCKPIT-CLIENT-SECRET --query value -o tsv) \
+    --vault-name warble-oss-kv --name DEX-COCKPIT-CLIENT-SECRET --query value -o tsv) \
+  --from-literal=ARGOCD_CLIENT_SECRET=$(az keyvault secret show \
+    --vault-name warble-oss-kv --name DEX-ARGOCD-CLIENT-SECRET --query value -o tsv) \
+  --from-literal=GRAFANA_CLIENT_SECRET=$(az keyvault secret show \
+    --vault-name warble-oss-kv --name DEX-GRAFANA-CLIENT-SECRET --query value -o tsv) \
+  --from-literal=MLFLOW_CLIENT_SECRET=$(az keyvault secret show \
+    --vault-name warble-oss-kv --name DEX-MLFLOW-CLIENT-SECRET --query value -o tsv) \
+  --from-literal=AIRFLOW_CLIENT_SECRET=$(az keyvault secret show \
+    --vault-name warble-oss-kv --name DEX-AIRFLOW-CLIENT-SECRET --query value -o tsv) \
+  --from-literal=OPENFAAS_CLIENT_SECRET=$(az keyvault secret show \
+    --vault-name warble-oss-kv --name DEX-OPENFAAS-CLIENT-SECRET --query value -o tsv) \
   --dry-run=client -o yaml | kubectl apply -f -
+```
+
+Restart Dex to pick up the secret if you populated it after first sync:
+
+```bash
+kubectl -n dex rollout restart deploy dex
 ```
 
 ### 4. DNS
 
-Point `dex.warblecloud.ai` at the ingress-nginx external LB:
+`*.frakma.io` is on Cloudflare. Add a **DNS-only (grey-cloud)** A record
+`dex` → ingress-nginx external IP. Orange-cloud breaks OIDC because
+Cloudflare terminates TLS with its own cert and rewrites the `Host`
+header that Dex relies on.
 
 ```bash
 kubectl -n ingress-nginx get svc ingress-nginx-controller \
   -o jsonpath='{.status.loadBalancer.ingress[0].ip}'
-# create A record dex.warblecloud.ai -> <that IP> at the DNS provider
+# create A record dex.frakma.io -> <that IP> at dash.cloudflare.com
+# (or via the Cloudflare API if you have a token with Zone:DNS:Edit)
 ```
 
 cert-manager will issue the TLS cert automatically once DNS resolves.
 
-### 5. Sync
+### 5. Smoke test
 
 ```bash
-kubectl -n argocd patch app dex --type merge \
-  -p '{"operation":{"sync":{}}}'
-```
-
-Verify:
-
-```bash
-curl -sS https://dex.warblecloud.ai/.well-known/openid-configuration | jq .issuer
-# expect: "https://dex.warblecloud.ai"
+curl -sS https://dex.frakma.io/.well-known/openid-configuration \
+  | jq '{issuer, authorization_endpoint, scopes_supported}'
+# expect: "issuer": "https://dex.frakma.io"
 ```
 
 ## Adding a new OIDC client
 
-Edit the `staticClients` list in [`platform/argocd/apps/dex.yaml`](../argocd/apps/dex.yaml).
-Each client needs a random `secretEnv` value materialized into `dex-secrets`
-and shared with the consuming app. Commit + ArgoCD reconciles.
+1. Edit the `staticClients` list in [`platform/argocd/apps/dex.yaml`](../argocd/apps/dex.yaml).
+2. Generate a secret + write to AKV: `DEX-<APP>-CLIENT-SECRET`.
+3. Add to `dex-secrets` (regenerate via step 3 above).
+4. Restart Dex (or wait — `selfHeal: true` will reconcile).
+5. Configure the app side to point at `https://dex.frakma.io` with its
+   matching client id + secret.
 
 ## Refs
 
 - Issue: [warble-platform/reflexion-ai#167](https://github.com/warble-platform/reflexion-ai/issues/167)
-- Phase 1 scope: this directory + cockpit NextAuth wire-up in reflexion-ai
-- Phases 2-5 (ArgoCD/Grafana/MLFlow/oauth2-proxy clients, group→RBAC mapping)
-  filed as sub-issues — track from #167.
+- Cockpit-side wire-up: [warble-platform/reflexion-ai#188](https://github.com/warble-platform/reflexion-ai/pull/188)
+- ESO follow-up: [warble-platform/reflexion-ai#189](https://github.com/warble-platform/reflexion-ai/issues/189)
+- Phase 3 (per-app OIDC client config): [warble-platform/reflexion-ai#190](https://github.com/warble-platform/reflexion-ai/issues/190)
+- Phase 5 (group → role mapping): [warble-platform/reflexion-ai#191](https://github.com/warble-platform/reflexion-ai/issues/191)
