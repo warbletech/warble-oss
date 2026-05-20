@@ -194,10 +194,21 @@ Artifacts live in `~/warble-test/kuberay-poc/`:
 
 Steps to reproduce on a fresh Linux machine:
 
+> ⚠️ **Install `xgboost-cpu`, not `xgboost`.** On a CPU-only machine the
+> default `xgboost` wheel pulls ~1 GB of unused NVIDIA CUDA libraries as
+> transitive dependencies (`nvidia-nccl-cu12`, `nvidia-cublas-cu12`,
+> `nvidia-cudnn-cu12`, …) — a 35+ minute install on a modest connection.
+> `xgboost-cpu` is a separate PyPI distribution that ships no CUDA deps and
+> behaves identically for CPU-only use; the install drops to ~3 minutes. The
+> `pip install` line below already uses it — do not substitute plain
+> `xgboost`. Verify a clean environment with `pip list | grep nvidia`
+> returning empty.
+
 ```bash
 mkdir -p ~/warble-test/kuberay-poc/data && cd ~/warble-test/kuberay-poc
 # Reuse venv from Iris POC, or create new
 python3 -m venv ../venv && source ../venv/bin/activate
+# xgboost-cpu (NOT xgboost) — avoids ~1 GB of unused NVIDIA CUDA wheels
 pip install "ray[default,tune]" xgboost-cpu mlflow scikit-learn pandas
 
 # Download dataset
@@ -222,7 +233,7 @@ KubeRay's value proposition — **distributed training + parallel HPO with minim
 
 The two material concerns from this POC are:
 
-- **Default install pulls unnecessary CUDA dependencies** — production manifests should pin `xgboost-cpu` (or equivalent) for CPU-only worker pools.
+- **Default install pulls unnecessary CUDA dependencies** — production manifests should pin `xgboost-cpu` (or equivalent) for CPU-only worker pools. *Addressed:* `platform/kuberay/raycluster.yaml` now ships a default `cpu-workers` pool on the non-GPU `rayproject/ray-ml` image, confining the CUDA stack to `gpu-workers`.
 - **Speedup is dataset-size-dependent** — Ray's overhead is real at small scales; benefit shows up at large datasets, long training runs, or wide HPO sweeps.
 
 For FRAKMA's expected use cases (large training jobs, broad hyperparameter sweeps, distributed serving), KubeRay is appropriate and the integration is solid.

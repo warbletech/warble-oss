@@ -166,6 +166,15 @@ spec:
 
 The operator reconciles: `Deployment → Service → Ingress → InferenceService → HPA → status`
 
+> [!NOTE]
+> **CPU-only nodes & local POCs:** when installing XGBoost for Ray training
+> outside the GPU pool, use `pip install xgboost-cpu` — **not** `xgboost`. The
+> default `xgboost` wheel pulls in ~1 GB of unused NVIDIA CUDA libraries
+> (`nvidia-cublas-cu12`, `nvidia-cudnn-cu12`, …), which bloats images and
+> stalls first-time installs on slow connections. FRAKMA's `cpu-workers` Ray
+> pool already uses the non-GPU image for this reason — CUDA stays confined to
+> `gpu-workers`. See [`docs/poc/kuberay-validation.md`](docs/poc/kuberay-validation.md).
+
 ---
 
 ## Repository Structure

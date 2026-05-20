@@ -67,3 +67,19 @@ nodeSelector:
 # Azure Blob access key injected from secret (key name matches env var name)
 extraSecretNamesForEnvFrom:
   - mlflow-azure-secret
+
+# Extra environment variables for the MLflow server pod.
+#
+# CUDA-bloat safeguard. The MLflow server only does experiment tracking +
+# artifact storage — it runs no model code (Ray trains, KServe serves), so it
+# does not pull xgboost/CUDA today. This pin is defensive: if model-runtime
+# deps are ever added to this pod (initContainers, a custom image, or model
+# env rebuilds), pip must resolve from the canonical PyPI index and any
+# XGBoost dependency must use the CPU package name `xgboost-cpu` — never plain
+# `xgboost`, whose default wheel pulls ~1 GB of unused NVIDIA CUDA libraries on
+# CPU-only nodes. See docs/poc/kuberay-validation.md.
+#
+# NOTE: the community-charts/mlflow chart has no native extra-pip-packages
+# value, so the xgboost-cpu rule is enforced by convention here, not by config.
+extraEnvVars:
+  PIP_EXTRA_INDEX_URL: "https://pypi.org/simple"
