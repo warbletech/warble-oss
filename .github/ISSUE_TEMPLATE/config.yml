@@ -1,0 +1,15 @@
+# Disable blank issues — funnel everyone through one of the templates.
+blank_issues_enabled: false
+
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/warble-platform/warble-oss/security/advisories/new
+    about: |
+      Don't file a public issue. Use the private advisory form, or email
+      security@warblecloud.com. See SECURITY.md for our policy.
+
+  - name: Question / discussion
+    url: https://github.com/warble-platform/warble-oss/discussions
+    about: |
+      For open-ended questions or design discussion, GitHub Discussions
+      is usually a better fit than an issue.
