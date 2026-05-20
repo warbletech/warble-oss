@@ -1,0 +1,119 @@
+# DexIDP — OIDC federation for warble-oss apps.
+#
+# Phase 1 (issue warble-platform/reflexion-ai#167): Dex federates Google
+# Workspace and emits OIDC tokens for cockpit. Future clients (ArgoCD,
+# Grafana, MLFlow, Airflow, oauth2-proxy in front of OpenFaaS/Infisical)
+# get added to the static client list in the inline values below.
+#
+# Secrets are NOT in this manifest. The `dex-secrets` Kubernetes Secret
+# in namespace `dex` must exist before sync — populate it from AKV via:
+#   kubectl -n dex create secret generic dex-secrets \
+#     --from-literal=GOOGLE_CLIENT_ID=$(az keyvault secret show \
+#       --vault-name warble-kv --name DEX-GOOGLE-CLIENT-ID --query value -o tsv) \
+#     --from-literal=GOOGLE_CLIENT_SECRET=$(az keyvault secret show \
+#       --vault-name warble-kv --name DEX-GOOGLE-CLIENT-SECRET --query value -o tsv) \
+#     --from-literal=COCKPIT_CLIENT_SECRET=$(az keyvault secret show \
+#       --vault-name warble-kv --name DEX-COCKPIT-CLIENT-SECRET --query value -o tsv)
+#
+# Google OAuth client must be created at console.cloud.google.com with
+# redirect URI: https://dex.warblecloud.ai/callback
+#
+# Chart docs: https://github.com/dexidp/helm-charts/tree/main/charts/dex
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: dex
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://charts.dexidp.io
+    chart: dex
+    targetRevision: 0.19.1
+    helm:
+      values: |
+        image:
+          tag: v2.41.1
+
+        replicaCount: 2
+        nodeSelector:
+          warble.io/pool: workload
+
+        # Dex config (rendered into a ConfigMap by the chart).
+        # `$GOOGLE_CLIENT_ID` etc. are substituted at runtime from envFrom
+        # below — the Dex binary supports env-var interpolation in config.
+        config:
+          issuer: https://dex.warblecloud.ai
+          storage:
+            type: kubernetes
+            config:
+              inCluster: true
+          web:
+            http: 0.0.0.0:5556
+          oauth2:
+            skipApprovalScreen: true
+            responseTypes: ["code", "token", "id_token"]
+          connectors:
+            - type: google
+              id: google
+              name: Google
+              config:
+                clientID: $GOOGLE_CLIENT_ID
+                clientSecret: $GOOGLE_CLIENT_SECRET
+                redirectURI: https://dex.warblecloud.ai/callback
+                hostedDomains:
+                  - warblecloud.com
+                scopes:
+                  - openid
+                  - profile
+                  - email
+                  - https://www.googleapis.com/auth/admin.directory.group.readonly
+          staticClients:
+            - id: cockpit
+              name: Reflexion Cockpit
+              secretEnv: COCKPIT_CLIENT_SECRET
+              redirectURIs:
+                - https://cockpit.warblecloud.ai/api/auth/callback/dex
+                - http://localhost:3000/api/auth/callback/dex  # local dev
+          enablePasswordDB: false
+
+        envFrom:
+          - secretRef:
+              name: dex-secrets
+
+        service:
+          ports:
+            http:
+              port: 5556
+
+        ingress:
+          enabled: true
+          className: nginx
+          annotations:
+            cert-manager.io/cluster-issuer: letsencrypt-prod
+            nginx.ingress.kubernetes.io/backend-protocol: HTTP
+          hosts:
+            - host: dex.warblecloud.ai
+              paths:
+                - path: /
+                  pathType: Prefix
+          tls:
+            - secretName: dex-tls
+              hosts:
+                - dex.warblecloud.ai
+
+        serviceMonitor:
+          enabled: true
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: dex
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
