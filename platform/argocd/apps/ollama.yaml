@@ -1,0 +1,104 @@
+# Ollama — local LLM runtime for the Avirka-EN tier of the Reflexion router.
+#
+# Ships phi3:mini (3.8B, MIT-licensed Microsoft) as the default model
+# pulled at first pod start. Suitable for narrow-domain agents like the
+# FinOps NL→SQL/cost-attribution agent the cockpit calls; cheap enough
+# to run permanently on cluster.
+#
+# Chart: official otwld/ollama-helm. Pulls models on demand via the
+# OLLAMA_MODELS env (init container) so the image stays small.
+#
+# Wiring on the consumer side: the reflexion engine (warble-system) reads
+# AVIRKA_API_HOST. Point it at this service's ClusterIP DNS:
+#   AVIRKA_API_HOST=http://ollama.ollama.svc.cluster.local:11434
+#   OLLAMA_MODEL=phi3:mini
+# When LLM_PROVIDER=ollama (default) and LLM_ROUTER=true, this becomes
+# tier-0 of the router.
+#
+# Refs:
+#   - Router: internal/llm/router.go (warble-platform/reflexion-ai#194)
+#   - DB persistence: migrations/018 (warble-platform/reflexion-ai#196)
+#   - Companion training DAG: dags/avirka_finops_train.py (this PR's pair)
+#   - Issue: warble-platform/reflexion-ai#157 (router) + a new warble-oss
+#     issue tracking "tiny FinOps model in FRAKMA stack"
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ollama
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://helm.otwld.com/
+    chart: ollama
+    targetRevision: 1.30.0
+    helm:
+      values: |
+        # Image + replicas
+        image:
+          repository: ollama/ollama
+          tag: "0.5.7"
+        replicaCount: 1
+        runtimeClassName: ""
+
+        # Resources — sized for phi3:mini (3.8B params, ~2.3GiB on disk +
+        # ~3GiB working set during inference). CPU-only on the workload
+        # pool today; add `gpu:` block when a GPU pool exists.
+        ollama:
+          gpu:
+            enabled: false
+          # Pull these on first start. Listed models are warm in memory
+          # via `ollama pull` at init.
+          models:
+            pull:
+              - phi3:mini
+            run:
+              - phi3:mini
+
+        resources:
+          requests:
+            cpu: "500m"
+            memory: "4Gi"
+          limits:
+            cpu: "2"
+            memory: "6Gi"
+
+        # Persistent model cache — re-pulling phi3:mini on every restart
+        # would waste ~2.3GiB of egress per pod cycle.
+        persistentVolume:
+          enabled: true
+          size: 20Gi
+          # AKS warble-oss default storage class — managed-csi for
+          # ReadWriteOnce. Multi-replica needs RWX (future work).
+          storageClass: "managed-csi"
+
+        nodeSelector:
+          warble.io/pool: workload
+
+        # Service: ClusterIP only — Ollama has no auth; do NOT expose
+        # publicly. The cockpit reaches it via cluster DNS.
+        service:
+          type: ClusterIP
+          port: 11434
+
+        # No ingress. Operators port-forward for ad-hoc curl:
+        #   kubectl -n ollama port-forward svc/ollama 11434:11434
+        ingress:
+          enabled: false
+
+        # Prometheus scrape for token/sec, model load time, queue depth.
+        serviceMonitor:
+          enabled: true
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ollama
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
