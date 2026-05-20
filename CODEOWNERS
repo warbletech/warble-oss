@@ -1,0 +1,32 @@
+# CODEOWNERS — auto-assigns reviewers when files match.
+#
+# Syntax: <pattern> <owner>...
+# First-match wins per file. Patterns at the bottom override the top.
+# See https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# Default — anything not matched below.
+*                              @avinashetrx
+
+# Operator + CRDs
+/operator/                     @avinashetrx
+/operator/api/                 @avinashetrx
+
+# Platform Helm values + ArgoCD apps
+/platform/                     @avinashetrx
+/platform/argocd/apps/         @avinashetrx
+
+# Infrastructure-as-code
+/infra/                        @avinashetrx
+
+# Reference DAGs (data/ML workflows)
+/dags/                         @avinashetrx
+
+# Documentation + community files
+/docs/                         @avinashetrx
+README.md                      @avinashetrx
+CONTRIBUTING.md                @avinashetrx
+CODE_OF_CONDUCT.md             @avinashetrx
+SECURITY.md                    @avinashetrx
+
+# CI / GitHub config
+/.github/                      @avinashetrx
