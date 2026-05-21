@@ -1,0 +1,70 @@
+# oauth2-proxy — Dex-gated front for the OpenFaaS admin UI
+#
+# helm repo add oauth2-proxy https://oauth2-proxy.github.io/manifests
+# helm upgrade --install oauth2-proxy oauth2-proxy/oauth2-proxy \
+#   -n openfaas --version 7.7.* -f values.yaml
+#
+# Secret `oauth2-proxy` (in openfaas ns) must exist before install — see
+# README for the one-time create command. Three keys required:
+#   client-id     = "openfaas"  (must match dex.yaml staticClient id)
+#   client-secret = (from AKV `DEX-OPENFAAS-CLIENT-SECRET`)
+#   cookie-secret = 32-byte base64 (generated once, opaque to Dex)
+
+replicaCount: 2
+
+image:
+  # The chart already prepends `quay.io/` to repository; passing the full
+  # path would produce `quay.io/quay.io/...` and ErrImagePull.
+  repository: oauth2-proxy/oauth2-proxy
+  tag: v7.7.1
+
+# Secret reference — chart wires these into env vars
+config:
+  existingSecret: oauth2-proxy
+
+# Provider config — OIDC mode pointing at our Dex
+extraArgs:
+  provider: oidc
+  provider-display-name: Dex
+  oidc-issuer-url: https://dex.frakma.io
+  redirect-url: https://faas.frakma.io/oauth2/callback
+  email-domain: warblecloud.com
+  scope: "openid profile email groups"
+  pass-access-token: "false"
+  pass-authorization-header: "false"
+  set-xauthrequest: "true"
+  reverse-proxy: "true"
+  skip-provider-button: "true"
+  silence-ping-logging: "true"
+  cookie-secure: "true"
+  cookie-httponly: "true"
+  cookie-samesite: lax
+  cookie-domain: .frakma.io
+  whitelist-domain: .frakma.io
+  # Upstream — the OpenFaaS gateway ClusterIP service.
+  #
+  # NB: gateway is configured WITHOUT its own basic-auth (see
+  # platform/openfaas/values.yaml `generateBasicAuth: false`) so oauth2-proxy
+  # IS the only auth gate for faas.frakma.io. The faas-cli flow uses a
+  # different mechanism — see platform/openfaas/README.md.
+  upstream: http://gateway.openfaas.svc.cluster.local:8080
+
+# We expose oauth2-proxy via our own Ingress (oauth2-proxy/ingress.yaml).
+# The chart's built-in ingress is off because it doesn't support the
+# combined faas.frakma.io + functions.frakma.io two-ingress pattern we want.
+ingress:
+  enabled: false
+
+service:
+  portNumber: 80
+
+nodeSelector:
+  warble.io/pool: workload
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 48Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
