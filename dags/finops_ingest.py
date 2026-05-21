@@ -284,21 +284,37 @@ def finops_ingest():
         return records
 
     @task(trigger_rule="none_failed")
-    def ingest(prom_batches: list[list[dict]], bq_records: list[dict]) -> int:
+    def ingest(**context) -> int:
         """POST the merged batch to the cockpit. Returns rows inserted.
 
-        trigger_rule='none_failed' so the task runs even when
+        XCom-pulled explicitly rather than task-flow-parameter-passed
+        because the parameter form drops bq_records to empty when
+        scrape_one.expand([]) produces zero mapped tasks (Airflow 3
+        + KubernetesExecutor quirk — see warble-platform/warble-oss#50).
+        Explicit ti.xcom_pull bypasses the edge case.
+
+        trigger_rule='none_failed' lets the task run even when
         scrape_one was skipped (which happens when no prometheus
         data sources are registered — list_prometheus_sources
-        returns []). Without this override, an empty expand fans
-        out to zero mapped tasks, Airflow treats that as 'upstream
-        skipped', and the default all_success rule cascades the
-        skip downstream — so the fake_bq feed never lands either.
+        returns []).
         """
+        ti = context["ti"]
+
+        # scrape_one is a mapped task; xcom_pull returns a list-of-lists
+        # (one list per mapped instance). Default to [] when no instances
+        # ran (Prometheus-less environment) — explicit-or-empty guard so
+        # downstream concat is safe.
+        prom_batches = ti.xcom_pull(task_ids="scrape_one") or []
+        bq_records = ti.xcom_pull(task_ids="fake_bq_costs") or []
+
         records: list[dict] = []
         for batch in prom_batches:
-            records.extend(batch)
-        records.extend(bq_records)
+            if batch:
+                records.extend(batch)
+        if bq_records:
+            records.extend(bq_records)
+
+        print(f"ingest: prom_batches={len(prom_batches)} bq_records={len(bq_records)} → {len(records)} total")
         if not records:
             print("nothing to ingest")
             return 0
@@ -311,7 +327,12 @@ def finops_ingest():
     sources = list_prometheus_sources()
     prom_batches = scrape_one.expand(source=sources)
     bq = fake_bq_costs()
-    ingest(prom_batches, bq)
+    # Explicit dependency wiring: ingest depends on both upstreams but
+    # reads their values via ti.xcom_pull (not as parameters). Using
+    # set_upstream because the @task wrapper would otherwise treat the
+    # **context kwarg signature as "no upstreams" and run ingest first.
+    ingest_task = ingest()
+    ingest_task.set_upstream([prom_batches, bq])
 
 
 dag = finops_ingest()
