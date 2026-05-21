@@ -1,0 +1,46 @@
+# functions.frakma.io — public function invocation. No auth.
+#
+# Only the `/function/*` and `/async-function/*` paths are exposed. All other
+# OpenFaaS gateway endpoints (UI, /system/*, deploy/delete APIs) are NOT
+# reachable from this hostname — those live behind oauth2-proxy on
+# faas.frakma.io.
+#
+# A function deployed via the OpenFaaS CLI is invocable as:
+#   curl https://functions.frakma.io/function/<name> -d '{...}'
+#
+# Async invocation:
+#   curl https://functions.frakma.io/async-function/<name> -d '{...}'
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: faas-functions
+  namespace: openfaas
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/proxy-body-size: 16m
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "65"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "65"
+spec:
+  ingressClassName: nginx
+  tls:
+    - secretName: faas-functions-tls
+      hosts:
+        - functions.frakma.io
+  rules:
+    - host: functions.frakma.io
+      http:
+        paths:
+          - path: /function/
+            pathType: Prefix
+            backend:
+              service:
+                name: gateway
+                port:
+                  number: 8080
+          - path: /async-function/
+            pathType: Prefix
+            backend:
+              service:
+                name: gateway
+                port:
+                  number: 8080

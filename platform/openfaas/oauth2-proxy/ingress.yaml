@@ -1,0 +1,33 @@
+# faas.frakma.io — admin UI, Dex-gated via oauth2-proxy.
+#
+# All paths route to oauth2-proxy (port 80, then internally :4180). The
+# proxy handles /oauth2/start, /oauth2/callback, /oauth2/sign_in itself;
+# everything else is forwarded to the OpenFaaS gateway after auth.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: faas-admin
+  namespace: openfaas
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    # OpenFaaS function deploys can be large container images — bump body size.
+    nginx.ingress.kubernetes.io/proxy-body-size: 64m
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
+spec:
+  ingressClassName: nginx
+  tls:
+    - secretName: faas-tls
+      hosts:
+        - faas.frakma.io
+  rules:
+    - host: faas.frakma.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: oauth2-proxy
+                port:
+                  number: 80

@@ -41,6 +41,33 @@ releases:
                 secretName: grafana-tls
             annotations:
               cert-manager.io/cluster-issuer: letsencrypt-prod
+          # OIDC via Dex (warble-oss/platform/argocd/apps/dex.yaml). The
+          # `grafana` static client + DEX-GRAFANA-CLIENT-SECRET in AKV are
+          # pre-provisioned. The secret materialises into k8s as the
+          # `grafana-oauth-secrets` Secret in `monitoring`; see
+          # warble-oss/platform/grafana/README.md for the one-time create
+          # step. (ESO migration tracked as follow-up #189.)
+          envFromSecret: grafana-oauth-secrets
+          grafana.ini:
+            server:
+              root_url: https://{{ env "GRAFANA_HOST" | default "grafana.frakma.io" }}/
+            auth.generic_oauth:
+              enabled: true
+              name: Dex
+              client_id: grafana
+              client_secret: $__env{GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET}
+              scopes: openid profile email groups
+              auth_url: https://dex.frakma.io/auth
+              token_url: https://dex.frakma.io/token
+              api_url: https://dex.frakma.io/userinfo
+              allowed_domains: warblecloud.com
+              # Map Google group → Grafana role. Members of
+              # grafana-admins@warblecloud.com get Admin; everyone else
+              # in the @warblecloud.com hosted domain gets Viewer. Edit
+              # dashboards/datasources require Admin or manual promote
+              # via the built-in admin user.
+              role_attribute_path: contains(groups[*], 'grafana-admins@warblecloud.com') && 'Admin' || 'Viewer'
+              allow_assign_grafana_admin: true
         prometheus:
           prometheusSpec:
             retention: 7d

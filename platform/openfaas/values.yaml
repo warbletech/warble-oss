@@ -3,34 +3,48 @@
 # helm install openfaas openfaas/openfaas -n openfaas --create-namespace -f values.yaml
 
 functionNamespace: openfaas-fn
-generateBasicAuth: true
 
+# Gateway basic-auth is OFF — Dex via oauth2-proxy is the only admin gate
+# (warble-oss/platform/openfaas/oauth2-proxy/). Two separate chart keys
+# control this — BOTH need to be false:
+#   - `generateBasicAuth`: whether the chart creates the basic-auth Secret
+#   - `basic_auth`: whether the gateway/faas-netes containers ENFORCE it
+# Re-enable only if you need a second factor; in that case you must also
+# configure oauth2-proxy to inject the basic-auth header on authenticated
+# requests (otherwise the UI returns 401 even after a successful Dex login).
+generateBasicAuth: false
+basic_auth: false
+
+# operator.create is a Pro-only feature in the openfaas chart. CE doesn't
+# install the operator; functions are managed via the gateway REST API or
+# (for our purposes, since faas-cli has Windows-path bugs) via plain
+# Deployment+Service manifests in `openfaas-fn` labelled
+# `faas_function: <name>`. See platform/openfaas/README.md.
 operator:
-  create: true
-  createCRD: true
+  create: false
+  createCRD: false
 
 gateway:
   replicas: 2
-  image: ghcr.io/openfaas/gateway:0.27.3
+  # Tag 0.27.3 does NOT exist upstream — only 0.27.13 (and later) is published.
+  # The original file had a typo. Don't downgrade past whatever is live.
+  image: ghcr.io/openfaas/gateway:0.27.13
   readTimeout: "65s"
   writeTimeout: "65s"
   upstreamTimeout: "60s"
   directFunctions: true
 
+  # NB: the chart's built-in ingress is intentionally DISABLED.
+  #
+  # Public ingress now lives in oauth2-proxy/ingress.yaml (for faas.frakma.io,
+  # admin UI behind Dex via oauth2-proxy) and ingress-functions.yaml (for
+  # functions.frakma.io, public function invocation only — /function/* path).
+  #
+  # The chart's ingress template would expose gateway:8080 directly with no
+  # auth, which leaks the OpenFaaS UI + function deploy/delete endpoints
+  # publicly. Don't re-enable.
   ingress:
-    enabled: true
-    ingressClassName: nginx
-    annotations:
-      cert-manager.io/cluster-issuer: letsencrypt-prod
-    hosts:
-      - host: faas.frakma.io
-        serviceName: gateway
-        servicePort: 8080
-        path: /
-    tls:
-      - secretName: faas-tls
-        hosts:
-          - faas.frakma.io
+    enabled: false
 
 faasnetes:
   imagePullPolicy: Always

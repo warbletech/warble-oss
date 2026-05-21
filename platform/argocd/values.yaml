@@ -11,6 +11,30 @@ configs:
   cm:
     url: https://argocd.frakma.io
     admin.enabled: "true"
+    # OIDC via Dex (warble-oss/platform/argocd/apps/dex.yaml). The client
+    # `argocd` and its secret `ARGOCD_CLIENT_SECRET` are pre-declared on the
+    # Dex side. The corresponding secret value must be present in the
+    # `argocd-secret` Secret under key `oidc.dex.clientSecret`; populate it
+    # the same way dex-secrets is populated (manual `az keyvault secret show`
+    # for now — ESO migration is follow-up #189).
+    oidc.config: |
+      name: Dex
+      issuer: https://dex.frakma.io
+      clientID: argocd
+      clientSecret: $oidc.dex.clientSecret
+      requestedScopes:
+        - openid
+        - profile
+        - email
+        - groups
+      requestedIDTokenClaims:
+        groups:
+          essential: true
+      # Some Dex flows omit `groups` from the ID token even when requested
+      # (the claim then has to be fetched from /userinfo). Setting this true
+      # makes ArgoCD pull groups from /userinfo so RBAC keeps working.
+      enableUserInfoGroups: true
+      logoutURL: https://dex.frakma.io/logout
     resource.customizations.health.argoproj.io_Application: |
       hs = {}
       hs.status = "Progressing"
@@ -24,6 +48,22 @@ configs:
         end
       end
       return hs
+  # Map Google Workspace group claims to ArgoCD roles. Adjust as needed —
+  # this is a conservative default that gives @warblecloud.com domain users
+  # readonly across all projects; explicit admin needs the `argocd-admins`
+  # Google group.
+  rbac:
+    policy.default: role:readonly
+    policy.csv: |
+      g, argocd-admins@warblecloud.com, role:admin
+    scopes: "[groups, email]"
+
+## We use an EXTERNAL Dex (warble-oss/platform/argocd/apps/dex.yaml,
+## https://dex.frakma.io) as the OIDC provider — wired via configs.cm.oidc.config
+## above — so the chart's bundled argocd-dex-server sidecar is dead weight.
+## Disable it.
+dex:
+  enabled: false
 
 server:
   replicas: 2
