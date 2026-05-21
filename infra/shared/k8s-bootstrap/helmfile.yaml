@@ -8,6 +8,8 @@ repositories:
     url: https://prometheus-community.github.io/helm-charts
   - name: ingress-nginx
     url: https://kubernetes.github.io/ingress-nginx
+  - name: grafana
+    url: https://grafana.github.io/helm-charts
 
 releases:
   - name: ingress-nginx
@@ -68,6 +70,16 @@ releases:
               # via the built-in admin user.
               role_attribute_path: contains(groups[*], 'grafana-admins@warblecloud.com') && 'Admin' || 'Viewer'
               allow_assign_grafana_admin: true
+          # Loki as an additional Grafana datasource. Replaces Sentry as
+          # our debug-time error surface — `level=ERROR` LogQL queries +
+          # Grafana alerts on log volume. See warble-core #80.
+          additionalDataSources:
+            - name: Loki
+              type: loki
+              access: proxy
+              url: http://loki.monitoring.svc.cluster.local:3100
+              jsonData:
+                maxLines: 1000
         prometheus:
           prometheusSpec:
             retention: 7d
@@ -77,6 +89,38 @@ releases:
           alertmanagerSpec:
             resources:
               requests: { cpu: 50m, memory: 64Mi }
+
+  # Loki + Promtail — pod log aggregation for Grafana (warble-core #80,
+  # replaces Sentry for error debugging). Single-binary Loki with
+  # filesystem storage; suitable for our scale (~50 pods, 7d retention).
+  # Scale to `loki-distributed` + object-storage when retention/QPS demands it.
+  - name: loki
+    namespace: monitoring
+    chart: grafana/loki-stack
+    version: 2.10.2
+    needs: [monitoring/kube-prometheus-stack]
+    values:
+      - loki:
+          enabled: true
+          isDefault: false
+          persistence:
+            enabled: true
+            size: 20Gi
+          config:
+            limits_config:
+              retention_period: 168h
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits:   { cpu: 500m, memory: 512Mi }
+        promtail:
+          enabled: true
+          resources:
+            requests: { cpu: 20m, memory: 64Mi }
+            limits:   { cpu: 200m, memory: 128Mi }
+        grafana:
+          enabled: false
+        prometheus:
+          enabled: false
 
   - name: warble-operator
     namespace: warble-system
