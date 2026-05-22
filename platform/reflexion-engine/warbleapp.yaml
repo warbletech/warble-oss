@@ -93,10 +93,15 @@ spec:
       valueFrom:
         secretKeyRef: { name: warblecloud-secrets, key: AI_PRO_KEY }
 
-    # Qdrant + GCP region — Qdrant is currently unreachable on AKS so the
-    # engine logs a warning at startup and falls back to keyword search.
+    # Qdrant — canonical instance lives in the `qdrant` namespace
+    # (qdrant-0 pod, ClusterIP svc `qdrant.qdrant.svc.cluster.local`).
+    # The `warblecloud-ai` namespace has a peer instance from when the
+    # engine was being co-located there; consolidation tracked elsewhere.
+    # Previously pointed at `qdrant.warble-system.svc.cluster.local`
+    # which doesn't exist — DNS lookup failed and the engine fell back
+    # to keyword recipe matching with a continuous warning loop (#210).
     - name: QDRANT_HOST
-      value: qdrant.warble-system.svc.cluster.local
+      value: qdrant.qdrant.svc.cluster.local
     - name: QDRANT_PORT
       value: "6333"
     - name: GOOGLE_CLOUD_PROJECT
