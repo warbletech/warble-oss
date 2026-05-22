@@ -51,36 +51,20 @@ cockpit PR (warble-platform/reflexion-ai#188).
 
 ### 3. Materialize the cluster Secret
 
-ESO is not yet wired into warble-oss (filed as follow-up #189). Until
-then, populate by hand from AKV:
+ESO syncs `dex-secrets` from AKV automatically — see
+[`external-secret.yaml`](./external-secret.yaml), reconciled by the
+ArgoCD app [`dex-secrets`](../argocd/apps/dex-secrets.yaml). One-hour
+refresh. To force an immediate pull after rotating a key in AKV:
 
 ```bash
-kubectl create namespace dex --dry-run=client -o yaml | kubectl apply -f -
-kubectl -n dex create secret generic dex-secrets \
-  --from-literal=GOOGLE_CLIENT_ID=$(az keyvault secret show \
-    --vault-name warble-oss-kv --name DEX-GOOGLE-CLIENT-ID --query value -o tsv) \
-  --from-literal=GOOGLE_CLIENT_SECRET=$(az keyvault secret show \
-    --vault-name warble-oss-kv --name DEX-GOOGLE-CLIENT-SECRET --query value -o tsv) \
-  --from-literal=COCKPIT_CLIENT_SECRET=$(az keyvault secret show \
-    --vault-name warble-oss-kv --name DEX-COCKPIT-CLIENT-SECRET --query value -o tsv) \
-  --from-literal=ARGOCD_CLIENT_SECRET=$(az keyvault secret show \
-    --vault-name warble-oss-kv --name DEX-ARGOCD-CLIENT-SECRET --query value -o tsv) \
-  --from-literal=GRAFANA_CLIENT_SECRET=$(az keyvault secret show \
-    --vault-name warble-oss-kv --name DEX-GRAFANA-CLIENT-SECRET --query value -o tsv) \
-  --from-literal=MLFLOW_CLIENT_SECRET=$(az keyvault secret show \
-    --vault-name warble-oss-kv --name DEX-MLFLOW-CLIENT-SECRET --query value -o tsv) \
-  --from-literal=AIRFLOW_CLIENT_SECRET=$(az keyvault secret show \
-    --vault-name warble-oss-kv --name DEX-AIRFLOW-CLIENT-SECRET --query value -o tsv) \
-  --from-literal=OPENFAAS_CLIENT_SECRET=$(az keyvault secret show \
-    --vault-name warble-oss-kv --name DEX-OPENFAAS-CLIENT-SECRET --query value -o tsv) \
-  --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n dex annotate externalsecret dex-secrets \
+  force-sync=$(date +%s) --overwrite
+kubectl -n dex rollout restart deploy dex   # Dex reads at startup
 ```
 
-Restart Dex to pick up the secret if you populated it after first sync:
-
-```bash
-kubectl -n dex rollout restart deploy dex
-```
+If you add a new static client (see "Adding a new OIDC client" below),
+add a matching `data:` entry to `external-secret.yaml` so ESO knows to
+sync the new AKV key.
 
 ### 4. DNS
 
@@ -110,15 +94,18 @@ curl -sS https://dex.frakma.io/.well-known/openid-configuration \
 
 1. Edit the `staticClients` list in [`platform/argocd/apps/dex.yaml`](../argocd/apps/dex.yaml).
 2. Generate a secret + write to AKV: `DEX-<APP>-CLIENT-SECRET`.
-3. Add to `dex-secrets` (regenerate via step 3 above).
-4. Restart Dex (or wait — `selfHeal: true` will reconcile).
-5. Configure the app side to point at `https://dex.frakma.io` with its
+3. Add a matching `data:` entry to [`external-secret.yaml`](./external-secret.yaml)
+   (mapping `<APP>_CLIENT_SECRET` → `DEX-<APP>-CLIENT-SECRET`).
+4. Wait for ArgoCD to apply, then force ESO to sync now:
+   `kubectl -n dex annotate externalsecret dex-secrets force-sync=$(date +%s) --overwrite`
+5. Restart Dex (or wait — `selfHeal: true` will reconcile).
+6. Configure the app side to point at `https://dex.frakma.io` with its
    matching client id + secret.
 
 ## Refs
 
 - Issue: [warble-platform/reflexion-ai#167](https://github.com/warble-platform/reflexion-ai/issues/167)
 - Cockpit-side wire-up: [warble-platform/reflexion-ai#188](https://github.com/warble-platform/reflexion-ai/pull/188)
-- ESO follow-up: [warble-platform/reflexion-ai#189](https://github.com/warble-platform/reflexion-ai/issues/189)
+- ESO follow-up: [warble-platform/reflexion-ai#189](https://github.com/warble-platform/reflexion-ai/issues/189) (landed — see `external-secret.yaml` + `argocd/apps/dex-secrets.yaml`)
 - Phase 3 (per-app OIDC client config): [warble-platform/reflexion-ai#190](https://github.com/warble-platform/reflexion-ai/issues/190)
 - Phase 5 (group → role mapping): [warble-platform/reflexion-ai#191](https://github.com/warble-platform/reflexion-ai/issues/191)
