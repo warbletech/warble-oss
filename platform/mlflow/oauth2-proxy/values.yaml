@@ -1,0 +1,67 @@
+# oauth2-proxy — Dex-gated front for the MLflow UI.
+#
+# Mirror of platform/openfaas/oauth2-proxy/values.yaml. The only deltas
+# are namespace (`mlflow`), the upstream Service name/port, the
+# redirect-url host, and the email-domain claim (same in both —
+# warblecloud.com).
+#
+# helm repo add oauth2-proxy https://oauth2-proxy.github.io/manifests
+# helm upgrade --install oauth2-proxy oauth2-proxy/oauth2-proxy \
+#   -n mlflow --version 7.7.* -f values.yaml
+#
+# Secret `oauth2-proxy` (in mlflow ns) is synced by ESO — see
+# platform/mlflow/oauth2-proxy/external-secret.yaml. Three keys:
+#   client-id     = "mlflow"  (matches dex.yaml staticClient id)
+#   client-secret = (from AKV `DEX-MLFLOW-CLIENT-SECRET`)
+#   cookie-secret = (from AKV `MLFLOW-OAUTH2-COOKIE-SECRET`, 32-byte base64)
+
+replicaCount: 2
+
+image:
+  # The chart already prepends `quay.io/` to repository.
+  repository: oauth2-proxy/oauth2-proxy
+  tag: v7.7.1
+
+config:
+  existingSecret: oauth2-proxy
+
+extraArgs:
+  provider: oidc
+  provider-display-name: Dex
+  oidc-issuer-url: https://dex.frakma.io
+  redirect-url: https://mlflow.frakma.io/oauth2/callback
+  email-domain: warblecloud.com
+  scope: "openid profile email groups"
+  pass-access-token: "false"
+  pass-authorization-header: "false"
+  set-xauthrequest: "true"
+  reverse-proxy: "true"
+  skip-provider-button: "true"
+  silence-ping-logging: "true"
+  cookie-secure: "true"
+  cookie-httponly: "true"
+  cookie-samesite: lax
+  cookie-domain: .frakma.io
+  whitelist-domain: .frakma.io
+  # Upstream — MLflow's own Service (the burakince/mlflow chart names it `mlflow`).
+  upstream: http://mlflow.mlflow.svc.cluster.local:5000
+
+# Chart's built-in ingress disabled; we own the Ingress at
+# platform/mlflow/oauth2-proxy/ingress.yaml (consistent with how
+# openfaas/oauth2-proxy is structured).
+ingress:
+  enabled: false
+
+service:
+  portNumber: 80
+
+nodeSelector:
+  warble.io/pool: workload
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 48Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
