@@ -1,3 +1,22 @@
+# Argo Application for Apache Airflow.
+#
+# Multi-source pattern:
+#   - source #1: upstream Helm chart at https://airflow.apache.org, pinned
+#     to chart 1.20.0 (app 3.1.8) — matches the `airflowVersion: "3.1.8"`
+#     and `defaultAirflowTag: "3.1.8"` in values.yaml
+#   - source #2: this repo on main, as a `$values` ref pointing the chart
+#     at platform/airflow/values.yaml.
+#
+# Replaces the previous single-source `path: platform/airflow + helm.
+# valueFiles: [values.yaml]` arrangement, which sent Argo looking for a
+# `Chart.yaml` next to values.yaml that doesn't exist — see #211. No
+# Chart.yaml is needed with this pattern; the chart comes from the
+# upstream repo and the values file is referenced via $values.
+#
+# Same pattern is used by mlflow-oauth2-proxy (#57). cert-manager,
+# ingress-nginx, ollama, dex use the simpler single-source inline-values
+# form; airflow's values.yaml is too large (~170 lines incl. a multi-
+# line webserverConfig block) to inline cleanly.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -7,13 +26,16 @@ metadata:
     - resources-finalizer.argocd.argoproj.io
 spec:
   project: default
-  source:
-    repoURL: https://github.com/warble-tech/warble-oss.git
-    targetRevision: main
-    path: platform/airflow
-    helm:
-      valueFiles:
-        - values.yaml
+  sources:
+    - repoURL: https://airflow.apache.org
+      chart: airflow
+      targetRevision: 1.20.0
+      helm:
+        valueFiles:
+          - $values/platform/airflow/values.yaml
+    - repoURL: https://github.com/warble-platform/warble-oss
+      targetRevision: main
+      ref: values
   destination:
     server: https://kubernetes.default.svc
     namespace: airflow
