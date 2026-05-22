@@ -146,6 +146,14 @@ sync_from_gcp NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET       NEXT-PUBLIC-FIREBASE-STO
 sync_from_gcp NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID  NEXT-PUBLIC-FIREBASE-MESSAGING-SENDER-ID
 sync_from_gcp NEXT_PUBLIC_FIREBASE_APP_ID               NEXT-PUBLIC-FIREBASE-APP-ID
 
+# Firebase Admin SDK (server-side — used by NextAuth Credentials provider)
+# Service-account JSON keys from console.firebase.google.com → Project settings →
+# Service accounts → Generate new private key. The PRIVATE-KEY value is the
+# raw PEM body with literal `\n` escapes preserved (do NOT real-newline it).
+sync_from_gcp FIREBASE_ADMIN_PROJECT_ID    FIREBASE-ADMIN-PROJECT-ID
+sync_from_gcp FIREBASE_ADMIN_CLIENT_EMAIL  FIREBASE-ADMIN-CLIENT-EMAIL
+sync_from_gcp FIREBASE_ADMIN_PRIVATE_KEY   FIREBASE-ADMIN-PRIVATE-KEY
+
 # reCAPTCHA Enterprise — same value as referenced in values.yaml; safe to embed
 az keyvault secret set --vault-name $KV \
   --name NEXT-PUBLIC-RECAPTCHA-ENTERPRISE-SITE-KEY \
