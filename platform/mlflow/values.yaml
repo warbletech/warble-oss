@@ -36,22 +36,11 @@ service:
   port: 5000
 
 ingress:
-  enabled: true
-  className: nginx
-  annotations:
-    cert-manager.io/cluster-issuer: letsencrypt-prod
-    nginx.ingress.kubernetes.io/auth-type: basic
-    nginx.ingress.kubernetes.io/auth-secret: mlflow-basic-auth
-    nginx.ingress.kubernetes.io/auth-realm: "MLflow - Warble"
-  hosts:
-    - host: mlflow.frakma.io
-      paths:
-        - path: /
-          pathType: Prefix
-  tls:
-    - secretName: frakma-io-wildcard-tls
-      hosts:
-        - mlflow.frakma.io
+  # We do NOT use the chart's Ingress — Dex-gated front lives at
+  # platform/mlflow/oauth2-proxy/ingress.yaml and routes through
+  # oauth2-proxy. The legacy nginx basic-auth annotations + the
+  # `mlflow-basic-auth` Secret are retired by #190 PR-B.
+  enabled: false
 
 resources:
   requests:

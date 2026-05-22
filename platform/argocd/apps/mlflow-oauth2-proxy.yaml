@@ -1,0 +1,70 @@
+# Argo apps for the MLflow Dex-gated front:
+#
+#   1) `mlflow-oauth2-proxy` — upstream oauth2-proxy Helm chart with
+#      our values overlay (platform/mlflow/oauth2-proxy/values.yaml).
+#
+#   2) `mlflow-oauth2-proxy-manifests` — the in-repo Ingress +
+#      ExternalSecret. Separate from the chart app because the chart
+#      app is a single-source Helm release and adding a path: makes it
+#      multi-source (which would double the review surface for chart
+#      bumps). Same split as openfaas/oauth2-proxy + dex-secrets.
+#
+# Refs: warble-platform/reflexion-ai#190, #167 phase 4
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: mlflow-oauth2-proxy
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  sources:
+    - repoURL: https://oauth2-proxy.github.io/manifests
+      chart: oauth2-proxy
+      targetRevision: 7.7.*
+      helm:
+        valueFiles:
+          - $values/platform/mlflow/oauth2-proxy/values.yaml
+    - repoURL: https://github.com/warble-platform/warble-oss
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: mlflow
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: mlflow-oauth2-proxy-manifests
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/warble-platform/warble-oss
+    path: platform/mlflow/oauth2-proxy
+    targetRevision: main
+    directory:
+      recurse: false
+      # Only the Ingress + ExternalSecret — `values.yaml` is consumed by
+      # the chart Application above, not applied as a manifest.
+      include: '{ingress.yaml,external-secret.yaml}'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: mlflow
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

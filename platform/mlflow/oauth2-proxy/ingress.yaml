@@ -1,0 +1,40 @@
+# mlflow.frakma.io — UI, Dex-gated via oauth2-proxy.
+#
+# All paths route to oauth2-proxy (port 80, internally :4180). The proxy
+# handles /oauth2/start, /oauth2/callback, /oauth2/sign_in itself;
+# everything else is forwarded to the MLflow service after auth.
+#
+# Replaces the basic-auth Ingress emitted by the burakince/mlflow chart
+# (chart-level `ingress.enabled` flipped to false in
+# platform/mlflow/values.yaml).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mlflow-admin
+  namespace: mlflow
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    # MLflow model uploads can be sizeable — bump body size + timeouts
+    # to roughly match what the previous basic-auth Ingress was sized
+    # at (no explicit values were set; nginx default is 1MB which
+    # would silently break uploads).
+    nginx.ingress.kubernetes.io/proxy-body-size: 256m
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
+spec:
+  ingressClassName: nginx
+  tls:
+    - secretName: frakma-io-wildcard-tls
+      hosts:
+        - mlflow.frakma.io
+  rules:
+    - host: mlflow.frakma.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: oauth2-proxy
+                port:
+                  number: 80
