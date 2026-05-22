@@ -14,27 +14,12 @@
 #   - airflow  → https://airflow.frakma.io
 #   - openfaas → https://faas.frakma.io (via oauth2-proxy sidecar)
 #
-# Secrets live in AKV `warble-oss-kv` under DEX-* names; materialized
-# into the `dex-secrets` Secret in the `dex` namespace. ESO wire-up is
-# follow-up #189; today the Secret is populated by hand:
-#   kubectl -n dex create secret generic dex-secrets \
-#     --from-literal=GOOGLE_CLIENT_ID=$(az keyvault secret show \
-#       --vault-name warble-oss-kv --name DEX-GOOGLE-CLIENT-ID --query value -o tsv) \
-#     --from-literal=GOOGLE_CLIENT_SECRET=$(az keyvault secret show \
-#       --vault-name warble-oss-kv --name DEX-GOOGLE-CLIENT-SECRET --query value -o tsv) \
-#     --from-literal=COCKPIT_CLIENT_SECRET=$(az keyvault secret show \
-#       --vault-name warble-oss-kv --name DEX-COCKPIT-CLIENT-SECRET --query value -o tsv) \
-#     --from-literal=ARGOCD_CLIENT_SECRET=$(az keyvault secret show \
-#       --vault-name warble-oss-kv --name DEX-ARGOCD-CLIENT-SECRET --query value -o tsv) \
-#     --from-literal=GRAFANA_CLIENT_SECRET=$(az keyvault secret show \
-#       --vault-name warble-oss-kv --name DEX-GRAFANA-CLIENT-SECRET --query value -o tsv) \
-#     --from-literal=MLFLOW_CLIENT_SECRET=$(az keyvault secret show \
-#       --vault-name warble-oss-kv --name DEX-MLFLOW-CLIENT-SECRET --query value -o tsv) \
-#     --from-literal=AIRFLOW_CLIENT_SECRET=$(az keyvault secret show \
-#       --vault-name warble-oss-kv --name DEX-AIRFLOW-CLIENT-SECRET --query value -o tsv) \
-#     --from-literal=OPENFAAS_CLIENT_SECRET=$(az keyvault secret show \
-#       --vault-name warble-oss-kv --name DEX-OPENFAAS-CLIENT-SECRET --query value -o tsv) \
-#     --dry-run=client -o yaml | kubectl apply -f -
+# Secrets live in AKV `warble-oss-kv` under DEX-* names; synced into the
+# `dex-secrets` Secret in the `dex` namespace by ESO (see the
+# `dex-secrets` Argo app at `platform/argocd/apps/dex-secrets.yaml` and
+# the ExternalSecret at `platform/dex/external-secret.yaml`). Rotation
+# = `az keyvault secret set` → wait 1h or annotate the ExternalSecret
+# with `force-sync=$(date +%s)` to pull immediately.
 #
 # Google OAuth client (console.cloud.google.com) redirect URI:
 #   https://dex.frakma.io/callback
