@@ -1,0 +1,141 @@
+# Reflexion Engine — raw Deployment (Deployment overlay).
+#
+# Why not a WarbleApp CR? The warble.io/v1alpha1 WarbleApp CRD does not expose
+# pod-spec primitives (serviceAccountName, serviceAccountToken, volumes,
+# volumeMounts) and the operator's controller does not consume them, so the
+# AKS→GCP Workload Identity Federation wiring (#173) cannot be expressed via
+# WarbleApp. We manage the engine as a raw Deployment instead. If the CRD +
+# controller later grow these knobs, this can fold back into a WarbleApp.
+#
+# Cross-cloud auth: the pod runs under the dedicated K8s SA `reflexion-engine`
+# (serviceaccount.yaml). A projected SA-token (audience = the aks-oidc WIF
+# provider) is mounted at /var/run/secrets/aks/sa-token; the credential JSON in
+# the gcp-wif-credential ConfigMap (credential-configmap.yaml) tells the Google
+# Auth Library to exchange that token via STS and impersonate
+# reflexion-engine@warble-tech.iam.gserviceaccount.com.
+#
+# Image is built and tagged :latest by build-push-acr.yml in the
+# warble-tech/reflexion-ai repo. ArgoCD manages runtime spec, not the tag.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: warblecloud-engine
+  namespace: warble-system
+  labels:
+    app: warblecloud-engine
+    warble.io/app: warblecloud-engine
+    warble.io/stack: reflexion
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: warblecloud-engine
+      warble.io/app: warblecloud-engine
+      warble.io/stack: reflexion
+  template:
+    metadata:
+      labels:
+        app: warblecloud-engine
+        warble.io/app: warblecloud-engine
+        warble.io/stack: reflexion
+    spec:
+      serviceAccountName: reflexion-engine
+      containers:
+        - name: warblecloud-engine
+          image: warbleoss.azurecr.io/reflexion-engine:latest
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          volumeMounts:
+            - name: gcp-wif-credential
+              mountPath: /etc/gcp
+              readOnly: true
+            - name: aks-sa-token
+              mountPath: /var/run/secrets/aks/sa-token
+              readOnly: true
+          env:
+            # Database — Postgres on the in-cluster bitnami chart.
+            - name: POSTGRES_HOST
+              value: postgresql.warble-system.svc.cluster.local
+            - name: POSTGRES_PORT
+              value: "5432"
+            - name: POSTGRES_DB
+              value: reflexion
+            - name: POSTGRES_USER
+              value: postgres
+            - name: POSTGRES_SSLMODE
+              value: disable
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgresql
+                  key: postgres-password
+
+            # Legacy single-URL form (still read by some engine code paths).
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: warblecloud-secrets, key: DATABASE_URL }
+
+            # Auth bypass for cockpit ↔ engine service-to-service calls (PR #131).
+            - name: INTERNAL_API_TOKEN
+              valueFrom:
+                secretKeyRef: { name: internal-api-token, key: token }
+
+            # LLM provider keys.
+            - name: GEMINI_API_KEY
+              valueFrom:
+                secretKeyRef: { name: warblecloud-secrets, key: GEMINI_API_KEY }
+            - name: AI_PRO_KEY
+              valueFrom:
+                secretKeyRef: { name: warblecloud-secrets, key: AI_PRO_KEY }
+
+            # Qdrant — canonical instance in the `qdrant` namespace (#210).
+            - name: QDRANT_HOST
+              value: qdrant.qdrant.svc.cluster.local
+            - name: QDRANT_PORT
+              value: "6333"
+            - name: GOOGLE_CLOUD_PROJECT
+              value: warble-tech
+            - name: GOOGLE_CLOUD_REGION
+              value: us-central1
+
+            # FinOps: BigQuery billing-export pull via WIF (#173). The engine
+            # impersonates reflexion-engine@warble-tech.iam.gserviceaccount.com
+            # using the credential JSON below.
+            - name: GOOGLE_APPLICATION_CREDENTIALS
+              value: /etc/gcp/credential_configuration.json
+            # Left empty until GCP billing export to BigQuery is enabled and the
+            # gcp_billing_export_v1_* table materialises. The engine treats an
+            # empty value as "billing connector disabled" (non-fatal — see
+            # cmd/engine/main.go); a non-empty invalid name would log a connector
+            # error on every startup. Fill with the FQN once it exists.
+            - name: BILLING_BQ_TABLE
+              value: ""
+
+            # Shadow mode default — flip to "false" only with explicit
+            # launch-criteria sign-off; live executor actions stay gated.
+            - name: REFLEXION_SHADOW_MODE
+              value: "true"
+      volumes:
+        - name: gcp-wif-credential
+          configMap:
+            name: gcp-wif-credential
+        # Projected K8s SA token whose audience matches the WIF provider, so
+        # GCP STS accepts it. The 'sub' claim (system:serviceaccount:
+        # warble-system:reflexion-engine) satisfies the provider's
+        # attribute-condition.
+        - name: aks-sa-token
+          projected:
+            sources:
+              - serviceAccountToken:
+                  path: token
+                  audience: //iam.googleapis.com/projects/295728087951/locations/global/workloadIdentityPools/aks-warble-oss/providers/aks-oidc
+                  expirationSeconds: 3600
