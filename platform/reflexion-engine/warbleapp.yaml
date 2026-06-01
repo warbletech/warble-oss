@@ -114,8 +114,14 @@ spec:
     # impersonates reflexion-engine@warble-tech.iam.gserviceaccount.com.
     - name: GOOGLE_APPLICATION_CREDENTIALS
       value: /etc/gcp/credential_configuration.json
+    # Left empty until GCP billing export to BigQuery is enabled and the
+    # gcp_billing_export_v1_* table materialises. The engine treats an empty
+    # value as "billing connector disabled" (non-fatal, cleanly skipped — see
+    # cmd/engine/main.go); a non-empty invalid table name would instead log a
+    # connector error on every startup. Fill with the FQN
+    # (warble-tech.billing_export.gcp_billing_export_v1_<ACCOUNT>) once it exists.
     - name: BILLING_BQ_TABLE
-      value: __BILLING_BQ_TABLE__
+      value: ""
 
     # Shadow mode default — flip to "false" only with explicit launch-criteria
     # sign-off; live executor actions stay gated until then.
