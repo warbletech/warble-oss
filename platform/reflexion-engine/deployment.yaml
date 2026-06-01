@@ -112,13 +112,11 @@ spec:
             # using the credential JSON below.
             - name: GOOGLE_APPLICATION_CREDENTIALS
               value: /etc/gcp/credential_configuration.json
-            # Left empty until GCP billing export to BigQuery is enabled and the
-            # gcp_billing_export_v1_* table materialises. The engine treats an
-            # empty value as "billing connector disabled" (non-fatal — see
-            # cmd/engine/main.go); a non-empty invalid name would log a connector
-            # error on every startup. Fill with the FQN once it exists.
+            # GCP detailed-usage billing-export table (FQN). The engine's
+            # billing connector queries this via WIF-minted credentials.
+            # Enabled 2026-06-01 (#227). Empty would disable the connector.
             - name: BILLING_BQ_TABLE
-              value: ""
+              value: warble-tech.billing_export.gcp_billing_export_v1_01DCC8_32C600_4F1B23
 
             # Shadow mode default — flip to "false" only with explicit
             # launch-criteria sign-off; live executor actions stay gated.
