@@ -1,0 +1,25 @@
+# ClusterIP Service for the engine — reachable in-cluster at
+# warblecloud-engine.warble-system.svc.cluster.local:8080 (the cockpit
+# frontend's REFLEXION_ENGINE_URL points here). Previously created by
+# warble-operator from the WarbleApp CR; now managed directly alongside the
+# Deployment overlay (deployment.yaml).
+apiVersion: v1
+kind: Service
+metadata:
+  name: warblecloud-engine
+  namespace: warble-system
+  labels:
+    app: warblecloud-engine
+    warble.io/app: warblecloud-engine
+    warble.io/stack: reflexion
+spec:
+  type: ClusterIP
+  selector:
+    app: warblecloud-engine
+    warble.io/app: warblecloud-engine
+    warble.io/stack: reflexion
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      protocol: TCP

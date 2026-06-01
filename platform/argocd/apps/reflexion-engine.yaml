@@ -1,9 +1,9 @@
 # ArgoCD Application — reflexion-engine (api.warblecloud.ai backend)
 #
-# Manages the WarbleApp CR + dedicated ServiceAccount + WIF credential
-# ConfigMap that together produce the Go reflexion-engine pod. The
-# underlying Deployment + Service are created by warble-operator from
-# the WarbleApp CR.
+# Manages the engine Deployment + Service + dedicated ServiceAccount + WIF
+# credential ConfigMap. NOTE: a raw Deployment is used instead of a WarbleApp
+# CR because the WarbleApp CRD/controller can't express the WIF pod-spec
+# primitives (custom SA, projected token, volumes) — see deployment.yaml.
 #
 # Source of truth: warble-tech/warble-oss @ platform/reflexion-engine
 #
@@ -34,7 +34,7 @@ spec:
       recurse: false
       # Only materialised YAML files are applied. The .tmpl file is for
       # reference / substitution rules only; it must NOT be applied.
-      include: "{serviceaccount.yaml,credential-configmap.yaml,warbleapp.yaml}"
+      include: "{serviceaccount.yaml,credential-configmap.yaml,deployment.yaml,service.yaml}"
   destination:
     server: https://kubernetes.default.svc
     namespace: warble-system
@@ -51,9 +51,3 @@ spec:
         duration: 10s
         factor: 2
         maxDuration: 3m
-  ignoreDifferences:
-    # warble-operator updates WarbleApp.status; ignore it during diffs.
-    - group: warble.io
-      kind: WarbleApp
-      jsonPointers:
-        - /status
