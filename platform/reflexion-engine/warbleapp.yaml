@@ -6,7 +6,7 @@
 # ArgoCD control via the new platform/argocd/apps/reflexion-engine.yaml app.
 #
 # Cross-cloud auth: pod uses K8s SA reflexion-engine. A projected SA-token
-# volume (audience = __AUDIENCE__) is mounted at /var/run/secrets/aks/sa-token.
+# volume (audience = the aks-oidc WIF provider) is mounted at /var/run/secrets/aks/sa-token.
 # GOOGLE_APPLICATION_CREDENTIALS points at the ConfigMap-mounted
 # credential_configuration.json which tells the Google Auth Library to
 # exchange that token via GCP WIF for an access token impersonating
@@ -34,7 +34,7 @@ spec:
   # we'll fall back to a Deployment overlay until the CRD catches up.
   serviceAccountToken:
     - name: aks-sa-token
-      audience: __AUDIENCE__
+      audience: //iam.googleapis.com/projects/295728087951/locations/global/workloadIdentityPools/aks-warble-oss/providers/aks-oidc
       expirationSeconds: 3600
       mountPath: /var/run/secrets/aks/sa-token
   volumeMounts:
