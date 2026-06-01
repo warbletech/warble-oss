@@ -1,0 +1,56 @@
+# ArgoCD Application — reflexion-frontend (cockpit.warblecloud.ai)
+#
+# Manages the WarbleApp CR + Ingress + ExternalSecrets that together
+# produce the Next.js cockpit served at cockpit.warblecloud.ai. The
+# underlying Deployment + Service are created by warble-operator from
+# the WarbleApp CR.
+#
+# Source of truth: warble-tech/warble-oss @ platform/reflexion-frontend
+#
+# Image source: warble-tech/reflexion-ai is built and pushed to
+# warbleoss.azurecr.io/reflexion-frontend:latest by the build-push-acr
+# workflow. ArgoCD does NOT manage the image — it manages the runtime
+# spec (env, replicas, ingress).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: reflexion-frontend
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  annotations:
+    argocd.argoproj.io/sync-wave: "30"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/warble-tech/warble-oss.git
+    targetRevision: main
+    path: platform/reflexion-frontend
+    directory:
+      recurse: false
+      include: "{warbleapp.yaml,ingress.yaml,externalsecret.yaml,secretstore.yaml}"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: warble-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+      # ExternalSecrets / SecretStore depend on external-secrets-operator
+      # CRDs that may not exist yet — don't fail the whole app if missing.
+      - RespectIgnoreDifferences=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
+  ignoreDifferences:
+    # warble-operator updates WarbleApp status; ignore it during diffs
+    - group: warble.io
+      kind: WarbleApp
+      jsonPointers:
+        - /status
