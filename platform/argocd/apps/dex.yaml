@@ -120,6 +120,15 @@ spec:
               secretEnv: OPENFAAS_CLIENT_SECRET
               redirectURIs:
                 - https://faas.frakma.io/oauth2/callback
+            # Phoenix (Arize LLM observability) — native generic-OIDC.
+            # Callback path is fixed by Phoenix: /oauth2/<idp>/tokens
+            # (idp "dex" → PHOENIX_OAUTH2_DEX_* env on the phoenix deploy).
+            # Replaces the default admin/admin login on phoenix.frakma.io.
+            - id: phoenix
+              name: Phoenix
+              secretEnv: PHOENIX_CLIENT_SECRET
+              redirectURIs:
+                - https://phoenix.frakma.io/oauth2/dex/tokens
           enablePasswordDB: false
 
         envFrom:
