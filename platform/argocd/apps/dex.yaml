@@ -82,11 +82,13 @@ spec:
               name: Reflexion Cockpit
               secretEnv: COCKPIT_CLIENT_SECRET
               redirectURIs:
-                # Cockpit UI is at app.reflexion.frakma.io (the
-                # AKS reflexion-frontend Next.js deploy). The host
-                # cockpit.warblecloud.ai is the Go engine API and
-                # does not run NextAuth.
+                # Cockpit NextAuth runs on two surfaces:
+                #   - app.reflexion.frakma.io  (internal reflexion-frontend)
+                #   - cockpit.warblecloud.ai   (customer-facing warblecloud-frontend;
+                #     NEXTAUTH_URL=https://cockpit.warblecloud.ai). Added when Firebase
+                #     magic-link was deprecated and beta access moved to Dex SSO.
                 - https://app.reflexion.frakma.io/api/auth/callback/dex
+                - https://cockpit.warblecloud.ai/api/auth/callback/dex
                 - http://localhost:3000/api/auth/callback/dex  # local dev
             # ArgoCD — native OIDC. Configured via argocd-cm
             # (https://argo-cd.readthedocs.io/en/stable/operator-manual/user-management/dex/).
