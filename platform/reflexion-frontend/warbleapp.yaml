@@ -82,6 +82,30 @@ spec:
           name: warblecloud-secrets
           key: ADMIN_PASSWORD_HASH
 
+    # Dex SSO — primary cockpit sign-in after Firebase magic-link was
+    # deprecated (reflexion-ai#241). NEXT_PUBLIC_DEX_ENABLED renders the
+    # "Continue with Google" button; the server-side Dex provider is gated on
+    # DEX_ISSUER + DEX_COCKPIT_CLIENT_SECRET. The Dex `cockpit` static client
+    # must allow https://cockpit.warblecloud.ai/api/auth/callback/dex
+    # (added in platform/argocd/apps/dex.yaml). Keys live in dex-cockpit-secrets.
+    - name: NEXT_PUBLIC_DEX_ENABLED
+      value: "true"
+    - name: DEX_ISSUER
+      valueFrom:
+        secretKeyRef:
+          name: dex-cockpit-secrets
+          key: DEX_ISSUER
+    - name: DEX_COCKPIT_CLIENT_ID
+      valueFrom:
+        secretKeyRef:
+          name: dex-cockpit-secrets
+          key: DEX_COCKPIT_CLIENT_ID
+    - name: DEX_COCKPIT_CLIENT_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: dex-cockpit-secrets
+          key: DEX_COCKPIT_CLIENT_SECRET
+
     # Firebase web config — public client-side values. Baked into the JS
     # bundle at Docker build time AND mounted as env vars for server-side
     # rendering / Firebase Admin verification.
@@ -116,25 +140,9 @@ spec:
           name: firebase-web-config
           key: NEXT_PUBLIC_FIREBASE_APP_ID
 
-    # Firebase Admin SDK — server-side only. Powers the NextAuth
-    # Credentials provider's ID-token verification path
-    # (frontend/src/lib/auth.ts → @/lib/firebase-admin). Without these
-    # three env vars firebase-admin throws "missing private key" and the
-    # credentials callback returns null — UI shows "firebase
-    # unavailable". Synced from AKV via the firebase-admin-secrets
-    # ExternalSecret in this directory's externalsecret.yaml. (#219)
-    - name: FIREBASE_ADMIN_PROJECT_ID
-      valueFrom:
-        secretKeyRef:
-          name: firebase-admin-secrets
-          key: FIREBASE_ADMIN_PROJECT_ID
-    - name: FIREBASE_ADMIN_CLIENT_EMAIL
-      valueFrom:
-        secretKeyRef:
-          name: firebase-admin-secrets
-          key: FIREBASE_ADMIN_CLIENT_EMAIL
-    - name: FIREBASE_ADMIN_PRIVATE_KEY
-      valueFrom:
-        secretKeyRef:
-          name: firebase-admin-secrets
-          key: FIREBASE_ADMIN_PRIVATE_KEY
+    # Firebase Admin SDK refs REMOVED — the credentials/ID-token path they
+    # powered was the Firebase magic-link flow, deprecated in favour of Dex SSO
+    # (reflexion-ai#241). Dropping them also unblocks rollout: the
+    # firebase-admin-secrets ExternalSecret was failing to sync (its AKV keys
+    # were missing), which wedged new pods in CreateContainerConfigError.
+    # The firebase-admin-secrets ExternalSecret is retired in externalsecret.yaml.
