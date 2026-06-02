@@ -1,4 +1,8 @@
 # RayCluster — GPU-backed distributed training / batch inference
+# For Avirka tiny models suite (see ~/projects/warble-brain/training/avirka_tiny_models.py + tiny configs + avirka_critic_tiny_v1.yaml):
+# The avirka_train DAG (warble-brain) now supports tiny=true or tiny config name.
+# It will submit RayJob with reduced inline cluster spec (1 tiny-worker, low cpu/mem, cpu-friendly).
+# This tiny-workers group in the standing cluster can be used as reference or for other batch tiny jobs.
 apiVersion: ray.io/v1
 kind: RayCluster
 metadata:
@@ -73,3 +77,31 @@ spec:
                   cpu: "4"
                   memory: "28Gi"
                   nvidia.com/gpu: "1"
+
+    # Tiny-LLM worker group (for Avirka tiny models like SmolLM-360M, Qwen-0.5B/1.5B, Phi-3.5-mini)
+    # Use with warble-brain tiny configs (e.g. avirka_critic_tiny_v1.yaml) via avirka_train DAG with tiny=true param.
+    # Lower resources, supports CPU-only for <1B models or 1x small GPU (L4/T4).
+    # See ~/projects/warble-brain/training/avirka_tiny_models.py for registry.
+    - replicas: 0
+      minReplicas: 0
+      maxReplicas: 3
+      groupName: tiny-workers
+      rayStartParams:
+        num-gpus: "0"   # set to "1" if forcing GPU for 1-3B tinies
+      template:
+        spec:
+          nodeSelector:
+            warble.io/pool: workload   # or gpu pool
+          tolerations: []  # add gpu taint if using GPU
+          containers:
+            - name: ray-worker
+              image: rayproject/ray-ml:2.20.0   # cpu image sufficient for many tinies
+              resources:
+                requests:
+                  cpu: "2"
+                  memory: "8Gi"
+                  # nvidia.com/gpu: "1"   # uncomment for GPU tiny
+                limits:
+                  cpu: "4"
+                  memory: "12Gi"
+                  # nvidia.com/gpu: "1"
