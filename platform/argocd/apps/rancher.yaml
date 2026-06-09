@@ -1,0 +1,85 @@
+# Rancher Manager — unified multi-cluster control plane + IAM portal.
+#
+# Epic: warble-platform/warble-oss#73. This issue: #74.
+#
+# Serves rancher.frakma.io. Imports our GKE (warble-tech) / AKS
+# (warble-oss) / EKS clusters into one pane of glass (#76) and
+# authenticates against the existing Dex OIDC issuer (#75) — no parallel
+# auth system.
+#
+# DECISION (epic #73): control-plane PLACEMENT. This app co-locates
+# Rancher on the AKS `warble-oss` cluster (destination = in-cluster).
+# Rancher's own best practice is a *dedicated* management cluster — a
+# Rancher upgrade here shares blast radius with the FinOps/reflexion
+# workloads it manages. Co-location chosen for now to avoid standing up
+# a fourth cluster; revisit if the fleet grows. Flagged in the PR.
+#
+# Chart: https://releases.rancher.com/server-charts/stable
+# Version pinned to chart 2.14.2 (appVersion v2.14.2), current stable.
+# cert-manager v1.15.0 is already in-cluster (satisfies Rancher 2.14).
+# Upgrades: bump targetRevision; Rancher requires sequential minor
+# upgrades — do NOT skip minors.
+#
+# PREREQS (reconciled by `rancher-secrets` app, sync-wave -1):
+#   - Secret `tls-rancher-ingress` (cert-manager Certificate) in cattle-system
+#   - Secret `bootstrap-secret` (ESO, key `bootstrapPassword`) in cattle-system
+# Rancher will CrashLoop until both exist, then converge — expected on
+# first sync.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: rancher
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: default
+  source:
+    repoURL: https://releases.rancher.com/server-charts/stable
+    chart: rancher
+    targetRevision: 2.14.2
+    helm:
+      values: |
+        hostname: rancher.frakma.io
+
+        # HA: 3 is Rancher's recommended prod replica count. Set to 2 here
+        # to fit the current workload pool; raise to 3 before GA.
+        replicas: 2
+
+        # We terminate TLS with a cert-manager-issued cert (DNS01 via the
+        # existing Cloudflare ClusterIssuer), supplied as the Secret
+        # `tls-rancher-ingress`. `source: secret` tells Rancher to consume
+        # it rather than self-signing or running its own Let's Encrypt
+        # (which would be HTTP01 and clash with our DNS01 wildcard setup).
+        ingress:
+          tls:
+            source: secret
+          ingressClassName: nginx
+
+        # Bring-your-own bootstrap password: `bootstrap-secret` is
+        # pre-created by ESO (platform/rancher/external-secret.yaml).
+        # Leaving `bootstrapPassword` unset means the chart does NOT
+        # template its own bootstrap-secret, avoiding ownership conflict.
+
+        nodeSelector:
+          warble.io/pool: workload
+
+        antiAffinity: preferred
+
+        # PSPs are removed in modern k8s; disable the legacy path.
+        global:
+          cattle:
+            psp:
+              enabled: false
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cattle-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

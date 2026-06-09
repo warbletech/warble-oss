@@ -1,0 +1,22 @@
+# TLS cert for rancher.frakma.io, consumed by Rancher's ingress
+# (`ingress.tls.source: secret` → Secret name `tls-rancher-ingress`).
+#
+# Issued by the existing `letsencrypt-prod` ClusterIssuer (DNS01 via
+# Cloudflare — see k8s/ingress/cluster-issuer.yaml). The *.frakma.io
+# wildcard already exists but lives in the ingress-nginx namespace;
+# Rancher needs the Secret in cattle-system, so we issue a dedicated
+# host cert here rather than copy the wildcard across namespaces.
+#
+# Epic warble-platform/warble-oss#73, issue #74.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: tls-rancher-ingress
+  namespace: cattle-system
+spec:
+  secretName: tls-rancher-ingress
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+  dnsNames:
+    - rancher.frakma.io
