@@ -89,6 +89,10 @@ spec:
                 #     magic-link was deprecated and beta access moved to Dex SSO.
                 - https://app.reflexion.frakma.io/api/auth/callback/dex
                 - https://cockpit.warblecloud.ai/api/auth/callback/dex
+                # scratchpad.warblecloud.ai — internal preview cockpit (#241);
+                # reuses the cockpit static client. Will be folded into a
+                # dedicated client when it graduates to warble-playground.
+                - https://scratchpad.warblecloud.ai/api/auth/callback/dex
                 - http://localhost:3000/api/auth/callback/dex  # local dev
             # ArgoCD — native OIDC. Configured via argocd-cm
             # (https://argo-cd.readthedocs.io/en/stable/operator-manual/user-management/dex/).
