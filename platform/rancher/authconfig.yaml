@@ -1,0 +1,52 @@
+# Rancher → Dex OIDC auth provider (#75, epic #73).
+#
+# ⚠️  NOT a plain `kubectl apply` resource. Rancher activates an OIDC
+# provider through the `testAndApply` action, which performs a real login
+# round-trip against Dex to validate the client + issuer and to store the
+# clientSecret in Rancher's managed Secret
+# (`cattle-global-data/keycloakoidcconfig-clientsecret`). A bare
+# `kubectl apply` with `enabled: true` will NOT correctly activate auth —
+# it skips that validation/secret-materialization step.
+#
+# This file is therefore the **source-of-truth record** of the desired
+# field values, NOT an Argo-synced manifest. Activation is the one-time
+# runbook in README.md ("Activate OIDC"). After activation you MAY
+# `kubectl edit authconfig keycloakoidc` for additive field tweaks
+# (e.g. groupSearchEnabled) — those reconcile fine declaratively.
+#
+# Deliberately NOT wired into platform/argocd/apps/: Rancher owns and
+# mutates this CRD (testAndApply rewrites status + the secret ref), so an
+# auto-sync/self-heal Argo app would fight Rancher and flap. Keep it
+# out-of-band, like other Rancher-managed state.
+#
+# Field values below mirror the Dex discovery doc
+# (https://dex.frakma.io/.well-known/openid-configuration) and the
+# `rancher` static client in platform/argocd/apps/dex.yaml.
+apiVersion: management.cattle.io/v3
+kind: AuthConfig
+metadata:
+  name: keycloakoidc
+type: keycloakOIDCConfig
+# unrestricted = any Dex-authenticated user can log in (RBAC then governs
+# what they can see/do — default-deny until bound, see rbac.yaml).
+# Switch to `restricted` + allowedPrincipalIDs if you want an allow-list.
+accessMode: unrestricted
+enabled: true
+# clientId matches the Dex static client id `rancher`.
+clientId: rancher
+# clientSecret is supplied at testAndApply time from AKV
+# DEX-RANCHER-CLIENT-SECRET (the SAME value Dex consumes via
+# RANCHER_CLIENT_SECRET). Do NOT hardcode it here — left blank on purpose.
+clientSecret: ""
+# Dex issuer. Rancher discovers auth/token/userinfo/jwks from
+# <issuer>/.well-known/openid-configuration.
+issuer: https://dex.frakma.io
+# Where Rancher receives the auth code back — the fixed /verify-auth path,
+# matching the Dex redirectURI for client `rancher`.
+rancherUrl: https://rancher.frakma.io/verify-auth
+# `groups` is required for group→role mapping; openid/profile/email are
+# the standard identity claims. All are advertised by Dex discovery.
+scope: openid profile email groups
+# Map the Dex `groups` claim onto Rancher group principals so the
+# bindings in rbac.yaml (keycloakoidc_group://<name>) resolve.
+groupsClaim: groups

@@ -1,0 +1,77 @@
+# Rancher RBAC — Dex group → role bindings (#75, epic #73).
+#
+# ⚠️  TEMPLATE — apply only AFTER the OIDC provider is activated
+# (README "Activate OIDC"). Two things can't be confirmed until a real
+# Dex login has happened once, so treat the values below as provisional:
+#
+#   1. Group principal format. Rancher prefixes OIDC groups with the
+#      provider id: `keycloakoidc_group://<group>`. With our Dex+Google
+#      setup the <group> is the Google Workspace group EMAIL surfaced in
+#      the `groups` claim (e.g. platform-admins@warblecloud.com). Confirm
+#      the exact string from a test login: `kubectl -n local get
+#      clusterroletemplatebindings -o yaml` after binding one user, or
+#      read the user's principalIDs in the Rancher UI.
+#   2. The group names themselves — replace the placeholders below with
+#      the real Workspace groups.
+#
+# These ARE plain `kubectl apply` resources (unlike authconfig.yaml) —
+# Rancher reconciles the downstream RBAC from them. They target the
+# `local` cluster (Rancher's own management cluster). For downstream
+# clusters imported under #76, repeat with that cluster's id as both
+# `clusterName` and the binding namespace.
+#
+# Built-in roles used:
+#   GlobalRole `admin`  — full Rancher global admin.
+#   GlobalRole `user`   — standard authenticated user (no global admin);
+#                         cluster access comes from the bindings below.
+#   RoleTemplate `cluster-owner`  — full control of a cluster.
+#   RoleTemplate `cluster-member` — use a cluster, create own projects.
+#   RoleTemplate `read-only`      — PROJECT-scoped view. Rancher ships no
+#                         cluster-wide read-only RoleTemplate; for that,
+#                         create a custom RoleTemplate (cluster context,
+#                         rules = get/list/watch) and reference it here.
+---
+# --- platform-admins → global admin + cluster-owner on local ---
+apiVersion: management.cattle.io/v3
+kind: GlobalRoleBinding
+metadata:
+  name: dex-platform-admins-global-admin
+groupPrincipalName: keycloakoidc_group://platform-admins@warblecloud.com
+globalRoleName: admin
+---
+apiVersion: management.cattle.io/v3
+kind: ClusterRoleTemplateBinding
+metadata:
+  name: dex-platform-admins-cluster-owner
+  namespace: local
+clusterName: local
+groupPrincipalName: keycloakoidc_group://platform-admins@warblecloud.com
+roleTemplateName: cluster-owner
+---
+# --- platform-engineering → standard user + cluster-member on local ---
+apiVersion: management.cattle.io/v3
+kind: GlobalRoleBinding
+metadata:
+  name: dex-platform-engineering-user
+groupPrincipalName: keycloakoidc_group://platform-engineering@warblecloud.com
+globalRoleName: user
+---
+apiVersion: management.cattle.io/v3
+kind: ClusterRoleTemplateBinding
+metadata:
+  name: dex-platform-engineering-cluster-member
+  namespace: local
+clusterName: local
+groupPrincipalName: keycloakoidc_group://platform-engineering@warblecloud.com
+roleTemplateName: cluster-member
+---
+# --- platform-readonly → standard user + read-only (project) on local ---
+# NOTE: read-only is PROJECT-scoped. This binds the System project as an
+# example; for cluster-wide read-only, swap to a custom cluster-context
+# RoleTemplate (see header) via a ClusterRoleTemplateBinding instead.
+apiVersion: management.cattle.io/v3
+kind: GlobalRoleBinding
+metadata:
+  name: dex-platform-readonly-user
+groupPrincipalName: keycloakoidc_group://platform-readonly@warblecloud.com
+globalRoleName: user

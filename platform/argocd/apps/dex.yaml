@@ -145,6 +145,23 @@ spec:
               secretEnv: PHOENIX_CLIENT_SECRET
               redirectURIs:
                 - https://phoenix.frakma.io/oauth2/dex/tokens
+            # Rancher Manager — control-plane IAM (#75, epic #73). Rancher's
+            # generic-OIDC ("Keycloak (OIDC)") provider redirects back to a
+            # FIXED path: /verify-auth. The same client secret is consumed
+            # by Dex here (secretEnv) AND sent by Rancher in its AuthConfig
+            # `clientSecret` — ONE value in AKV (DEX-RANCHER-CLIENT-SECRET)
+            # referenced on both sides; they must match byte-for-byte.
+            #
+            # Rancher requests the `groups` scope so Dex group claims drive
+            # Rancher RBAC bindings (principal `keycloakoidc_group://<name>`).
+            # Group claims originate from the Google
+            # `admin.directory.group.readonly` scope the google connector
+            # above already requests.
+            - id: rancher
+              name: Rancher
+              secretEnv: RANCHER_CLIENT_SECRET
+              redirectURIs:
+                - https://rancher.frakma.io/verify-auth
           enablePasswordDB: false
 
         envFrom:
