@@ -26,7 +26,7 @@ spec:
       helm:
         valueFiles:
           - $values/platform/mlflow/oauth2-proxy/values.yaml
-    - repoURL: https://github.com/warble-platform/warble-oss
+    - repoURL: https://github.com/warble-tech/warble-oss.git
       targetRevision: main
       ref: values
   destination:
@@ -50,7 +50,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/warble-platform/warble-oss
+    repoURL: https://github.com/warble-tech/warble-oss.git
     path: platform/mlflow/oauth2-proxy
     targetRevision: main
     directory:
