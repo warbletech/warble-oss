@@ -94,6 +94,16 @@ spec:
                 # dedicated client when it graduates to warble-playground.
                 - https://scratchpad.warblecloud.ai/api/auth/callback/dex
                 - http://localhost:3000/api/auth/callback/dex  # local dev
+            # Reflexion scratchpad — internal preview cockpit (#241), now on
+            # its OWN client (decoupled from cockpit so the cockpit secret can
+            # be rotated independently). The cockpit redirectURI above is kept
+            # only until scratchpad-frontend is cut over, then removed.
+            - id: scratchpad
+              name: Reflexion Scratchpad (preview)
+              secretEnv: SCRATCHPAD_CLIENT_SECRET
+              redirectURIs:
+                - https://scratchpad.warblecloud.ai/api/auth/callback/dex
+                - http://localhost:3000/api/auth/callback/dex  # local dev
             # ArgoCD — native OIDC. Configured via argocd-cm
             # (https://argo-cd.readthedocs.io/en/stable/operator-manual/user-management/dex/).
             - id: argocd
