@@ -65,25 +65,20 @@ spec:
           name: firebase-web-config
           key: NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY
 
-    # NextAuth + admin creds (NextAuth JWT signing, admin login)
+    # NextAuth JWT signing secret.
     - name: NEXTAUTH_SECRET
       valueFrom:
         secretKeyRef:
           name: warblecloud-secrets
           key: NEXTAUTH_SECRET
-    - name: ADMIN_EMAIL
-      valueFrom:
-        secretKeyRef:
-          name: warblecloud-secrets
-          key: ADMIN_EMAIL
-    - name: ADMIN_PASSWORD_HASH
-      valueFrom:
-        secretKeyRef:
-          name: warblecloud-secrets
-          key: ADMIN_PASSWORD_HASH
+    # ADMIN_EMAIL / ADMIN_PASSWORD_HASH REMOVED — the admin email/password
+    # break-glass login was retired permanently in favour of Google SSO via
+    # Dex. The cockpit auth.ts no longer registers a credentials provider, so
+    # these env vars are dead. Their AKV-backed keys are dropped from
+    # warblecloud-secrets in externalsecret.yaml.
 
-    # Dex SSO — primary cockpit sign-in after Firebase magic-link was
-    # deprecated (reflexion-ai#241). NEXT_PUBLIC_DEX_ENABLED renders the
+    # Dex SSO — the ONLY cockpit sign-in method now (admin break-glass removed;
+    # Firebase magic-link deprecated in reflexion-ai#241). NEXT_PUBLIC_DEX_ENABLED renders the
     # "Continue with Google" button; the server-side Dex provider is gated on
     # DEX_ISSUER + DEX_COCKPIT_CLIENT_SECRET. The Dex `cockpit` static client
     # must allow https://cockpit.warblecloud.ai/api/auth/callback/dex

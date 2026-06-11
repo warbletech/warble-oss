@@ -71,9 +71,8 @@ kubectl rollout restart deployment/warblecloud-frontend -n warble-system
   │ NEXT-PUBLIC-FIREBASE-API-KEY   │─────────────▶│ Docker build            │
   │ NEXT-PUBLIC-FIREBASE-*         │              │ (inlines into JS bundle)│
   │ NEXTAUTH-SECRET                │              └─────────────────────────┘
-  │ ADMIN-EMAIL                    │
-  │ ADMIN-PASSWORD-HASH            │              ExternalSecret sync (1h)
-  │ DATABASE-URL                   │              ┌─────────────────────────┐
+  │ DATABASE-URL                   │              ExternalSecret sync (1h)
+  │                                │              ┌─────────────────────────┐
   │ GEMINI-API-KEY                 │─────────────▶│ k8s Secret              │
   └────────────────────────────────┘              │  - firebase-web-config  │
                                                   │  - warblecloud-secrets  │
@@ -159,12 +158,10 @@ az keyvault secret set --vault-name $KV \
   --name NEXT-PUBLIC-RECAPTCHA-ENTERPRISE-SITE-KEY \
   --value "<copy-from-firebase-console-app-check>" --output none
 
-# NextAuth + admin (rotate these — do not copy old values from history)
+# NextAuth signing secret (rotate this — do not copy old values from history).
+# Cockpit sign-in is Google SSO via Dex only; there is no admin email/password
+# secret anymore (ADMIN-EMAIL / ADMIN-PASSWORD-HASH were removed).
 az keyvault secret set --vault-name $KV --name NEXTAUTH-SECRET     --value "$(openssl rand -base64 32)" --output none
-az keyvault secret set --vault-name $KV --name ADMIN-EMAIL         --value "warble-admin" --output none
-# Hash a new password with bcrypt (cost 12) before storing; never store plaintext.
-# htpasswd -bnBC 12 "" "$NEW_PASS" | tr -d ':\n' | sed 's/^\$2y/$2b/'
-az keyvault secret set --vault-name $KV --name ADMIN-PASSWORD-HASH --value "<bcrypt-hash>" --output none
 
 # Backend secrets — pull from the existing k8s Secret rather than retyping
 DB_URL=$(kubectl get secret warblecloud-secrets -n warble-system -o jsonpath='{.data.DATABASE_URL}' | base64 -d)
@@ -249,21 +246,18 @@ echo "  AZURE_TENANT_ID=$(az account show --query tenantId -o tsv)"
 echo "  AZURE_SUBSCRIPTION_ID=$SUB_ID"
 ```
 
-## Rotating Admin Password
+## Cockpit Sign-in (Google SSO via Dex)
 
-```bash
-# Generate new password + bcrypt hash
-NEW_PASSWORD=$(openssl rand -base64 24)
-NEW_HASH=$(htpasswd -bnBC 12 "" "$NEW_PASSWORD" | tr -d ':\n' | sed 's/^\$2y/$2b/')
+The cockpit has **no admin email/password login** — it was removed permanently
+in favour of Google SSO via Dex (issue #167). There is no break-glass
+credentials path: `auth.ts` registers only the Dex OAuth provider, gated on
+`DEX_ISSUER` + `DEX_COCKPIT_CLIENT_SECRET` (synced from `dex-cockpit-secrets`).
 
-# Push to AKV (ESO will sync to k8s within 1h, or trigger immediately)
-az keyvault secret set --vault-name warble-oss-kv --name ADMIN-PASSWORD-HASH --value "$NEW_HASH"
-kubectl annotate externalsecret/warblecloud-secrets force-sync="$(date +%s)" -n warble-system --overwrite
-
-echo "New admin password: $NEW_PASSWORD"
-echo "Save in 1Password. Pod restart will pick it up:"
-echo "  kubectl rollout restart deployment/warblecloud-frontend -n warble-system"
-```
+To grant or revoke access, manage membership of the federated Google Workspace
+account / group — not a shared password. The Dex `cockpit` static client and its
+allowed redirect URIs live in `platform/argocd/apps/dex.yaml`; rotating the
+client secret is a Dex-secret rotation (see `platform/dex/README.md`), not a
+cockpit-side change.
 
 ## Manually Forcing a New Image Pull
 
