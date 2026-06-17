@@ -165,6 +165,16 @@ const PRINCIPLES = [
 /* ─── Blog / case studies ─── */
 const BLOGS = [
   {
+    tag: "Deep Dive",
+    tagColor: "#fbbf24",
+    title: "Supercharging RAG with Speculative Drafting: How Warble Cloud Orchestrates Agentic Retrieval on Kubernetes",
+    summary:
+      "A deep dive into Speculative RAG using Reflexion AI and the open-source FRAKMA stack. Use small specialist models on Groq/Ollama to draft candidates and large generalist models to verify, reducing latency by 50% and token costs by 10x.",
+    tools: ["RAGPipeline", "ReflexionAgent", "Groq", "Vertex AI", "Ollama"],
+    readTime: "9 min",
+    href: "/blog/speculative-rag.html",
+  },
+  {
     tag: "Case Study",
     tagColor: "#3ddc84",
     title: "Closed-Loop LLM Fine-Tuning: From Drift to Production in One DAG",

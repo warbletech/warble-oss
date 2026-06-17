@@ -62,9 +62,22 @@ footer{padding:28px 24px;border-top:1px solid #1a2540;background:#080d18}
 <body>
 <nav>
   <div class="nav-inner">
-    <a href="/" class="nav-logo">
-      <span style="color:#4f8ef7">F</span><span style="color:#a78bfa">R</span><span style="color:#f97316">A</span><span style="color:#3ddc84">K</span><span style="color:#f43f5e">M</span><span style="color:#fbbf24">A</span>
-    </a>
+    <div style="display:flex;align-items:center;gap:8px">
+      <!-- Warble Cloud SVG Logo -->
+      <svg viewBox="0 0 40 40" style="width:20px;height:20px;">
+        <defs>
+          <linearGradient id="warble-nav-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="100%" stop-color="#4f8ef7"/>
+          </linearGradient>
+        </defs>
+        <path d="M12 28a6 6 0 0 1-2-11.6A10 10 0 0 1 24 10a8 8 0 0 1 7.8 6.2 6 6 0 0 1-1.8 11.8Z" fill="none" stroke="url(#warble-nav-grad)" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M14 20h2l2-4 3 6 2-3 2 1" fill="none" stroke="#3ddc84" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <a href="/" class="nav-logo">
+        <span style="color:#4f8ef7">F</span><span style="color:#a78bfa">R</span><span style="color:#f97316">A</span><span style="color:#3ddc84">K</span><span style="color:#f43f5e">M</span><span style="color:#fbbf24">A</span>
+      </a>
+    </div>
     <a href="/" class="nav-back">← Home</a>
   </div>
 </nav>
@@ -182,6 +195,11 @@ footer{padding:28px 24px;border-top:1px solid #1a2540;background:#080d18}
 <footer>
   <div class="footer-inner">
     <span>
+      <!-- Warble Cloud Footer SVG Logo -->
+      <svg viewBox="0 0 40 40" style="width:16px;height:16px;vertical-align:middle;margin-right:4px;">
+        <path d="M12 28a6 6 0 0 1-2-11.6A10 10 0 0 1 24 10a8 8 0 0 1 7.8 6.2 6 6 0 0 1-1.8 11.8Z" fill="none" stroke="#38bdf8" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M14 20h2l2-4 3 6 2-3 2 1" fill="none" stroke="#3ddc84" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
       <span style="color:#4f8ef7">F</span><span style="color:#a78bfa">R</span><span style="color:#f97316">A</span><span style="color:#3ddc84">K</span><span style="color:#f43f5e">M</span><span style="color:#fbbf24">A</span>
       &nbsp;·&nbsp; Apache 2.0 &nbsp;·&nbsp; <a href="https://warblecloud.com">by Warble Cloud</a>
     </span>

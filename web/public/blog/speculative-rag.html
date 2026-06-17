@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Supercharging RAG with Speculative Drafting — FRAKMA Blog</title>
+<meta name="description" content="A deep dive into Speculative RAG using Reflexion AI and the open-source FRAKMA stack. Use small specialist models to draft candidates and large generalist models to verify, reducing latency by 50% and token costs by 10x."/>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;scroll-behavior:smooth}
+body{background:#050810;color:#c8d4f0;font-family:"Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.6}
+a{color:inherit;text-decoration:none}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:#050810}::-webkit-scrollbar-thumb{background:#1a2540;border-radius:3px}
+nav{position:fixed;top:0;left:0;right:0;z-index:50;border-bottom:1px solid #1a2540;background:rgba(5,8,16,.92);backdrop-filter:blur(12px)}
+.nav-inner{max-width:860px;margin:0 auto;padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between}
+.nav-back{font-size:11px;font-family:"JetBrains Mono",monospace;color:#3a4a6a;transition:color .2s}.nav-back:hover{color:#fff}
+.hero{padding:100px 24px 48px;max-width:860px;margin:0 auto}
+.tag{display:inline-block;font-size:10px;font-family:"JetBrains Mono",monospace;padding:3px 10px;border-radius:999px;margin-bottom:20px;background:#fbbf2418;color:#fbbf24}
+h1{font-size:clamp(26px,5vw,40px);font-weight:900;color:#fff;line-height:1.15;margin-bottom:16px;letter-spacing:-.02em}
+.meta{display:flex;gap:16px;font-size:11px;color:#3a4a6a;font-family:"JetBrains Mono",monospace;margin-bottom:20px;flex-wrap:wrap}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:40px}
+.pill{font-size:10px;font-family:"JetBrains Mono",monospace;padding:3px 10px;border:1px solid #1a2540;border-radius:6px;color:#3a4a6a;background:#0c1120}
+.divider{height:1px;background:#1a2540;max-width:860px;margin:0 auto 40px}
+article{max-width:860px;margin:0 auto;padding:0 24px 80px}
+h2{font-size:20px;font-weight:800;color:#fff;margin:44px 0 12px;letter-spacing:-.01em}
+h3{font-size:13px;font-weight:700;color:#fbbf24;margin:28px 0 8px;font-family:"JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em}
+p{color:#8898b8;font-size:15px;margin-bottom:16px;line-height:1.8}
+ul{color:#8898b8;font-size:15px;padding-left:22px;margin-bottom:16px}
+li{margin-bottom:8px;line-height:1.75}
+strong{color:#c8d4f0}
+pre{background:#080d18;border:1px solid #1a2540;border-radius:12px;padding:20px 24px;overflow-x:auto;margin:20px 0;line-height:1.75}
+code{font-family:"JetBrains Mono","Fira Code",monospace;font-size:13px;color:#c8d4f0}
+.cm{color:#2a3550}.kw{color:#4f8ef7}.str{color:#3ddc84}.fn{color:#a78bfa}.hl{color:#fbbf24}.num{color:#f43f5e}
+.callout{border:1px solid #1a2540;border-left:3px solid #fbbf24;border-radius:8px;padding:14px 18px;margin:24px 0;background:#0c1120}
+.callout strong{display:block;margin-bottom:6px;font-size:10px;font-family:"JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:#fbbf24}
+.callout p{margin:0;font-size:14px}
+.variant-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:24px 0}
+.variant{border:1px solid #1a2540;border-radius:12px;padding:18px;background:#0c1120;position:relative;overflow:hidden}
+.variant::before{content:"";position:absolute;top:0;left:0;right:0;height:2px}
+.variant-vertex::before{background:linear-gradient(to right,#4f8ef7,#a78bfa)}
+.variant-groq::before{background:linear-gradient(to right,#a78bfa,#f97316)}
+.variant-ollama::before{background:linear-gradient(to right,#3ddc84,#4f8ef7)}
+.variant h4{font-size:13px;font-weight:700;color:#fff;margin-bottom:6px}
+.variant p{font-size:12px;color:#3a4a6a;margin:0}
+.variant .badge{display:inline-block;font-size:9px;font-family:"JetBrains Mono",monospace;padding:2px 8px;border-radius:4px;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;margin:20px 0;font-size:13px}
+th{text-align:left;padding:10px 14px;border-bottom:1px solid #1a2540;color:#c8d4f0;font-size:10px;font-family:"JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em}
+td{padding:10px 14px;border-bottom:1px solid #0f1628;color:#8898b8;vertical-align:top}
+tr:hover td{background:#0c1120}
+footer{padding:28px 24px;border-top:1px solid #1a2540;background:#080d18}
+.footer-inner{max-width:860px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;font-size:11px;font-family:"JetBrains Mono",monospace;color:#2a3550;flex-wrap:wrap;gap:12px}
+.footer-inner a:hover{color:#fff;transition:color .2s}
+
+.pw-wrap{position:relative;margin-top:0}
+.pw-blur{filter:blur(5px);pointer-events:none;user-select:none;max-height:320px;overflow:hidden;mask-image:linear-gradient(to bottom,black 0%,transparent 80%);-webkit-mask-image:linear-gradient(to bottom,black 0%,transparent 80%)}
+.pw-gate{position:relative;z-index:10;margin:-40px 0 0;text-align:center;padding:48px 24px 56px;background:linear-gradient(to bottom,transparent,#050810 18%,#050810)}
+.pw-gate-card{display:inline-block;border:1px solid #1a2540;border-radius:20px;background:#0c1120;padding:40px 48px;max-width:560px;width:100%;position:relative;overflow:hidden}
+.pw-gate-card::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(to right,#4f8ef7,#a78bfa,#f97316)}
+.pw-lock{font-size:28px;margin-bottom:12px}
+.pw-title{font-size:20px;font-weight:900;color:#fff;margin-bottom:8px;letter-spacing:-.01em}
+.pw-sub{font-size:14px;color:#3a4a6a;margin-bottom:28px;line-height:1.7}
+.pw-sub strong{color:#8898b8}
+.pw-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.pw-btn-primary{display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:12px;background:#4f8ef7;color:#fff;font-weight:700;font-size:14px;transition:background .2s}
+.pw-btn-primary:hover{background:#6ba3f9}
+.pw-btn-secondary{display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:12px;border:1px solid #1a2540;color:#c8d4f0;font-weight:600;font-size:14px;transition:all .2s}
+.pw-btn-secondary:hover{border-color:#4f8ef760;background:#4f8ef708}
+.pw-note{margin-top:16px;font-size:11px;font-family:'JetBrains Mono',monospace;color:#2a3550}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <div style="display:flex;align-items:center;gap:8px">
+      <!-- Warble Cloud SVG Logo -->
+      <svg viewBox="0 0 40 40" style="width:20px;height:20px;">
+        <defs>
+          <linearGradient id="warble-nav-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="100%" stop-color="#4f8ef7"/>
+          </linearGradient>
+        </defs>
+        <path d="M12 28a6 6 0 0 1-2-11.6A10 10 0 0 1 24 10a8 8 0 0 1 7.8 6.2 6 6 0 0 1-1.8 11.8Z" fill="none" stroke="url(#warble-nav-grad)" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M14 20h2l2-4 3 6 2-3 2 1" fill="none" stroke="#3ddc84" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <a href="/" style="font-family:'JetBrains Mono',monospace;font-weight:900;font-size:13px;letter-spacing:.15em">
+        <span style="color:#4f8ef7">F</span><span style="color:#a78bfa">R</span><span style="color:#f97316">A</span><span style="color:#3ddc84">K</span><span style="color:#f43f5e">M</span><span style="color:#fbbf24">A</span>
+      </a>
+    </div>
+    <a href="/#blog" class="nav-back">← Blog</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <span class="tag">Deep Dive</span>
+  <h1>Supercharging RAG with Speculative Drafting:<br/>How Warble Cloud Orchestrates Agentic Retrieval on Kubernetes</h1>
+  <div class="meta">
+    <span>Warble Cloud</span><span>·</span><span>9 min read</span><span>·</span><span>RAGPipeline · ReflexionAgent · Groq · Vertex AI</span>
+  </div>
+  <div class="pills">
+    <span class="pill">RAGPipeline</span><span class="pill">ReflexionAgent</span><span class="pill">Actor/Critic</span>
+    <span class="pill">Groq</span><span class="pill">Vertex AI</span><span class="pill">Ollama</span><span class="pill">KServe</span>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<article>
+
+<p>Retrieval-Augmented Generation (RAG) has become the standard pattern for anchoring Large Language Models (LLMs) to enterprise data. However, as organisations scale RAG workloads to support production systems, they run into massive issues: high latency, long context window fatigue (getting "lost in the middle"), and exploding API costs. In this deep dive, we'll cover how **Speculative RAG** addresses these challenges, and how **Warble Cloud** orchestrates this pattern using **Reflexion AI** agents on our open-source Kubernetes stack, **FRAKMA**.</p>
+
+<h2>What is Speculative RAG?</h2>
+
+<p>Speculative RAG is a collaborative framework inspired by speculative decoding. It decouples the RAG workflow into a drafting-and-verification handshake between two distinct LLM classes:</p>
+
+<ul>
+  <li><strong>The Specialist (RAG Drafter):</strong> A smaller, hyper-fast, or fine-tuned model (e.g. Llama 3.1-8B via Groq or local Ollama). It runs in parallel over different subsets of retrieved documents to generate multiple distinct answer drafts.</li>
+  <li><strong>The Generalist (RAG Verifier):</strong> A large flagship model (e.g. Gemini 2.5 Pro or Claude 3.5 Sonnet on Vertex AI) that validates, critiques, and integrates the drafts into a single high-quality answer.</li>
+</ul>
+
+<p>Rather than dumping a massive volume of raw retrieved documents into a flagship model's prompt—which is slow and expensive—the verifier only processes a few structured drafts, reducing latency by over 50% and token ingestion costs by 10x.</p>
+
+<!-- Warble Cloud Agent Products Showcase Grid -->
+<div class="product-showcase" style="border: 1px solid #1a2540; border-radius: 16px; padding: 24px; margin: 32px 0; background: #0c1120; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
+  <!-- Reflexion AI Product -->
+  <div class="product-item" style="display: flex; gap: 12px; align-items: start;">
+    <div style="background: rgba(167, 139, 250, 0.1); border-radius: 8px; padding: 8px; display: flex;">
+      <svg viewBox="0 0 40 40" style="width: 24px; height: 24px;">
+        <defs>
+          <linearGradient id="ref-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#a78bfa"/>
+            <stop offset="100%" stop-color="#f43f5e"/>
+          </linearGradient>
+        </defs>
+        <path d="M12 20c0-4.4 3.6-8 8-8s8 3.6 8 8-3.6 8-8 8-8-3.6-8-8Z" fill="none" stroke="url(#ref-grad)" stroke-width="3"/>
+        <path d="M20 12c-4.4 0-8 3.6-8 8s3.6 8 8 8 8-3.6 8-8" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <circle cx="20" cy="20" r="4" fill="#a78bfa"/>
+      </svg>
+    </div>
+    <div>
+      <h4 style="font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 4px;">Reflexion AI</h4>
+      <p style="font-size: 11px; color: #8898b8; margin: 0; line-height: 1.5;">Autonomous incident resolution platform managing self-correcting agent loops.</p>
+    </div>
+  </div>
+
+  <!-- Starling MCP Product -->
+  <div class="product-item" style="display: flex; gap: 12px; align-items: start;">
+    <div style="background: rgba(61, 220, 132, 0.1); border-radius: 8px; padding: 8px; display: flex;">
+      <svg viewBox="0 0 40 40" style="width: 24px; height: 24px;">
+        <defs>
+          <linearGradient id="star-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#3ddc84"/>
+            <stop offset="100%" stop-color="#0ea5e9"/>
+          </linearGradient>
+        </defs>
+        <path d="M20 8c-6.6 0-12 5.4-12 12s5.4 12 12 12 12-5.4 12-12S26.6 8 20 8Zm0 18c-3.3 0-6-2.7-6-6s2.7-6 6-6 6 2.7 6 6-2.7 6-6 6Z" fill="none" stroke="url(#star-grad)" stroke-width="3"/>
+        <path d="M17 20l2 2 4-4" fill="none" stroke="#3ddc84" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div>
+      <h4 style="font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 4px;">Starling MCP</h4>
+      <p style="font-size: 11px; color: #8898b8; margin: 0; line-height: 1.5;">Multi-cluster AI observability agent translating cluster metrics into natural language.</p>
+    </div>
+  </div>
+
+  <!-- Murmuration Product -->
+  <div class="product-item" style="display: flex; gap: 12px; align-items: start;">
+    <div style="background: rgba(79, 142, 247, 0.1); border-radius: 8px; padding: 8px; display: flex;">
+      <svg viewBox="0 0 40 40" style="width: 24px; height: 24px;">
+        <circle cx="15" cy="15" r="3" fill="#a78bfa"/>
+        <circle cx="25" cy="13" r="2" fill="#fbbf24"/>
+        <circle cx="22" cy="22" r="3" fill="#f97316"/>
+        <circle cx="13" cy="25" r="2" fill="#4f8ef7"/>
+        <circle cx="28" cy="27" r="2.5" fill="#3ddc84"/>
+        <path d="M15 15q4-2 10-2t-3 9-9 3 15 2" fill="none" stroke="#2a3550" stroke-width="1.5" stroke-dasharray="2 2"/>
+      </svg>
+    </div>
+    <div>
+      <h4 style="font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 4px;">Murmuration</h4>
+      <p style="font-size: 11px; color: #8898b8; margin: 0; line-height: 1.5;">Cloud-native ML consultancy helping teams implement production-grade setups.</p>
+    </div>
+  </div>
+</div>
+
+<h2>Bringing Speculative RAG to Kubernetes: The FRAKMA Stack</h2>
+
+<p>Orchestrating Specialist-Generalist loops at scale requires a cohesive container substrate. That's why we built **FRAKMA**, our open-source MLOps/LLMOps stack on Kubernetes. It stands for:</p>
+
+<ul>
+  <li><strong>F — OpenFaaS:</strong> Serverless routing and scale-to-zero function execution.</li>
+  <li><strong>R — KubeRay:</strong> Distributed training and fine-tuning workloads on GPU spot nodes.</li>
+  <li><strong>A — Argo CD:</strong> GitOps delivery, synchronising all deployments from Git.</li>
+  <li><strong>K — KServe:</strong> High-performance model serving with canary rollouts.</li>
+  <li><strong>M — MLflow:</strong> Registry, lineage, and step-by-step trace sinks.</li>
+  <li><strong>A — Airflow 3:</strong> Automated data ingestion, embedding, and retraining pipelines.</li>
+</ul>
+
+<p>By running these components as Kubernetes custom resources managed by the <code>warble-operator</code>, we can declare our Speculative RAG agents using YAML manifests.</p>
+
+<h2>Declarative Speculative RAG with Custom Resources</h2>
+
+<p>Under Reflexion AI, Speculative RAG is orchestrated via two Custom Resource Definitions (CRDs): the <code>RAGPipeline</code> (retrieval plumbing) and the <code>ReflexionAgent</code> (the agentic loop).</p>
+
+<p>The <code>RAGPipeline</code> handles data sync, embeddings, and vector stores, serving an inference gateway via KServe. The <code>ReflexionAgent</code> configures the specialist/generalist handshake, setting the Actor (Drafter), the Evaluator (Verifier), and the Reflector (episodic memory tracker).</p>
+
+<pre><code><span class="cm"># Example ReflexionAgent spec linking to a RAGPipeline</span>
+apiVersion: <span class="kw">warble.io/v1alpha1</span>
+kind: <span class="kw">ReflexionAgent</span>
+metadata:
+  name: reflexion-engine
+  namespace: warble-system
+spec:
+  policy: self-critique-v2
+  maxIterations: <span class="num">4</span>
+  successThreshold: <span class="str">"0.85"</span>
+  actor:
+    servingMode: external
+    endpoint: <span class="str">"https://api.anthropic.com"</span>
+    model: <span class="str">claude-sonnet-4-6</span> <span class="cm"># Specialist Drafter</span>
+  evaluator:
+    servingMode: external
+    endpoint: <span class="str">"https://api.anthropic.com"</span>
+    model: <span class="str">claude-opus-4-7</span>   <span class="cm"># Generalist Verifier</span>
+  memory:
+    backend: redis
+    namespace: reflexion-engine
+  ragPipelineRef:
+    name: warble-docs
+  traceSink: mlflow</code></pre>
+
+<h2>Under the Hood: A Query's Journey</h2>
+
+<p>When an incident or user query hits the agent, the following steps are executed:</p>
+
+<ol>
+  <li><strong>Hybrid Retrieval:</strong> The <code>RAGPipeline</code> pulls the top 8 context chunks from pgvector/Qdrant.</li>
+  <li><strong>Speculative Drafting:</strong> The fast <code>actor</code> (Specialist) processes context chunks in parallel and generates response drafts.</li>
+  <li><strong>Factual Verification:</strong> The flagship <code>evaluator</code> (Generalist) critiques the drafts against the source materials, returning a factual accuracy score.</li>
+  <li><strong>Self-Correction & Memory:</strong> If the score is below <code>0.85</code>, the critique is written to Redis episodic memory, and the Specialist generates a refined draft. The loop exits once the threshold is met.</li>
+  <li><strong>Lineage Tracking:</strong> Every intermediate draft, verification score, and API cost metric is shipped to MLflow via OpenTelemetry.</li>
+</ol>
+
+<h2>Swappable Engines: Groq, Vertex AI, and Local Ollama</h2>
+
+<p>With FRAKMA, switching LLM providers is completely decoupled from application code. By editing the <code>LLM_PROVIDER</code> environment variables in the agent's deployment manifest, you can move drafting tasks between external cloud providers (like Groq/Vertex) and local, air-gapped models hosted in-cluster on Ollama GPU pools.</p>
+
+<p>This flexibility enables teams to run high-throughput, low-latency Specialist drafting on cost-effective substrates while retaining maximum safety validation via high-tier Verifier models.</p>
+
+</article>
+
+<div style="border-top:1px solid #1a2540;padding:40px 24px;text-align:center;background:#080d18">
+  <p style="color:#3a4a6a;font-size:12px;font-family:'JetBrains Mono',monospace;margin-bottom:16px">Continue reading</p>
+  <a href="/blog/reflexion-ai-on-frakma.html" style="display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:12px;border:1px solid #1a2540;color:#c8d4f0;font-size:13px;font-weight:600;transition:all .2s" onmouseover="this.style.borderColor='rgba(249,115,22,.6)';this.style.background='rgba(249,115,22,.05)'" onmouseout="this.style.borderColor='#1a2540';this.style.background='transparent'">
+    Next: Running Reflexion AI on FRAKMA &rarr;
+  </a>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <span>
+      <!-- Warble Cloud Footer SVG Logo -->
+      <svg viewBox="0 0 40 40" style="width:16px;height:16px;vertical-align:middle;margin-right:4px;">
+        <path d="M12 28a6 6 0 0 1-2-11.6A10 10 0 0 1 24 10a8 8 0 0 1 7.8 6.2 6 6 0 0 1-1.8 11.8Z" fill="none" stroke="#38bdf8" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M14 20h2l2-4 3 6 2-3 2 1" fill="none" stroke="#3ddc84" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span style="color:#4f8ef7">F</span><span style="color:#a78bfa">R</span><span style="color:#f97316">A</span><span style="color:#3ddc84">K</span><span style="color:#f43f5e">M</span><span style="color:#fbbf24">A</span> &nbsp;·&nbsp; Apache 2.0 &nbsp;·&nbsp; <a href="https://warblecloud.com">by Warble Cloud</a>
+    </span>
+    <a href="https://github.com/warble-tech/frakma-oss">github.com/warble-tech/frakma-oss</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var article = document.querySelector('article');
+  if(!article) return;
+  var h2s = article.querySelectorAll('h2');
+  var cutAt = h2s[2]; // gate after 2nd h2 (index 2 = 3rd)
+  if(!cutAt) return;
+
+  // collect everything from cutAt to end of article
+  var nodes = [];
+  var el = cutAt;
+  while(el){ nodes.push(el); el = el.nextSibling; }
+
+  // build blur wrapper
+  var wrap = document.createElement('div');
+  wrap.className = 'pw-wrap';
+
+  var blur = document.createElement('div');
+  blur.className = 'pw-blur';
+  nodes.forEach(function(n){ blur.appendChild(n); });
+
+  var gate = document.createElement('div');
+  gate.className = 'pw-gate';
+  gate.innerHTML = '<div class="pw-gate-card">'
+    + '<div class="pw-lock">&#128274;</div>'
+    + '<div class="pw-title">This content is for FRAKMA Enterprise</div>'
+    + '<div class="pw-sub">Full deep-dives, production configs, and case studies are available to <strong>FRAKMA Enterprise</strong> customers. Starting at <strong>$5,000/month</strong> — we deploy the full stack and hand it off running.</div>'
+    + '<div class="pw-btns">'
+    + '<a class="pw-btn-primary" href="/enterprise.html">Learn about Enterprise &rarr;</a>'
+    + '<a class="pw-btn-secondary" href="https://buy.stripe.com/5kQ00j0v44Pwaws2U9gIo00">Get Starter &mdash; $5k/mo</a>'
+    + '</div>'
+    + '<div class="pw-note">Already a customer? Contact <a href="mailto:avinash@warblecloud.com" style="color:#4f8ef7">avinash@warblecloud.com</a></div>'
+    + '</div>';
+
+  wrap.appendChild(blur);
+  wrap.appendChild(gate);
+  article.appendChild(wrap);
+})();
+</script>
+</body>
+</html>
