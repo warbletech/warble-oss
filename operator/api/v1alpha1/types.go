@@ -3,6 +3,7 @@
 package v1alpha1
 
 import (
+	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -41,6 +42,15 @@ type WarbleAppSpec struct {
 
 	// Airflow DAG linkage — triggers DAG on rollout events.
 	Airflow *AirflowSpec `json:"airflow,omitempty"`
+
+	// ServiceAccountName is the name of the ServiceAccount to use to run this pod.
+	ServiceAccountName string `json:"serviceAccountName,omitempty"`
+
+	// Volumes allows specifying extra volumes for the pod.
+	Volumes []corev1.Volume `json:"volumes,omitempty"`
+
+	// VolumeMounts allows specifying extra volume mounts for the main container.
+	VolumeMounts []corev1.VolumeMount `json:"volumeMounts,omitempty"`
 }
 
 type ResourceRequirements struct {

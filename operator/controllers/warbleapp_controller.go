@@ -111,12 +111,15 @@ func (r *WarbleAppReconciler) reconcileDeployment(ctx context.Context, app *warb
 				ObjectMeta: metav1.ObjectMeta{Labels: labelsFor(app)},
 				Spec: corev1.PodSpec{
 					Containers: []corev1.Container{{
-						Name:  app.Name,
-						Image: app.Spec.Image,
-						Ports: []corev1.ContainerPort{{ContainerPort: port, Name: "http"}},
-						Env:   buildEnv(app.Spec.Env),
+						Name:         app.Name,
+						Image:        app.Spec.Image,
+						Ports:        []corev1.ContainerPort{{ContainerPort: port, Name: "http"}},
+						Env:          buildEnv(app.Spec.Env),
+						VolumeMounts: app.Spec.VolumeMounts,
 					}},
-					NodeSelector: map[string]string{"warble.io/pool": "workload"},
+					NodeSelector:       map[string]string{"warble.io/pool": "workload"},
+					ServiceAccountName: app.Spec.ServiceAccountName,
+					Volumes:            app.Spec.Volumes,
 				},
 			},
 		},
@@ -136,6 +139,9 @@ func (r *WarbleAppReconciler) reconcileDeployment(ctx context.Context, app *warb
 	existing.Spec.Replicas = &replicas
 	existing.Spec.Template.Spec.Containers[0].Image = app.Spec.Image
 	existing.Spec.Template.Spec.Containers[0].Env = buildEnv(app.Spec.Env)
+	existing.Spec.Template.Spec.Containers[0].VolumeMounts = app.Spec.VolumeMounts
+	existing.Spec.Template.Spec.ServiceAccountName = app.Spec.ServiceAccountName
+	existing.Spec.Template.Spec.Volumes = app.Spec.Volumes
 	return r.Update(ctx, existing)
 }
 

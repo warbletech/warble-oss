@@ -1,0 +1,39 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: frakma-io-wildcard
+  namespace: frakma-frontend
+spec:
+  secretName: frakma-io-wildcard-tls
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+  dnsNames:
+    - "frakma.io"
+    - "*.frakma.io"
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: starling-ex-site-cert
+  namespace: starling-frontend
+spec:
+  secretName: starling-ex-site-tls
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+  dnsNames:
+    - "starling-ex.frakma.io"
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: dex-tls-cert
+  namespace: dex
+spec:
+  secretName: dex-tls
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+  dnsNames:
+    - "dex.frakma.io"

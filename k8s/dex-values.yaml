@@ -1,0 +1,67 @@
+image:
+  tag: v2.41.1
+
+replicaCount: 1
+
+config:
+  issuer: https://dex.frakma.io
+  storage:
+    type: kubernetes
+    config:
+      inCluster: true
+  web:
+    http: 0.0.0.0:5556
+  oauth2:
+    skipApprovalScreen: true
+    responseTypes: ["code", "token", "id_token"]
+  connectors:
+    - type: google
+      id: google
+      name: Google
+      config:
+        clientID: $GOOGLE_CLIENT_ID
+        clientSecret: $GOOGLE_CLIENT_SECRET
+        redirectURI: https://dex.frakma.io/callback
+        hostedDomains:
+          - warblecloud.com
+          - frakma.io
+        scopes:
+          - openid
+          - profile
+          - email
+  staticClients:
+    - id: starling-ex-ui
+      name: Starling EX UI
+      redirectURIs:
+        - https://starling-ex.frakma.io/api/auth/callback/dex
+      secretEnv: COCKPIT_CLIENT_SECRET
+    - id: frakma-ui
+      name: Frakma UI
+      redirectURIs:
+        - https://frakma.io/api/auth/callback/dex
+      secretEnv: COCKPIT_CLIENT_SECRET
+
+envFrom:
+  - secretRef:
+      name: dex-secrets
+
+service:
+  ports:
+    http:
+      port: 5556
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/backend-protocol: HTTP
+  hosts:
+    - host: dex.frakma.io
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: dex-tls
+      hosts:
+        - dex.frakma.io

@@ -41,3 +41,5 @@ Thumbs.db
 # Go operator build artifacts
 bin/
 vendor/
+web/dist/
+web/node_modules/
