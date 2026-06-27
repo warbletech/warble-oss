@@ -1,0 +1,76 @@
+# warblecloud.ai ingress on AKS warble-oss
+# warblecloud.ai / www -> warblecloud-frontend (port 3000)
+# cockpit.warblecloud.ai /v1/ -> warblecloud-engine (port 8080)
+# cockpit.warblecloud.ai / -> warblecloud-frontend (port 3000)
+# api.warblecloud.ai -> warblecloud-engine (port 8080)
+#
+# nginx-ingress controller at 134.33.206.17
+# cert-manager issues LE certs via letsencrypt-prod ClusterIssuer
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: warblecloud-ai-ingress
+  namespace: warble-system
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "120"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "120"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: warblecloud.ai
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: warblecloud-frontend
+                port:
+                  number: 3000
+    - host: www.warblecloud.ai
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: warblecloud-frontend
+                port:
+                  number: 3000
+    - host: cockpit.warblecloud.ai
+      http:
+        paths:
+          - path: /v1/
+            pathType: Prefix
+            backend:
+              service:
+                name: warblecloud-engine
+                port:
+                  number: 8080
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: warblecloud-frontend
+                port:
+                  number: 3000
+    - host: api.warblecloud.ai
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: warblecloud-engine
+                port:
+                  number: 8080
+  tls:
+    - secretName: warblecloud-ai-tls
+      hosts:
+        - warblecloud.ai
+        - www.warblecloud.ai
+        - cockpit.warblecloud.ai
+        - api.warblecloud.ai

@@ -1,0 +1,55 @@
+apiVersion: warble.io/v1alpha1
+kind: WarbleApp
+metadata:
+  name: warblecloud-engine
+  namespace: warble-system
+spec:
+  stack: reflexion
+  image: warbleoss.azurecr.io/reflexion-engine:latest
+  port: 8080
+  replicas: 1
+  ingress:
+    enabled: false
+  env:
+    - name: DATABASE_URL
+      valueFrom:
+        secretKeyRef:
+          name: warblecloud-secrets
+          key: DATABASE_URL
+    - name: QDRANT_HOST
+      valueFrom:
+        secretKeyRef:
+          name: warblecloud-secrets
+          key: QDRANT_HOST
+    - name: QDRANT_PORT
+      valueFrom:
+        secretKeyRef:
+          name: warblecloud-secrets
+          key: QDRANT_PORT
+    - name: GEMINI_API_KEY
+      valueFrom:
+        secretKeyRef:
+          name: warblecloud-secrets
+          key: GEMINI_API_KEY
+    - name: AI_PRO_KEY
+      valueFrom:
+        secretKeyRef:
+          name: warblecloud-secrets
+          key: AI_PRO_KEY
+    - name: GOOGLE_CLOUD_PROJECT
+      valueFrom:
+        secretKeyRef:
+          name: warblecloud-secrets
+          key: GOOGLE_CLOUD_PROJECT
+    - name: GOOGLE_CLOUD_REGION
+      valueFrom:
+        secretKeyRef:
+          name: warblecloud-secrets
+          key: GOOGLE_CLOUD_REGION
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi

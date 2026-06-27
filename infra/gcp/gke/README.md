@@ -2,9 +2,9 @@
 
 ```bash
 gcloud auth application-default login
-terraform init
-terraform apply -var project_id=warble-tech
-$(terraform output -raw kubeconfig_command)
+tofu init
+tofu apply -var project_id=warble-tech
+$(tofu output -raw kubeconfig_command)
 
 # Deploy warble stack
 helmfile -f ../../shared/k8s-bootstrap/helmfile.yaml sync

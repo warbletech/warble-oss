@@ -80,7 +80,7 @@ Full draw.io diagrams: [`docs/architecture/`](docs/architecture/)
 ### Prerequisites
 
 - Kubernetes cluster (AKS, GKE, EKS, or local k3s)
-- `kubectl`, `helm`, `tofu` (or `terraform`) installed
+- `kubectl`, `helm`, `tofu` installed
 - Azure CLI or gcloud (depending on cloud target)
 
 ### 1. Provision infrastructure (AKS)

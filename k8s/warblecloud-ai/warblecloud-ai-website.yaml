@@ -1,0 +1,43 @@
+apiVersion: warble.io/v1alpha1
+kind: WarbleApp
+metadata:
+  name: warblecloud-frontend
+  namespace: warble-system
+spec:
+  stack: frontend
+  image: warbleoss.azurecr.io/reflexion-frontend:latest
+  port: 3000
+  replicas: 1
+  ingress:
+    enabled: false
+  env:
+    - name: NODE_ENV
+      value: "production"
+    - name: NEXT_PUBLIC_API_URL
+      value: "https://api.warblecloud.ai"
+    - name: NEXTAUTH_URL
+      value: "https://warblecloud.ai"
+    - name: AI_SERVER_URL
+      value: "http://warblecloud-ai-server.warble-system.svc.cluster.local:8100"
+    - name: NEXTAUTH_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: warblecloud-secrets
+          key: NEXTAUTH_SECRET
+    - name: ADMIN_EMAIL
+      valueFrom:
+        secretKeyRef:
+          name: warblecloud-secrets
+          key: ADMIN_EMAIL
+    - name: ADMIN_PASSWORD_HASH
+      valueFrom:
+        secretKeyRef:
+          name: warblecloud-secrets
+          key: ADMIN_PASSWORD_HASH
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi

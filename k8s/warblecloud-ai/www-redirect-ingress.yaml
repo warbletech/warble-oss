@@ -1,0 +1,29 @@
+# www.warblecloud.ai -> warblecloud.ai 301 redirect.
+# WarbleApp.IngressSpec only supports a single host, so the www variant lives
+# here as a supplemental Ingress handled by the same nginx-ingress controller.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: warblecloud-ai-www-redirect
+  namespace: warble-system
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/permanent-redirect: https://warblecloud.ai$request_uri
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: www.warblecloud.ai
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: warblecloud-ai-website
+                port:
+                  number: 3000
+  tls:
+    - secretName: warblecloud-ai-www-tls
+      hosts:
+        - www.warblecloud.ai

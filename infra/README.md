@@ -1,6 +1,6 @@
 # warble-oss / infra
 
-Terraform IaC for deploying the warble-oss stack across the three majors.
+OpenTofu IaC for deploying the warble-oss stack across the three majors.
 Keep cloud-specific detail under `azure/`, `aws/`, `gcp/`. Anything that runs
 *inside* the cluster (CRDs, operator chart, helmfile releases) lives in
 `shared/k8s-bootstrap/` and is consumed identically from every cloud.
@@ -34,7 +34,7 @@ doesn't care which cloud it ran on:
 
 ## Deployment order
 
-1. `terraform apply` in the chosen cloud module → cluster + registry up.
+1. `tofu apply` in the chosen cloud module → cluster + registry up.
 2. Run `kubeconfig_command` from output → kubectl context set.
 3. From repo root: `helmfile -f infra/shared/k8s-bootstrap/helmfile.yaml sync`
    → CRDs + warble-operator + reflexion-ai installed.

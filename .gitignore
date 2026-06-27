@@ -1,5 +1,7 @@
 # OpenTofu / Terraform
+.tofu/
 .terraform/
+.tofu.lock.hcl
 .terraform.lock.hcl
 *.tfstate
 *.tfstate.backup
@@ -8,7 +10,9 @@ override.tf
 override.tf.json
 *_override.tf
 *_override.tf.json
+.tofurc
 .terraformrc
+tofu.rc
 terraform.rc
 
 # Secrets

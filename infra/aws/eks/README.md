@@ -2,9 +2,9 @@
 
 ```bash
 aws sso login   # or: aws configure
-terraform init
-terraform apply
-$(terraform output -raw kubeconfig_command)
+tofu init
+tofu apply
+$(tofu output -raw kubeconfig_command)
 
 helmfile -f ../../shared/k8s-bootstrap/helmfile.yaml sync
 ```
