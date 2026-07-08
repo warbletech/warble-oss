@@ -1,0 +1,71 @@
+# mlflow-api.frakma.io — machine-to-machine path into MLflow, separate from
+# mlflow.frakma.io (the Dex/oauth2-proxy-gated human UI).
+#
+# NOT YET APPLIED — needs security review before merge. Rationale below.
+#
+# Why a second host instead of reusing mlflow.frakma.io:
+#   oauth2-proxy on that host is configured `pass-authorization-header:
+#   false` (see oauth2-proxy/values.yaml) — it's built for browser OIDC
+#   login via cookies, and deliberately does not forward a bearer/basic
+#   auth header upstream. A headless training script (RunPod pod running
+#   warble-brain/training, see warble-runpod#... / warble-oss#100) has no
+#   browser to complete an OIDC flow with, so it needs a distinct
+#   machine-auth path rather than fighting oauth2-proxy's intended use.
+#
+# Auth model: HTTP Basic Auth via nginx, checked against a single shared
+# credential (not per-user — this is a service account, not a human).
+# MLflow's own client supports this natively via MLFLOW_TRACKING_USERNAME /
+# MLFLOW_TRACKING_PASSWORD env vars, so no code changes are needed in
+# warble-brain/training/scripts/train.py beyond setting those envs (see
+# warble-runpod/dags/avirka_train.py).
+#
+# Before applying:
+#   1. Create the basic-auth secret (do NOT commit the password):
+#        htpasswd -c auth mlflow-runpod
+#        kubectl create secret generic mlflow-api-basic-auth \
+#          --from-file=auth -n mlflow
+#      (or wire via ESO/AKV like the other secrets in this directory —
+#      preferred, matches oauth2-proxy/external-secret.yaml's pattern)
+#   2. Confirm the credential is scoped to write-only-what's-needed —
+#      MLflow itself has no fine-grained authz, so this credential can
+#      read/write ALL experiments. Acceptable for a single training
+#      pipeline's service account; revisit if MLflow ever holds anything
+#      more sensitive.
+#   3. DNS: mlflow-api.frakma.io needs the same wildcard cert
+#      (frakma-io-wildcard-tls) — already covers this host, no new cert
+#      needed.
+#
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mlflow-api
+  namespace: mlflow
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/auth-type: basic
+    nginx.ingress.kubernetes.io/auth-secret: mlflow-api-basic-auth
+    nginx.ingress.kubernetes.io/auth-realm: "Avirka training service account"
+    # Same body-size/timeout bump as the UI ingress — adapter uploads go
+    # through this path too.
+    nginx.ingress.kubernetes.io/proxy-body-size: 256m
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
+spec:
+  ingressClassName: nginx
+  tls:
+    - secretName: frakma-io-wildcard-tls
+      hosts:
+        - mlflow-api.frakma.io
+  rules:
+    - host: mlflow-api.frakma.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              # Straight to the MLflow service — bypasses oauth2-proxy
+              # entirely, unlike mlflow-admin's ingress.
+              service:
+                name: mlflow
+                port:
+                  number: 5000
