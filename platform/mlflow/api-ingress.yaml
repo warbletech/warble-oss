@@ -1,0 +1,48 @@
+# mlflow-api.frakma.io — headless API access, basic-auth gated.
+#
+# The UI ingress (platform/mlflow/oauth2-proxy/ingress.yaml, host
+# mlflow.frakma.io) requires a Dex OIDC browser flow — unusable for a
+# RunPod training pod calling the REST API directly. This is a second
+# Ingress on a separate host that routes straight to the MLflow Service,
+# bypassing oauth2-proxy entirely, gated by nginx basic-auth instead.
+#
+# Same dual-ingress split used for OpenFaaS (compare
+# platform/openfaas/oauth2-proxy/ingress.yaml vs.
+# platform/openfaas/ingress-functions.yaml).
+#
+# Basic-auth credential (`runpod-trainer` user) comes from
+# platform/mlflow/external-secret.yaml → Secret `mlflow-basic-auth`.
+#
+# Refs: warble-runpod avirka_train check_promotion, warble-oss#100
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mlflow-api
+  namespace: mlflow
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/auth-type: basic
+    nginx.ingress.kubernetes.io/auth-secret: mlflow-basic-auth
+    nginx.ingress.kubernetes.io/auth-secret-type: auth-map
+    nginx.ingress.kubernetes.io/auth-realm: "MLflow API"
+    # Matches mlflow-admin's sizing — training pods push metrics/artifacts.
+    nginx.ingress.kubernetes.io/proxy-body-size: 256m
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
+spec:
+  ingressClassName: nginx
+  tls:
+    - secretName: frakma-io-wildcard-tls
+      hosts:
+        - mlflow-api.frakma.io
+  rules:
+    - host: mlflow-api.frakma.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: mlflow
+                port:
+                  number: 5000

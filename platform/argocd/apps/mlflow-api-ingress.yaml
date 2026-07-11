@@ -1,0 +1,36 @@
+# Argo app for the headless MLflow API path (mlflow-api.frakma.io).
+#
+# Separate from the main `mlflow` Helm-source Application (chart
+# values only) and from `mlflow-oauth2-proxy-manifests` (the Dex-gated
+# UI's Ingress/ExternalSecret) — same reasoning as that split: keep
+# each concern single-source and independently syncable.
+#
+# Refs: warble-runpod avirka_train check_promotion, warble-oss#100
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: mlflow-api-ingress
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/warble-tech/warble-oss.git
+    path: platform/mlflow
+    targetRevision: main
+    directory:
+      recurse: false
+      # Only the headless API Ingress + its ExternalSecret — values.yaml
+      # is consumed by the main `mlflow` Helm-source Application above.
+      include: '{api-ingress.yaml,external-secret.yaml}'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: mlflow
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
