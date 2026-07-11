@@ -1,0 +1,28 @@
+# Argo app for the cloudflared Tunnel (platform/cloudflare-tunnel/).
+#
+# Will NOT actually run until two out-of-band steps happen (see
+# deployment.yaml header): `cloudflared login` + `cloudflared tunnel
+# create`, and the resulting credentials stored as Secret
+# `cloudflared-tunnel-credentials` in the `cloudflare-tunnel` namespace.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cloudflare-tunnel
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/warble-tech/warble-oss.git
+    path: platform/cloudflare-tunnel
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cloudflare-tunnel
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

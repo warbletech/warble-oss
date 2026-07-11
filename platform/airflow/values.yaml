@@ -141,6 +141,13 @@ ingress:
         tls:
           enabled: true
           secretName: frakma-io-wildcard-tls
+      # Friendly alias for the training pipeline's control plane — same
+      # Dex-gated Airflow UI, second hostname. "Playground" for
+      # avirka_train/RunPod training runs (warble-runpod).
+      - name: play.frakma.io
+        tls:
+          enabled: true
+          secretName: frakma-io-wildcard-tls
 
 scheduler:
   replicas: 1

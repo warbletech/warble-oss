@@ -1,0 +1,35 @@
+# Tunnel ingress rules — hostname -> origin service.
+#
+# httpHostHeader is set explicitly on every rule: without it cloudflared
+# forwards its own Host header, breaking nginx's host-based routing and any
+# host-checking auth (Dex OIDC, MLflow API allowlist) the exact same way
+# orange-cloud DNS proxying does (see warble-runpod/docs/SETUP.md).
+#
+# TUNNEL_ID is a placeholder — replace after `cloudflared tunnel create`.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cloudflared-config
+  namespace: cloudflare-tunnel
+data:
+  config.yaml: |
+    tunnel: <TUNNEL_ID>
+    credentials-file: /etc/cloudflared/creds/credentials.json
+
+    ingress:
+      - hostname: mlflow-api.frakma.io
+        service: http://ingress-nginx-controller.ingress-nginx.svc.cluster.local:80
+        originRequest:
+          httpHostHeader: mlflow-api.frakma.io
+
+      - hostname: play.frakma.io
+        service: http://ingress-nginx-controller.ingress-nginx.svc.cluster.local:80
+        originRequest:
+          httpHostHeader: play.frakma.io
+
+      - hostname: starling-ex.frakma.io
+        service: http://ingress-nginx-controller.ingress-nginx.svc.cluster.local:80
+        originRequest:
+          httpHostHeader: starling-ex.frakma.io
+
+      - service: http_status:404

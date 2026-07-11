@@ -1,0 +1,62 @@
+# cloudflared — outbound-only Cloudflare Tunnel to ingress-nginx.
+#
+# No inbound ports/LB IP required for the hostnames routed here; cloudflared
+# dials out to Cloudflare's edge and receives traffic over that connection.
+# All hostnames forward to the existing ingress-nginx-controller Service so
+# nginx still does host-based routing, TLS, and any per-host auth
+# annotations (e.g. mlflow-api's basic-auth) exactly as it does for
+# LB-exposed traffic today — this only changes how traffic reaches nginx,
+# not what nginx does with it.
+#
+# Credentials: `cloudflared tunnel create <name>` (run locally, once
+# authenticated via `cloudflared login`) produces a tunnel ID + credentials
+# JSON. That JSON is NOT something this manifest can create — it must be
+# stored as a Secret (e.g. via ESO from AKV, same convention as everything
+# else in this repo) before this Deployment will start successfully.
+#
+# Refs: warble-runpod avirka_train, mlflow-api.frakma.io headless path
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudflared
+  namespace: cloudflare-tunnel
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: cloudflared
+  template:
+    metadata:
+      labels:
+        app: cloudflared
+    spec:
+      containers:
+        - name: cloudflared
+          image: cloudflare/cloudflared:2025.1.0
+          args:
+            - tunnel
+            - --config
+            - /etc/cloudflared/config.yaml
+            - run
+          volumeMounts:
+            - name: config
+              mountPath: /etc/cloudflared
+            - name: creds
+              mountPath: /etc/cloudflared/creds
+              readOnly: true
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+      volumes:
+        - name: config
+          configMap:
+            name: cloudflared-config
+        - name: creds
+          secret:
+            # Populated out-of-band from `cloudflared tunnel create` output —
+            # see header comment. Not managed by this manifest.
+            secretName: cloudflared-tunnel-credentials
