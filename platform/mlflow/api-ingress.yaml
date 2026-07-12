@@ -32,7 +32,7 @@ metadata:
 spec:
   ingressClassName: nginx
   tls:
-    - secretName: frakma-io-wildcard-tls
+    - secretName: mlflow-api-frakma-io-tls
       hosts:
         - mlflow-api.frakma.io
   rules:
