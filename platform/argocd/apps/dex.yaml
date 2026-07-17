@@ -104,6 +104,18 @@ spec:
               redirectURIs:
                 - https://scratchpad.warblecloud.ai/api/auth/callback/dex
                 - http://localhost:3000/api/auth/callback/dex  # local dev
+            # Starling-EX UI (NextAuth "dex" provider). client_id=starling-ex-ui,
+            # DEX_ISSUER_URL=https://dex.frakma.io. Registered to fix the
+            # "Unregistered redirect_uri" error on the localhost callback.
+            # Secret: DEX-STARLING-EX-UI-CLIENT-SECRET in AKV warble-oss-kv,
+            # synced via external-secret.yaml (must match the app's DEX_CLIENT_SECRET).
+            - id: starling-ex-ui
+              name: Starling-EX UI
+              secretEnv: STARLING_EX_UI_CLIENT_SECRET
+              redirectURIs:
+                # TODO: add the production UI host once confirmed, e.g.
+                #   - https://<starling-ex-ui-host>/api/auth/callback/dex
+                - http://localhost:3000/api/auth/callback/dex  # local dev
             # ArgoCD — native OIDC. Configured via argocd-cm
             # (https://argo-cd.readthedocs.io/en/stable/operator-manual/user-management/dex/).
             - id: argocd
