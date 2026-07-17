@@ -113,8 +113,7 @@ spec:
               name: Starling-EX UI
               secretEnv: STARLING_EX_UI_CLIENT_SECRET
               redirectURIs:
-                # TODO: add the production UI host once confirmed, e.g.
-                #   - https://<starling-ex-ui-host>/api/auth/callback/dex
+                - https://ext.frakma.io/api/auth/callback/dex
                 - http://localhost:3000/api/auth/callback/dex  # local dev
             # ArgoCD — native OIDC. Configured via argocd-cm
             # (https://argo-cd.readthedocs.io/en/stable/operator-manual/user-management/dex/).
