@@ -171,6 +171,7 @@ spec:
               volumeMounts:
                 description: VolumeMounts allows specifying extra volume mounts for
                   the main container.
+                x-kubernetes-preserve-unknown-fields: true
                 items:
                   description: VolumeMount describes a mounting of a Volume within
                     a container.
@@ -239,6 +240,7 @@ spec:
                 type: array
               volumes:
                 description: Volumes allows specifying extra volumes for the pod.
+                x-kubernetes-preserve-unknown-fields: true
                 items:
                   description: Volume represents a named volume in a pod that may
                     be accessed by any container in the pod.
