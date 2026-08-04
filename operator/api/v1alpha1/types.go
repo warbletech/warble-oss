@@ -47,9 +47,11 @@ type WarbleAppSpec struct {
 	ServiceAccountName string `json:"serviceAccountName,omitempty"`
 
 	// Volumes allows specifying extra volumes for the pod.
+	// +kubebuilder:pruning:PreserveUnknownFields
 	Volumes []corev1.Volume `json:"volumes,omitempty"`
 
 	// VolumeMounts allows specifying extra volume mounts for the main container.
+	// +kubebuilder:pruning:PreserveUnknownFields
 	VolumeMounts []corev1.VolumeMount `json:"volumeMounts,omitempty"`
 }
 
