@@ -1,4 +1,6 @@
-import { Github, ExternalLink, Terminal, ArrowRight, Star, GitBranch, Globe, BookOpen, Clock } from "lucide-react";
+import { useState } from "react";
+import { Github, ExternalLink, Terminal, ArrowRight, Star, GitBranch, Globe, BookOpen, Clock, Activity } from "lucide-react";
+import CockpitPortal from "./CockpitPortal";
 
 /* ─── Real SVG logos for each tool ─── */
 const OpenFaaSLogo = () => (
@@ -276,6 +278,12 @@ const STATS = [
 ];
 
 export default function App() {
+  const [view, setView] = useState<'landing' | 'cockpit'>('landing');
+
+  if (view === 'cockpit') {
+    return <CockpitPortal onBack={() => setView('landing')} />;
+  }
+
   return (
     <div className="min-h-screen bg-[#050810] text-[#c8d4f0] overflow-x-hidden">
 
@@ -293,6 +301,12 @@ export default function App() {
             <a href="#pipeline" className="hidden sm:block text-[#3a4a6a] hover:text-white transition-colors text-xs font-mono">Pipeline</a>
             <a href="#blog" className="hidden sm:block text-[#3a4a6a] hover:text-white transition-colors text-xs font-mono">Blog</a>
             <a href="#quickstart" className="hidden sm:block text-[#3a4a6a] hover:text-white transition-colors text-xs font-mono">Quickstart</a>
+            <button 
+              onClick={() => setView('cockpit')}
+              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-500/30 text-red-400 hover:text-white hover:bg-red-500/10 transition-all text-xs font-mono font-semibold"
+            >
+              <Activity className="w-3.5 h-3.5" /> Cockpit Portal
+            </button>
             <a href="/enterprise.html"
               className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#4f8ef7]/10 border border-[#4f8ef7]/30 hover:border-[#4f8ef7]/70 text-[#4f8ef7] hover:text-white transition-all text-xs font-mono font-semibold">
               Enterprise
@@ -315,6 +329,12 @@ export default function App() {
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#1a2540] text-xs font-mono text-[#4f8ef7] mb-8 bg-[#4f8ef7]/5">
             <span className="w-1.5 h-1.5 rounded-full bg-[#3ddc84] animate-pulse" />
             Open Source · Apache 2.0 · by Warble Cloud
+          </div>
+
+          <div className="flex justify-center mb-8">
+            <div className="relative w-48 h-48 sm:w-64 sm:h-64 rounded-full overflow-hidden border-4 border-[#1a2540] shadow-[0_0_50px_rgba(79,142,247,0.3)] animate-in zoom-in duration-1000">
+              <img src="/cockpit_logo.jpg" alt="Reflexion Cockpit Logo" className="w-full h-full object-cover hover:scale-110 transition-transform duration-700" />
+            </div>
           </div>
 
           <h1 className="text-7xl sm:text-8xl font-black text-white tracking-tight mb-4 leading-none">
