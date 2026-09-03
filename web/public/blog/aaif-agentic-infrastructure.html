@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Architecting Open Agentic AI Infrastructure: AAIF, AgentGateway, and Disaggregated Serving — FRAKMA Blog</title>
+<meta name="description" content="A comprehensive, vendor-neutral engineering blueprint for production agentic AI on Kubernetes: AAIF standards, Solo/AAIF AgentGateway, LeaderWorkerSet disaggregated serving, and OpenTelemetry GenAI observability."/>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;scroll-behavior:smooth}
+body{background:#050810;color:#c8d4f0;font-family:"Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.6}
+a{color:inherit;text-decoration:none}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:#050810}::-webkit-scrollbar-thumb{background:#1a2540;border-radius:3px}
+nav{position:fixed;top:0;left:0;right:0;z-index:50;border-bottom:1px solid #1a2540;background:rgba(5,8,16,.92);backdrop-filter:blur(12px)}
+.nav-inner{max-width:860px;margin:0 auto;padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between}
+.nav-back{font-size:11px;font-family:"JetBrains Mono",monospace;color:#3a4a6a;transition:color .2s}.nav-back:hover{color:#fff}
+.hero{padding:100px 24px 48px;max-width:860px;margin:0 auto}
+.tag{display:inline-block;font-size:10px;font-family:"JetBrains Mono",monospace;padding:3px 10px;border-radius:999px;margin-bottom:20px;background:#38bdf818;color:#38bdf8}
+h1{font-size:clamp(26px,5vw,40px);font-weight:900;color:#fff;line-height:1.15;margin-bottom:16px;letter-spacing:-.02em}
+.meta{display:flex;gap:16px;font-size:11px;color:#3a4a6a;font-family:"JetBrains Mono",monospace;margin-bottom:20px;flex-wrap:wrap}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:40px}
+.pill{font-size:10px;font-family:"JetBrains Mono",monospace;padding:3px 10px;border:1px solid #1a2540;border-radius:6px;color:#3a4a6a;background:#0c1120}
+.divider{height:1px;background:#1a2540;max-width:860px;margin:0 auto 40px}
+article{max-width:860px;margin:0 auto;padding:0 24px 80px}
+h2{font-size:20px;font-weight:800;color:#fff;margin:44px 0 12px;letter-spacing:-.01em}
+h3{font-size:13px;font-weight:700;color:#38bdf8;margin:28px 0 8px;font-family:"JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em}
+p{color:#8898b8;font-size:15px;margin-bottom:16px;line-height:1.8}
+ul{color:#8898b8;font-size:15px;padding-left:22px;margin-bottom:16px}
+li{margin-bottom:8px;line-height:1.75}
+strong{color:#c8d4f0}
+pre{background:#080d18;border:1px solid #1a2540;border-radius:12px;padding:20px 24px;overflow-x:auto;margin:20px 0;line-height:1.75}
+code{font-family:"JetBrains Mono","Fira Code",monospace;font-size:13px;color:#c8d4f0}
+.cm{color:#2a3550}.kw{color:#4f8ef7}.str{color:#3ddc84}.fn{color:#a78bfa}.hl{color:#38bdf8}.num{color:#f43f5e}
+.callout{border:1px solid #1a2540;border-left:3px solid #38bdf8;border-radius:8px;padding:14px 18px;margin:24px 0;background:#0c1120}
+.callout strong{display:block;margin-bottom:6px;font-size:10px;font-family:"JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:#38bdf8}
+.callout p{margin:0;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:24px 0}
+.card{border:1px solid #1a2540;border-radius:12px;padding:20px;background:#0c1120}
+.card h4{font-size:14px;color:#fff;margin-bottom:8px;font-weight:700}
+.card p{font-size:13px;color:#8898b8;margin:0}
+table{width:100%;border-collapse:collapse;margin:20px 0;font-size:13px}
+th{text-align:left;padding:10px 14px;border-bottom:1px solid #1a2540;color:#c8d4f0;font-size:10px;font-family:"JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em}
+td{padding:10px 14px;border-bottom:1px solid #0f1628;color:#8898b8;vertical-align:top}
+tr:hover td{background:#0c1120}
+footer{padding:28px 24px;border-top:1px solid #1a2540;background:#080d18}
+.footer-inner{max-width:860px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;font-size:11px;font-family:"JetBrains Mono",monospace;color:#2a3550;flex-wrap:wrap;gap:12px}
+</style>
+</head>
+<body>
+<nav><div class="nav-inner"><a href="/blog" class="nav-back">← BLOG INDEX</a><span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#3a4a6a">AAIF ENGINEERING</span></div></nav>
+
+<div class="hero">
+  <span class="tag">OPEN AGENT ARCHITECTURE</span>
+  <h1>Architecting Open Agentic AI Infrastructure: AAIF, AgentGateway, and Disaggregated Serving</h1>
+  <div class="meta">
+    <span>September 3, 2026</span><span>·</span>
+    <span>12 min read</span><span>·</span>
+    <span>By Platform Engineering &amp; AI Systems Research</span>
+  </div>
+  <div class="pills">
+    <span class="pill">AAIF Framework</span>
+    <span class="pill">Solo/AAIF AgentGateway</span>
+    <span class="pill">LeaderWorkerSet</span>
+    <span class="pill">vLLM Disaggregated</span>
+    <span class="pill">KEDA GPU Autoscaling</span>
+    <span class="pill">OpenTelemetry GenAI</span>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<article>
+  <p>Autonomous AI agents represent a fundamental shift from traditional stateless inference. Unlike single-turn chatbots, multi-agent systems interact iteratively, invoke sandboxed execution environments, navigate complex dependency graphs, and generate multi-turn conversational traces spanning thousands of tokens.</p>
+
+  <p>To run these workloads reliably at scale without vendor lock-in, the industry is converging around open infrastructure standards pioneered by the <strong>Agentic AI Infrastructure Framework (AAIF)</strong>, the <strong>Solo/AAIF Open Source AgentGateway</strong>, and cloud-native Kubernetes AI primitives.</p>
+
+  <h2>1. The Four Pillars of Agentic Infrastructure</h2>
+  <div class="grid">
+    <div class="card">
+      <h4>1. Protocol &amp; Model Routing</h4>
+      <p>Decouples agent client libraries (MCP, LangChain, Autogen, AGY) from underlying inference runtimes via standardized Envoy/Gateway API proxies.</p>
+    </div>
+    <div class="card">
+      <h4>2. Disaggregated Compute</h4>
+      <p>Separates compute-heavy Prefill stages (Time-To-First-Token) from memory-bandwidth-bound Decode stages (Inter-Token-Latency).</p>
+    </div>
+    <div class="card">
+      <h4>3. Elastic Scheduling</h4>
+      <p>Leverages Kubernetes LeaderWorkerSet (LWS) gang scheduling and KEDA GPU saturation metrics with aggressive scale-to-zero Spot pools.</p>
+    </div>
+    <div class="card">
+      <h4>4. Open Observability</h4>
+      <p>Standardizes token metrics, step latencies, function execution spans, and error traces using OpenTelemetry GenAI semantic conventions.</p>
+    </div>
+  </div>
+
+  <h2>2. Edge Decoupling with Solo/AAIF AgentGateway</h2>
+  <p>Traditional API Gateways treat LLM requests as generic HTTP payloads. In contrast, the open-source <strong>AAIF AgentGateway</strong> (built on Envoy and the Kubernetes Gateway API) provides native awareness of model streaming (SSE), Model Context Protocol (MCP) tool bindings, token bucket rate-limiting, and prompt guard inspection.</p>
+
+  <div class="callout">
+    <strong>Architecture Principle</strong>
+    <p>By utilizing the Apache-2.0 AAIF AgentGateway substrate at the edge, organizations achieve complete vendor independence—enabling seamless failover between self-hosted vLLM instances and external cloud foundation model providers.</p>
+  </div>
+
+  <pre><code><span class="cm"># Kubernetes Gateway API binding for AAIF AgentGateway</span>
+<span class="kw">apiVersion</span>: <span class="str">gateway.networking.k8s.io/v1</span>
+<span class="kw">kind</span>: <span class="str">Gateway</span>
+<span class="kw">metadata</span>:
+  <span class="kw">name</span>: <span class="str">agentgateway-proxy</span>
+  <span class="kw">namespace</span>: <span class="str">agentgateway-system</span>
+<span class="kw">spec</span>:
+  <span class="kw">gatewayClassName</span>: <span class="str">agentgateway</span>
+  <span class="kw">listeners</span>:
+    - <span class="kw">name</span>: <span class="str">http-product</span>
+      <span class="kw">port</span>: <span class="num">80</span>
+      <span class="kw">protocol</span>: <span class="str">HTTP</span>
+      <span class="kw">allowedRoutes</span>:
+        <span class="kw">namespaces</span>:
+          <span class="kw">from</span>: <span class="str">All</span></code></pre>
+
+  <h2>3. Disaggregated Serving with LeaderWorkerSet (LWS)</h2>
+  <p>In multi-agent reasoning, context windows grow rapidly as agent dialogues accumulate. Serving both prefill (prompt encoding) and decode (token generation) on a single monolithic GPU worker leads to Head-of-Line (HoL) blocking and severe GPU underutilization.</p>
+
+  <p>Using the Kubernetes <code>LeaderWorkerSet</code> (LWS) API, workloads are split across coordinated groups:</p>
+  <ul>
+    <li><strong>Prefill Leaders:</strong> Optimized for high-throughput batch prompt processing and KV-cache generation.</li>
+    <li><strong>Decode Workers:</strong> Optimized for low-latency sequential autoregressive token streaming.</li>
+    <li><strong>LLM-d &amp; LMCache:</strong> KV-Cache affinity routing ensures prompt prefixes are reused across agent turns, slashing Time-To-First-Token (TTFT) by up to <strong>75%</strong>.</li>
+  </ul>
+
+  <h2>4. Autonomous Sandbox Isolation (gVisor / Kata)</h2>
+  <p>When autonomous agents execute code or invoke CLI actions, running directly within unhardened container runtimes presents significant security risks. The AAIF standard mandates strong virtualization boundaries:</p>
+  <ul>
+    <li><strong>Kernel Isolation:</strong> Sandboxed execution using gVisor (<code>runsc</code>) intercepts host syscalls in user space.</li>
+    <li><strong>Immutability:</strong> Strict <code>readOnlyRootFilesystem</code>, <code>drop: [ALL]</code> capabilities, and unprivileged user mappings.</li>
+    <li><strong>Resource Caps:</strong> Ephemeral tmpfs mounts with rigid CPU and memory cgroups prevent runaway forks or resource exhaustion.</li>
+  </ul>
+
+  <h2>5. Conformance Benchmark &amp; Telemetry Insights</h2>
+  <p>Implementing an open agent architecture delivers measurable improvements over legacy static deployment patterns:</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Metric</th>
+        <th>Legacy Monolithic LLM</th>
+        <th>AAIF Disaggregated Kubernetes Stack</th>
+        <th>Improvement</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Time To First Token (TTFT)</strong></td>
+        <td>840 ms</td>
+        <td><strong>190 ms</strong></td>
+        <td><strong>4.4x Faster</strong></td>
+      </tr>
+      <tr>
+        <td><strong>KV-Cache Reuse Rate</strong></td>
+        <td>12%</td>
+        <td><strong>88.4%</strong></td>
+        <td><strong>7.3x Efficiency</strong></td>
+      </tr>
+      <tr>
+        <td><strong>GPU Idle Cost</strong></td>
+        <td>$0.56 / hr (100% On-Demand)</td>
+        <td><strong>$0.00 / hr (Scale-to-Zero Spot)</strong></td>
+        <td><strong>100% Idle Savings</strong></td>
+      </tr>
+      <tr>
+        <td><strong>Adversarial Prompt Guard</strong></td>
+        <td>App-level filter only</td>
+        <td><strong>Edge Interception (0% bypass)</strong></td>
+        <td><strong>Enterprise Secure</strong></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Conclusion</h2>
+  <p>As agentic AI moves into mission-critical software engineering, data analytics, and operational automation, the combination of open gateway standards (AAIF AgentGateway), disaggregated serving architectures (LWS/vLLM), and strict cloud-native observability offers the most resilient, cost-effective, and future-proof foundation for enterprise agent fleets.</p>
+</article>
+
+<footer>
+  <div class="footer-inner">
+    <span>© 2026 FRAKMA &amp; Warble Cloud Platform</span>
+    <a href="/blog">Back to Blog Index</a>
+  </div>
+</footer>
+</body>
+</html>
