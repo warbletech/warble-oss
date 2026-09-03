@@ -1,0 +1,14 @@
+# KServe on green-device — all Services ClusterIP (no public model endpoint LB)
+kserve:
+  controller:
+    deploymentMode: Serverless
+  modelmesh:
+    enabled: false
+
+# Chart service defaults are ClusterIP; pin explicitly for IaC clarity.
+agent:
+  service:
+    type: ClusterIP
+controller:
+  service:
+    type: ClusterIP

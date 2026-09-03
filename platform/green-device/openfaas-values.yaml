@@ -1,0 +1,43 @@
+# Lean OpenFaaS CE for green-device — in-cluster only (no public NodePort/LB)
+# Public edge stays on nginx / warble-product only.
+functionNamespace: openfaas-fn
+
+generateBasicAuth: true
+basic_auth: true
+
+# gateway-external must not be NodePort on green-device
+serviceType: ClusterIP
+
+operator:
+  create: false
+  createCRD: false
+
+gateway:
+  replicas: 1
+  image: ghcr.io/openfaas/gateway:0.27.13
+  readTimeout: "65s"
+  writeTimeout: "65s"
+  upstreamTimeout: "60s"
+  directFunctions: true
+  ingress:
+    enabled: false
+
+faasnetes:
+  imagePullPolicy: IfNotPresent
+
+queueWorker:
+  replicas: 1
+  maxInflight: 25
+
+autoscaler:
+  enabled: true
+  replicas: 1
+
+prometheus:
+  create: true
+
+alertmanager:
+  create: false
+
+nodeSelector:
+  warble.io/pool: workload

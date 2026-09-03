@@ -1,0 +1,21 @@
+# Dex on green-device — SSO issuer; Service always ClusterIP (public via nginx-marketing)
+replicaCount: 1
+
+image:
+  tag: v2.41.1
+
+service:
+  type: ClusterIP
+  ports:
+    http:
+      port: 5556
+
+# Newer dex chart templates require these keys when not using --reuse-values alone
+httpRoute:
+  enabled: false
+ingress:
+  enabled: false
+
+configSecret:
+  create: false
+  name: dex

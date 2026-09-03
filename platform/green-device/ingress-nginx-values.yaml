@@ -1,0 +1,8 @@
+# Public edge — EXCEPTION to ClusterIP policy (see SERVICE_TYPE.md)
+# Keep LoadBalancer for Lookout / marketing only.
+controller:
+  service:
+    type: LoadBalancer
+  ingressClassResource:
+    # Set per release: nginx | nginx-marketing
+    enabled: true

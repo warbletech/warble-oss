@@ -1,0 +1,22 @@
+# KubeRay operator for green-device — Service ClusterIP only
+image:
+  repository: quay.io/kuberay/operator
+  tag: v1.3.0
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+
+batchScheduler:
+  enabled: false
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+nodeSelector:
+  warble.io/pool: workload

@@ -1,0 +1,55 @@
+# Lean MLflow for green-device — Service ClusterIP only (see SERVICE_TYPE.md)
+replicaCount: 1
+
+image:
+  repository: burakince/mlflow
+  tag: "3.7.0"
+  pullPolicy: IfNotPresent
+
+backendStore:
+  databaseMigration: false
+  databaseConnectionCheck: false
+  postgres:
+    enabled: false
+
+# Chart schema: no top-level persistence — use sqlite + default local artifact root
+artifactRoot:
+  proxiedArtifactStorage: false
+  defaultArtifactRoot: "/tmp/mlruns"
+
+postgresql:
+  enabled: true
+  auth:
+    username: mlflow
+    password: mlflow
+    database: mlflow
+  primary:
+    persistence:
+      enabled: true
+      size: 8Gi
+    nodeSelector:
+      warble.io/pool: workload
+
+serviceAccount:
+  create: true
+
+service:
+  type: ClusterIP
+  port: 5000
+
+ingress:
+  enabled: false
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 512Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+nodeSelector:
+  warble.io/pool: workload
+
+extraEnvVars:
+  MLFLOW_SERVER_ALLOWED_HOSTS: "mlflow.mlflow.svc.cluster.local,mlflow.mlflow.svc.cluster.local:5000,mlflow.mlflow.svc,mlflow.mlflow.svc:5000,mlflow,mlflow:5000,localhost,localhost:5000,127.0.0.1,127.0.0.1:5000,*"

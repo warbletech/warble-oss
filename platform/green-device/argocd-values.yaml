@@ -1,0 +1,48 @@
+# Lean Argo CD for green-device — all Services ClusterIP (no public LB)
+# See SERVICE_TYPE.md (exceptions: ingress-nginx, agentgateway, ambient only)
+configs:
+  params:
+    server.insecure: "true"
+  cm:
+    admin.enabled: "true"
+    url: http://argocd-server.argocd.svc.cluster.local
+
+dex:
+  enabled: false
+
+server:
+  replicas: 1
+  service:
+    type: ClusterIP
+  ingress:
+    enabled: false
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+
+controller:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+
+repoServer:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+
+applicationSet:
+  replicas: 1
+
+notifications:
+  enabled: false
+
+redis:
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi

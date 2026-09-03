@@ -1,0 +1,15 @@
+# Istio ambient on green-device — EXCEPTION namespace (mesh); no public Gateway LB
+# istiod Service remains ClusterIP; ztunnel/cni are DaemonSets.
+global:
+  platform: gke
+  variant: distroless
+istiod:
+  enabled: true
+  profile: ambient
+cni:
+  profile: ambient
+  global:
+    platform: gke
+ztunnel:
+  profile: ambient
+  resourceName: ztunnel

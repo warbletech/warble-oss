@@ -1,0 +1,90 @@
+# Lean Airflow for green-device — webserver Service ClusterIP only (see SERVICE_TYPE.md)
+airflowVersion: "2.10.5"
+defaultAirflowRepository: apache/airflow
+defaultAirflowTag: "2.10.5"
+
+executor: LocalExecutor
+
+dags:
+  gitSync:
+    enabled: false
+  persistence:
+    enabled: true
+    size: 2Gi
+
+config:
+  core:
+    dags_are_paused_at_creation: "True"
+    load_examples: "False"
+    parallelism: "16"
+  logging:
+    remote_logging: "False"
+
+postgresql:
+  enabled: true
+  image:
+    registry: docker.io
+    repository: bitnamilegacy/postgresql
+    tag: 16.6.0-debian-12-r0
+  auth:
+    username: airflow
+    password: airflow
+    database: airflow
+  primary:
+    persistence:
+      size: 8Gi
+    nodeSelector:
+      warble.io/pool: workload
+
+redis:
+  enabled: false
+
+createUserJob:
+  useHelmHooks: true
+
+migrateDBJob:
+  useHelmHooks: true
+
+webserver:
+  replicas: 1
+  defaultUser:
+    enabled: true
+    role: Admin
+    username: admin
+    email: ops@warblecloud.com
+    firstName: Warble
+    lastName: Ops
+    password: WarbleAirflow!2026
+  service:
+    type: ClusterIP
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+  nodeSelector:
+    warble.io/pool: workload
+
+scheduler:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+  nodeSelector:
+    warble.io/pool: workload
+
+workers:
+  persistence:
+    enabled: false
+
+triggerer:
+  enabled: false
+
+statsd:
+  enabled: false
+
+flower:
+  enabled: false
+
+ingress:
+  enabled: false

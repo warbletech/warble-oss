@@ -1,0 +1,12 @@
+# Agentgateway product Gateway — EXCEPTION to forced ClusterIP (see SERVICE_TYPE.md).
+# Currently ClusterIP behind nginx-marketing; flip type to LoadBalancer only if a
+# dedicated product IP is required again.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayParameters
+metadata:
+  name: warble-product-params
+  namespace: warblecloud-ai
+spec:
+  service:
+    spec:
+      type: ClusterIP

@@ -173,6 +173,15 @@ spec:
               secretEnv: RANCHER_CLIENT_SECRET
               redirectURIs:
                 - https://rancher.frakma.io/verify-auth
+            # warble-docs (docs.warblecloud.ai) — oauth2-proxy OIDC.
+            # Google callback stays https://dex.frakma.io/callback (already
+            # registered on the Workspace OAuth client).
+            - id: warble-docs
+              name: WarbleCloud Docs
+              secretEnv: WARBLE_DOCS_CLIENT_SECRET
+              redirectURIs:
+                - https://docs.warblecloud.ai/oauth2/callback
+                - http://localhost:4180/oauth2/callback
           enablePasswordDB: false
 
         envFrom:
