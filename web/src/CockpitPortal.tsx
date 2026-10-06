@@ -137,7 +137,6 @@ export default function CockpitPortal({ onBack }: { onBack: () => void }) {
         </div>
 
       </div>
-        </div>
       </div>
     </div>
   );

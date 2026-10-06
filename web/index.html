@@ -12,5 +12,15 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      (function () {
+        if (document.querySelector("script[src*='cloudflareinsights.com']")) return;
+        var s = document.createElement("script");
+        s.defer = true;
+        s.src = "https://static.cloudflareinsights.com/beacon.min.js";
+        s.setAttribute("data-cf-beacon", '{"token":"35330fbfdab1497face78ce4a06f5fe2"}');
+        document.head.appendChild(s);
+      })();
+    </script>
   </body>
 </html>
