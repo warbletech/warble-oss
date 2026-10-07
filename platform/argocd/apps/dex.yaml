@@ -71,11 +71,40 @@ spec:
                 redirectURI: https://dex.frakma.io/callback
                 hostedDomains:
                   - warblecloud.com
+                  - frakma.io
                 scopes:
                   - openid
                   - profile
                   - email
                   - https://www.googleapis.com/auth/admin.directory.group.readonly
+            # GitHub: only members of the warbletech org. Requires
+            # GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET in dex-secrets
+            # before this sync. Callback on the GitHub OAuth app:
+            # https://dex.frakma.io/callback
+            - type: github
+              id: github
+              name: GitHub
+              config:
+                clientID: $GITHUB_CLIENT_ID
+                clientSecret: $GITHUB_CLIENT_SECRET
+                redirectURI: https://dex.frakma.io/callback
+                orgs:
+                  - name: warbletech
+                loadAllGroups: true
+            # GitLab: only members of the frakma group. Requires
+            # GITLAB_CLIENT_ID and GITLAB_CLIENT_SECRET in dex-secrets.
+            # GitLab application redirect: https://dex.frakma.io/callback
+            - type: gitlab
+              id: gitlab
+              name: GitLab
+              config:
+                baseURL: https://gitlab.com
+                clientID: $GITLAB_CLIENT_ID
+                clientSecret: $GITLAB_CLIENT_SECRET
+                redirectURI: https://dex.frakma.io/callback
+                groups:
+                  - frakma
+                useLoginAsID: false
           staticClients:
             # Reflexion cockpit (customer-facing control plane).
             - id: cockpit
@@ -89,6 +118,9 @@ spec:
                 #     magic-link was deprecated and beta access moved to Dex SSO.
                 - https://app.reflexion.frakma.io/api/auth/callback/dex
                 - https://cockpit.warblecloud.ai/api/auth/callback/dex
+                # Apex is the playground host (ingress warblecloud.ai → frontend).
+                - https://warblecloud.ai/api/auth/callback/dex
+                - https://www.warblecloud.ai/api/auth/callback/dex
                 # scratchpad.warblecloud.ai — internal preview cockpit (#241);
                 # reuses the cockpit static client. Will be folded into a
                 # dedicated client when it graduates to warble-playground.
