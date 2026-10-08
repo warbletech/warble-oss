@@ -40,6 +40,7 @@ implementation lands (or is committed to a dated phase).
 | [0004](./0004-unified-observability-otel-lgtm.md) | Unified observability: OTel → Tempo / Loki / Mimir | Proposed |
 | [0005](./0005-llm-gateway-for-agents.md) | A governed LLM gateway for warblecloud.ai agents | Proposed |
 | [0006](./0006-entitlement-cache-invalidation.md) | Real-time entitlement cache invalidation + idempotent billing webhooks | Proposed |
+| [0007](./0007-serving-time-model-monitoring.md) | Serving-time monitoring for classical models | Proposed |
 
 ## Phased rollout
 
