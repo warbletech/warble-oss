@@ -32,16 +32,18 @@ for this set are in [iris-quickstart-footprint.md](./iris-quickstart-footprint.m
 
 ## Check before serve
 
-`docs/poc/mlflow-models-serve.sh` checks for uvicorn on `PATH` and for
-`import fastapi`. If either is missing it prints the install line and
-exits 127. If both are present it runs `mlflow models serve` with the
-same arguments.
+`docs/poc/frakma_quickstart` is installed by that requirements file. It
+depends on uvicorn and fastapi, and it registers a startup hook. After
+the install, `mlflow models serve` checks that the `uvicorn` executable
+is on `PATH` and that `fastapi` imports. If either is missing it prints
+the install line and exits 127. If both are present it serves as MLflow
+does.
 
-```bash
-docs/poc/mlflow-models-serve.sh -m "runs:/$RUN_ID/model" -p 5001 --no-conda
-```
+Activate the venv in the shell that launches serve. MLflow starts
+uvicorn by name, so an unactivated shell still exits 127 even when the
+packages are installed in the venv. The message says so when uvicorn is
+installed but not on `PATH`.
 
-Calling `mlflow models serve` directly still uses MLflow's own error.
-The check runs only through this quickstart script. Activate the venv
-in the shell that launches it. The uvicorn subprocess uses that venv
-only when the parent shell has activated it.
+`docs/poc/mlflow-models-serve.sh` is the same check for a shell that has
+not installed the quickstart package. With the requirements file
+installed, call `mlflow models serve` directly.

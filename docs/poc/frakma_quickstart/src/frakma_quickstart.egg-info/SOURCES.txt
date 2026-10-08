@@ -1,0 +1,9 @@
+pyproject.toml
+setup.py
+src/frakma_quickstart/__init__.py
+src/frakma_quickstart/serve_check.py
+src/frakma_quickstart.egg-info/PKG-INFO
+src/frakma_quickstart.egg-info/SOURCES.txt
+src/frakma_quickstart.egg-info/dependency_links.txt
+src/frakma_quickstart.egg-info/requires.txt
+src/frakma_quickstart.egg-info/top_level.txt

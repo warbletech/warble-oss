@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "frakma-quickstart"
+version = "0.1.0"
+description = "Iris quickstart serving dependencies and a preflight for mlflow models serve."
+requires-python = ">=3.10"
+dependencies = [
+  "uvicorn",
+  "fastapi",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
