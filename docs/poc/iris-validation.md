@@ -31,6 +31,8 @@ The Iris dataset is the canonical "Hello World" of classical ML: 150 rows, 4 num
 | Serving runtime | uvicorn + FastAPI |
 | Disk footprint | ~270 MB (isolated venv) |
 
+Install time and memory for this venv are in [iris-quickstart-footprint.md](./iris-quickstart-footprint.md).
+
 ## Model
 
 Random Forest Classifier
