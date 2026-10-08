@@ -69,7 +69,7 @@ The local components map directly onto FRAKMA's Kubernetes deployment:
 | Local POC | Production FRAKMA |
 |-----------|-------------------|
 | `python train.py` | Airflow DAG task |
-| MLflow file backend (`mlruns/`) | MLflow server with Azure Blob / S3 backend |
+| SQLite tracking (`sqlite:///mlflow.db`) | MLflow server with Postgres tracking and Azure Blob artifacts |
 | `mlflow models serve` | KServe `InferenceService` with MLServer runtime |
 | `curl /invocations` | Same OpenAPI contract — production clients call identical endpoint |
 
@@ -87,7 +87,7 @@ This means a model trained and validated locally migrates to production with **n
 
 - **Hidden serving dependencies** — `uvicorn` and `fastapi` are required at runtime but not installed by `pip install mlflow`. First `mlflow models serve` attempt failed with exit code 127. The requirements pin installs both and checks for them before serve. See [mlflow-serving-deps.md](./mlflow-serving-deps.md).
 - **PATH inheritance issue** — MLflow's CLI spawns subshells that don't inherit venv PATH. Required explicit `source venv/bin/activate` before serving. Surprising for new users.
-- **File-backend deprecation warning** — Local filesystem tracking backend emits a `FutureWarning`; users have to choose between deprecated path or more complex SQLite/Postgres setup.
+- **File-backend deprecation warning** — The 2026-04-29 run used `./mlruns` and MLflow emitted a `FutureWarning`. The quickstart now tracks to SQLite. See [mlflow-tracking-backend.md](./mlflow-tracking-backend.md).
 - **MLflow UI defaults to GenAI Traces tab** — Classical ML runs require switching to "Training runs" tab manually. Confusing for traditional ML users. The two views are in [mlflow-training-runs.md](./mlflow-training-runs.md).
 - **No serving-time monitoring** — MLflow captures training metrics but provides no built-in drift detection, prediction logging, or data quality monitoring. The decision to add that is [ADR-0007](../adr/0007-serving-time-model-monitoring.md).
 - **Pickle security warning** — Models are serialized with Python pickle by default. The recommended `skops` alternative requires extra setup.
@@ -97,7 +97,7 @@ This means a model trained and validated locally migrates to production with **n
 The full reproducible POC artifacts live in a separate workspace (`~/warble-test/`) with:
 - `train.py` — Training and logging script
 - `predict.sh` — curl-based inference test
-- `mlruns/` — Logged experiment + artifacts
+- `mlflow.db` — Tracking store for the current quickstart. Older runs may still be in `mlruns/` until migrated.
 - `CLEANUP.sh` — Full teardown
 
 To reproduce on any Linux machine:
@@ -106,6 +106,7 @@ To reproduce on any Linux machine:
 mkdir -p ~/warble-test && cd ~/warble-test
 python3 -m venv venv && source venv/bin/activate
 pip install -r <warble-oss>/docs/poc/requirements-iris.txt
+export MLFLOW_TRACKING_URI=sqlite:///mlflow.db
 # Drop train.py and predict.sh from this POC, then:
 python train.py
 RUN_ID=$(cat last_run_id.txt)

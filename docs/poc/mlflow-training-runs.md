@@ -20,8 +20,11 @@ switched to **Training runs**.
 
 ## Where the Iris run is
 
-1. Start the UI from the environment that trained the model:
-   `mlflow ui` (port 5000 in the validation).
+1. Start the UI from the environment that trained the model, with the
+   same tracking URI. The quickstart uses `sqlite:///mlflow.db`
+   ([mlflow-tracking-backend.md](./mlflow-tracking-backend.md)):
+   `MLFLOW_TRACKING_URI=sqlite:///mlflow.db mlflow ui` (port 5000 in the
+   validation).
 2. Open the experiment that `train.py` logged.
 3. Select **Training runs**.
 4. Open the run. It records `n_estimators=100`, `max_depth=5`,

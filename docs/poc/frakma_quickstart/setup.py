@@ -8,7 +8,10 @@ from setuptools.command.develop import develop
 from setuptools.command.install_lib import install_lib
 
 PTH_NAME = "frakma_quickstart.pth"
-PTH_BODY = "import frakma_quickstart.serve_check\n"
+PTH_BODY = (
+    "import frakma_quickstart.serve_check\n"
+    "import frakma_quickstart.tracking_default\n"
+)
 
 
 def _write_pth(directory: str) -> None:
