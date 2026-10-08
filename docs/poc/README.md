@@ -7,6 +7,7 @@ This directory contains hands-on validation work and roadmap documents for FRAKM
 - [iris-validation.md](./iris-validation.md) — End-to-end MLflow train/track/serve POC using the Iris dataset. Status: **Successful**.
 - [iris-quickstart-footprint.md](./iris-quickstart-footprint.md) — Disk, memory, and first-run time for that Iris quickstart.
 - [mlflow-training-runs.md](./mlflow-training-runs.md) — Training runs versus Traces in the MLflow UI for that quickstart.
+- [mlflow-serving-deps.md](./mlflow-serving-deps.md) — uvicorn and fastapi for `mlflow models serve`, with the Iris requirements pin.
 - [next-steps-anomaly-qa.md](./next-steps-anomaly-qa.md) — Roadmap proposal for observability-driven anomaly detection and Q&A generation. Status: **Proposal**.
 
 ## Conventions

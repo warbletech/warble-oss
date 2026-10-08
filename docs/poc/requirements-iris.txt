@@ -1,0 +1,9 @@
+# Iris quickstart: train, then `mlflow models serve`.
+# Versions match the 2026-04-29 validation where that run recorded them.
+# uvicorn and fastapi had no pinned version on that run. Both are required
+# to serve. `pip install mlflow` does not install them.
+mlflow==3.11.1
+scikit-learn==1.8.0
+pandas==2.3.3
+uvicorn
+fastapi

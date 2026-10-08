@@ -30,25 +30,30 @@ the same hands-on run.
 
 ## Install that produces this footprint
 
+From the repository root:
+
 ```bash
 python3 -m venv venv && source venv/bin/activate
-pip install mlflow scikit-learn pandas uvicorn fastapi
+pip install -r docs/poc/requirements-iris.txt
 ```
 
-`pip install mlflow` leaves out uvicorn and fastapi. Serving needs both
-before `mlflow models serve` can start. Activate the venv in the shell
-that launches serve. The CLI starts uvicorn in a subprocess, and that
-subprocess uses the venv only when the parent shell has activated it.
+That pin is mlflow, scikit-learn, pandas, uvicorn, and fastapi.
+`pip install mlflow` leaves out uvicorn and fastapi. Why serving needs
+both is in [mlflow-serving-deps.md](./mlflow-serving-deps.md). Activate
+the venv in the shell that launches serve. The CLI starts uvicorn in a
+subprocess, and that subprocess uses the venv only when the parent
+shell has activated it.
 
 Train, serve, and predict steps are in
 [iris-validation.md](./iris-validation.md).
 
 ## Scope of this path
 
-The quickstart installs the one set above. This repo does not ship a
-second, lighter requirements file for the demo, and it does not ship an
-image that already contains these packages. The figures on this page
-are the laptop path that the Iris validation ran.
+The quickstart installs the one set in `requirements-iris.txt`. This
+repo does not ship a second, lighter requirements file for the demo,
+and it does not ship an image that already contains these packages.
+The figures on this page are the laptop path that the Iris validation
+ran.
 
 Cluster MLflow is a different install. `platform/mlflow/` runs a
 tracking server with Postgres and Azure Blob artifacts. That chart is
