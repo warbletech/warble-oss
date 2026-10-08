@@ -3,6 +3,15 @@
 # uvicorn and fastapi are not installed by `pip install mlflow`.
 # Exit 127 matches the missing-command failure from the Iris validation,
 # with a message that names the packages.
+# venv/bin/mlflow can run without `source venv/bin/activate`. The uvicorn
+# subprocess only searches PATH, so put this interpreter's bin first.
+if command -v python >/dev/null 2>&1; then
+  pybin=$(python -c 'import os, sys, sysconfig; print(sysconfig.get_path("scripts") or os.path.dirname(os.path.abspath(sys.executable)))')
+  case ":$PATH:" in
+    *":$pybin:"*) ;;
+    *) PATH="$pybin${PATH:+:$PATH}"; export PATH ;;
+  esac
+fi
 missing=()
 if ! command -v uvicorn >/dev/null 2>&1; then
   missing+=(uvicorn)

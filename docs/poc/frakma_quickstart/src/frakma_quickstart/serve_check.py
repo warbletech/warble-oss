@@ -6,8 +6,10 @@ runs when MLflow loads its models CLI, so other Python commands are unchanged.
 
 import importlib.machinery
 import importlib.util
+import os
 import shutil
 import sys
+import sysconfig
 
 _MESSAGE = (
     "mlflow models serve needs uvicorn and fastapi.\n"
@@ -15,6 +17,23 @@ _MESSAGE = (
     "From this activated venv run: pip install uvicorn fastapi\n"
     "Or install the Iris pin: pip install -r docs/poc/requirements-iris.txt\n"
 )
+
+
+def ensure_interpreter_bin_on_path():
+    """Put this interpreter's bin directory on PATH.
+
+    ``venv/bin/mlflow`` runs with the venv Python even when the shell
+    never activated the venv. MLflow then starts ``uvicorn`` by name.
+    That lookup uses PATH, which still omits ``venv/bin`` until the
+    shell is activated. Adding the directory here lets the subprocess
+    see the same executables as this interpreter.
+    """
+    bindir = sysconfig.get_path("scripts") or os.path.dirname(os.path.abspath(sys.executable))
+    current = os.environ.get("PATH", "")
+    parts = [part for part in current.split(os.pathsep) if part]
+    if bindir not in parts:
+        os.environ["PATH"] = bindir if not parts else bindir + os.pathsep + current
+    return bindir
 
 
 def missing_serve_dependencies():
@@ -68,6 +87,7 @@ def _install_serve_check(module):
     original = serve_cmd.callback
 
     def serve_with_check(*args, **kwargs):
+        ensure_interpreter_bin_on_path()
         if not kwargs.get("enable_mlserver"):
             missing = missing_serve_dependencies()
             if missing:

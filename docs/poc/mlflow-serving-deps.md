@@ -39,11 +39,14 @@ is on `PATH` and that `fastapi` imports. If either is missing it prints
 the install line and exits 127. If both are present it serves as MLflow
 does.
 
-Activate the venv in the shell that launches serve. MLflow starts
-uvicorn by name, so an unactivated shell still exits 127 even when the
-packages are installed in the venv. The message says so when uvicorn is
-installed but not on `PATH`.
+MLflow starts uvicorn by name. On the 2026-04-29 run that lookup missed
+the venv `bin` directory unless the shell had run `source venv/bin/activate`.
+The quickstart hook now puts the directory of the running interpreter
+on `PATH` before that lookup. `venv/bin/mlflow models serve` finds
+`venv/bin/uvicorn` without a second activate. If uvicorn is not
+installed in that interpreter, the command still exits 127 and prints
+the install line.
 
-`docs/poc/mlflow-models-serve.sh` is the same check for a shell that has
-not installed the quickstart package. With the requirements file
-installed, call `mlflow models serve` directly.
+`docs/poc/mlflow-models-serve.sh` does the same PATH fix and check for a
+shell that has not installed the quickstart package. With the
+requirements file installed, call `mlflow models serve` directly.

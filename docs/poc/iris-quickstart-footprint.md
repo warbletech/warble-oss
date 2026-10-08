@@ -39,10 +39,8 @@ pip install -r docs/poc/requirements-iris.txt
 
 That pin is mlflow, scikit-learn, pandas, uvicorn, and fastapi.
 `pip install mlflow` leaves out uvicorn and fastapi. Why serving needs
-both is in [mlflow-serving-deps.md](./mlflow-serving-deps.md). Activate
-the venv in the shell that launches serve. The CLI starts uvicorn in a
-subprocess, and that subprocess uses the venv only when the parent
-shell has activated it.
+both, and how serve finds the venv `bin` directory, is in
+[mlflow-serving-deps.md](./mlflow-serving-deps.md).
 
 Train, serve, and predict steps are in
 [iris-validation.md](./iris-validation.md).

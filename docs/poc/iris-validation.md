@@ -86,7 +86,7 @@ This means a model trained and validated locally migrates to production with **n
 ## Cons Observed
 
 - **Hidden serving dependencies** — `uvicorn` and `fastapi` are required at runtime but not installed by `pip install mlflow`. First `mlflow models serve` attempt failed with exit code 127. The requirements pin installs both and checks for them before serve. See [mlflow-serving-deps.md](./mlflow-serving-deps.md).
-- **PATH inheritance issue** — MLflow's CLI spawns subshells that don't inherit venv PATH. Required explicit `source venv/bin/activate` before serving. Surprising for new users.
+- **PATH inheritance issue** — MLflow starts uvicorn by name, and that lookup missed the venv `bin` directory unless the shell had activated the venv. The quickstart puts that directory on `PATH` before serve. See [mlflow-serving-deps.md](./mlflow-serving-deps.md).
 - **File-backend deprecation warning** — The 2026-04-29 run used `./mlruns` and MLflow emitted a `FutureWarning`. The quickstart now tracks to SQLite. See [mlflow-tracking-backend.md](./mlflow-tracking-backend.md).
 - **MLflow UI defaults to GenAI Traces tab** — Classical ML runs require switching to "Training runs" tab manually. Confusing for traditional ML users. The two views are in [mlflow-training-runs.md](./mlflow-training-runs.md).
 - **No serving-time monitoring** — MLflow captures training metrics but provides no built-in drift detection, prediction logging, or data quality monitoring. The decision to add that is [ADR-0007](../adr/0007-serving-time-model-monitoring.md).
