@@ -1,7 +1,0 @@
-Metadata-Version: 2.4
-Name: frakma-quickstart
-Version: 0.1.0
-Summary: Iris quickstart serving dependencies and a preflight for mlflow models serve.
-Requires-Python: >=3.10
-Requires-Dist: uvicorn
-Requires-Dist: fastapi
