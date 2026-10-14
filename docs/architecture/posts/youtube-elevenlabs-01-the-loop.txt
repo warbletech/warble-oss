@@ -1,0 +1,18 @@
+ElevenLabs script 1. Read this file as the narration. Do not publish it as a caption track until a person listens once.
+Target length: about 70 seconds. Leave a short pause at each blank line.
+
+Avirka thinks. Phronix decides. Warble speaks. Frakma builds.
+
+This is the reference loop, not a customer story.
+
+A developer applies one WarbleApp manifest. The operator asks whether the cluster matches that manifest.
+
+If it does not, the operator writes a Deployment, a Service, and an Ingress. It writes a model service only when the manifest asks for one. It triggers a pipeline only when a DAG id is set.
+
+If it does match, the operator records the phase and the number of available replicas, then looks again half a minute later.
+
+Nothing in that loop is applied to a design partner's cluster until a person approves it. Shadow stays on.
+
+The cluster drawing beside the loop is an Azure reference with three node pools and GitOps from GitHub. Your cluster can stay where it already runs.
+
+Linux Foundation and AAIF Silver membership is a membership. It is not a certification.

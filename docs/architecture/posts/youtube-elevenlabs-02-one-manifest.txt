@@ -1,0 +1,13 @@
+ElevenLabs script 2. Same voice as script 1. About 60 seconds.
+
+Start with the manifest, not the product name.
+
+One file describes the app. The operator owns the Deployment, the Service, and the Ingress that come from that file. When the file leaves, those objects leave with it.
+
+Serving and pipelines are optional lines in the same file. They are absent until you set them.
+
+Status is a phase and a replica count. It is not a paragraph.
+
+The playground on warblecloud.ai calls a message and applies nothing. Access is for design partners, with a work email.
+
+If you remember one sentence, remember this. Avirka thinks. Phronix decides. Warble speaks. Frakma builds.
