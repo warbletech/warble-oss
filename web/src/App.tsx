@@ -1,6 +1,19 @@
 import { useState } from "react";
 import { Github, ExternalLink, Terminal, ArrowRight, Star, GitBranch, Globe, BookOpen, Clock, Activity } from "lucide-react";
 import CockpitPortal from "./CockpitPortal";
+import MurmurationCanvas from "./MurmurationCanvas";
+import TerminalTyping from "./TerminalTyping";
+import ComingSoonPopup from "./ComingSoonPopup";
+
+const PARTNER_LINE =
+  "Proud member of the Agentic AI Foundation (AAIF) and Silver Member of the Linux Foundation.";
+
+const TERMINAL_LINES = [
+  "helm install argocd argo/argo-cd -n argocd",
+  "kubectl apply -f platform/argocd/app-of-apps.yaml -n argocd",
+  "argocd: openfaas, kuberay, kserve, mlflow, airflow syncing",
+  "kubectl apply -f operator/api/v1alpha1/example-warbleapp.yaml",
+];
 
 /* ─── Real SVG logos for each tool ─── */
 const OpenFaaSLogo = () => (
@@ -271,17 +284,17 @@ kubectl apply -f operator/api/v1alpha1/example-warbleapp.yaml`;
 
 /* ─── Value props (founder positioning) ─── */
 const VALUE_PROPS = [
-  { title: "ML/LLM Ops on Kubernetes", body: "Training, registry, serving, and pipelines wired together with GitOps on the cluster you already run." },
-  { title: "LLM and agent workloads", body: "Retrieval with Qdrant, Actor/Critic agents with reflexion-engine, and Phoenix tracing so you can see what the model did." },
-  { title: "Open-source foundation", body: "Built on OpenFaaS, KubeRay, Argo CD, KServe, MLflow, and Airflow. Use the whole stack or only the layers you need." },
-  { title: "Engineering for hard problems", body: "A small specialist team for the complex technical challenges that generic platforms leave to you." },
+  { title: "For data engineers", body: "Airflow pipelines with GitSync, OpenFaaS functions for events and webhooks, and Argo CD keeping the whole platform declarative in Git." },
+  { title: "For data scientists", body: "KubeRay for distributed training and tuning, MLflow for experiments and the model registry, KServe for serving with canary rollouts." },
+  { title: "For analysts", body: "Models and results served from a stack you can trace end to end, from ingest to registry to endpoint." },
+  { title: "Your cluster, your bill", body: "Runs on EKS, AKS, GKE, or your own data center. Apache 2.0, no per-job platform fees: you pay only for compute and storage." },
 ];
 
 /* ─── The three Warble brands ─── */
 const BRANDS = [
-  { name: "WarbleCloud.com", pillar: "Scalable Infrastructure", line: "The bedrock of your operations.", href: "https://warblecloud.com", current: false },
-  { name: "WarbleCloud.ai", pillar: "Intelligent Innovation", line: "The brain of the operation.", href: "https://warblecloud.ai", current: false },
-  { name: "Frakma.io", pillar: "Specialized Engineering", line: "The technical edge.", href: "https://frakma.io", current: true },
+  { name: "WarbleCloud.com", pillar: "Scalable Infrastructure", line: "The bedrock of your operations. For business leaders.", href: "https://warblecloud.com", current: false },
+  { name: "WarbleCloud.ai", pillar: "Intelligent Innovation", line: "The brain of the operation. For AI and platform teams.", href: "https://warblecloud.ai", current: false },
+  { name: "Frakma.io", pillar: "Specialized Engineering", line: "The technical edge. For data teams.", href: "https://frakma.io", current: true },
 ];
 
 /* ─── Stat pills ─── */
@@ -301,6 +314,13 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#050810] text-[#c8d4f0] overflow-x-hidden">
+      <ComingSoonPopup
+        storageKey="frakma-welcome-v1"
+        heading="Welcome to Frakma"
+        body="New guides for data engineers, data scientists, and analysts are on the way. Research is our core: methodical learning at Formula speed."
+        linkHref="https://warblecloud.com/about"
+        linkLabel="About Warble Cloud"
+      />
 
       {/* ── Nav ── */}
       <nav className="fixed top-0 left-0 right-0 z-50 border-b border-[#1a2540] bg-[#050810]/90 backdrop-blur-md">
@@ -322,6 +342,7 @@ export default function App() {
             >
               <Activity className="w-3.5 h-3.5" /> Cockpit Portal
             </button>
+            <a href="https://warblecloud.com/about" className="hidden sm:block text-[#7a8aa8] hover:text-white transition-colors text-xs font-mono">About</a>
             <a href="/enterprise.html"
               className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#4f8ef7]/10 border border-[#4f8ef7]/30 hover:border-[#4f8ef7]/70 text-[#4f8ef7] hover:text-white transition-all text-xs font-mono font-semibold">
               Enterprise
@@ -339,11 +360,14 @@ export default function App() {
         {/* glow blobs */}
         <div className="absolute top-20 left-1/2 -translate-x-1/2 w-[700px] h-[400px] bg-[#4f8ef7] opacity-[0.04] rounded-full blur-3xl pointer-events-none" />
         <div className="absolute top-40 left-1/3 w-[300px] h-[300px] bg-[#a78bfa] opacity-[0.05] rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute inset-0 opacity-40 pointer-events-none">
+          <MurmurationCanvas className="w-full h-full" color={0x4f8ef7} />
+        </div>
 
         <div className="relative max-w-5xl mx-auto">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#1a2540] text-xs font-mono text-[#4f8ef7] mb-8 bg-[#4f8ef7]/5">
             <span className="w-1.5 h-1.5 rounded-full bg-[#3ddc84] animate-pulse" />
-            Specialized Engineering · ML/LLM Ops by Warble Cloud
+            For data engineers, data scientists &amp; analysts · Open source by Warble Cloud
           </div>
 
           <div className="flex justify-center mb-8">
@@ -368,11 +392,12 @@ export default function App() {
           </p>
 
           <p className="text-lg sm:text-xl text-[#8898b8] max-w-2xl mx-auto mb-4 leading-relaxed">
-            Frakma is Warble Cloud&apos;s dedicated ML/LLM Ops hub, delivering precision-engineered
-            solutions for complex technical challenges.
+            Frakma is Warble Cloud&apos;s dedicated ML/LLM Ops hub. The open-source FRAKMA stack runs
+            OpenFaaS, KubeRay, Argo CD, KServe, MLflow, and Airflow on Kubernetes. Deploy on EKS, AKS,
+            GKE, or your own data center, and pay only for compute and storage.
           </p>
           <p className="text-sm text-[#7a8aa8] font-mono mb-8">
-            Warble Cloud is an AAIF and Linux Foundation Silver Member.
+            {PARTNER_LINE}
           </p>
 
           {/* stat row */}
@@ -402,6 +427,13 @@ export default function App() {
         </div>
       </section>
 
+      {/* ── Terminal ── */}
+      <section className="px-6 pb-16 -mt-8" aria-label="Quickstart preview">
+        <div className="max-w-2xl mx-auto rounded-2xl border border-[#1a2540] bg-[#0c1120] p-5 text-left text-[#c8d4f0]">
+          <TerminalTyping lines={TERMINAL_LINES} title="frakma · quickstart" />
+        </div>
+      </section>
+
       {/* ── Logo strip ── */}
       <section className="py-10 px-6 border-y border-[#1a2540] bg-[#080d18]">
         <div className="max-w-5xl mx-auto">
@@ -424,10 +456,10 @@ export default function App() {
       <section id="edge" className="py-24 px-6 border-b border-[#1a2540]">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-14">
-            <h2 className="text-4xl font-black text-white mb-4">Precision-engineered ML/LLM Ops</h2>
+            <h2 className="text-4xl font-black text-white mb-4">Built for data teams</h2>
             <p className="text-[#8898b8] max-w-2xl mx-auto leading-relaxed">
-              The specialist layer of Warble Cloud: the engineering that gets models and agents
-              from a notebook to a cluster you can operate.
+              Research is our core. FRAKMA turns data problems into running ML/LLM capabilities
+              through a methodical approach: methodical learning at Formula speed.
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -455,7 +487,7 @@ export default function App() {
       <section className="py-12 px-6 border-b border-[#1a2540] bg-[#080d18]">
         <div className="max-w-6xl mx-auto">
           <p className="text-center text-[10px] font-mono text-[#7a8aa8] uppercase tracking-widest mb-6">
-            One team, three brands · Warble Cloud is an AAIF and Linux Foundation Silver Member
+            One team, three brands · {PARTNER_LINE}
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {BRANDS.map(b => (
