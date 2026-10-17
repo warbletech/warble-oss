@@ -1,6 +1,19 @@
 import { useState } from "react";
 import { Github, ExternalLink, Terminal, ArrowRight, Star, GitBranch, Globe, BookOpen, Clock, Activity } from "lucide-react";
 import CockpitPortal from "./CockpitPortal";
+import MurmurationCanvas from "./MurmurationCanvas";
+import TerminalTyping from "./TerminalTyping";
+import ComingSoonPopup from "./ComingSoonPopup";
+
+const PARTNER_LINE =
+  "Proud member of the Agentic AI Foundation (AAIF) and Silver Member of the Linux Foundation.";
+
+const TERMINAL_LINES = [
+  "helm install argocd argo/argo-cd -n argocd",
+  "kubectl apply -f platform/argocd/app-of-apps.yaml -n argocd",
+  "argocd: openfaas, kuberay, kserve, mlflow, airflow syncing",
+  "kubectl apply -f operator/api/v1alpha1/example-warbleapp.yaml",
+];
 
 /* ─── Real SVG logos for each tool ─── */
 const OpenFaaSLogo = () => (
@@ -269,6 +282,21 @@ kubectl apply -f platform/argocd/app-of-apps.yaml -n argocd
 # 3. Deploy your first model with the WarbleApp CRD
 kubectl apply -f operator/api/v1alpha1/example-warbleapp.yaml`;
 
+/* ─── Value props (founder positioning) ─── */
+const VALUE_PROPS = [
+  { title: "For data engineers", body: "Airflow pipelines with GitSync, OpenFaaS functions for events and webhooks, and Argo CD keeping the whole platform declarative in Git." },
+  { title: "For data scientists", body: "KubeRay for distributed training and tuning, MLflow for experiments and the model registry, KServe for serving with canary rollouts." },
+  { title: "For analysts", body: "Models and results served from a stack you can trace end to end, from ingest to registry to endpoint." },
+  { title: "Your cluster, your bill", body: "Runs on EKS, AKS, GKE, or your own data center. Apache 2.0, no per-job platform fees: you pay only for compute and storage." },
+];
+
+/* ─── The three Warble brands ─── */
+const BRANDS = [
+  { name: "WarbleCloud.com", pillar: "Scalable Infrastructure", line: "The bedrock of your operations. For business leaders.", href: "https://warblecloud.com", current: false },
+  { name: "WarbleCloud.ai", pillar: "Intelligent Innovation", line: "The brain of the operation. For AI and platform teams.", href: "https://warblecloud.ai", current: false },
+  { name: "Frakma.io", pillar: "Specialized Engineering", line: "The technical edge. For data teams.", href: "https://frakma.io", current: true },
+];
+
 /* ─── Stat pills ─── */
 const STATS = [
   { value: "6", label: "OSS tools" },
@@ -286,6 +314,13 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#050810] text-[#c8d4f0] overflow-x-hidden">
+      <ComingSoonPopup
+        storageKey="frakma-welcome-v1"
+        heading="Welcome to Frakma"
+        body="New guides for data engineers, data scientists, and analysts are on the way. Research is our core: methodical learning at Formula speed."
+        linkHref="https://warblecloud.com/about"
+        linkLabel="About Warble Cloud"
+      />
 
       {/* ── Nav ── */}
       <nav className="fixed top-0 left-0 right-0 z-50 border-b border-[#1a2540] bg-[#050810]/90 backdrop-blur-md">
@@ -296,17 +331,18 @@ export default function App() {
             ))}
           </span>
           <div className="flex items-center gap-4 text-sm">
-            <a href="#vision" className="hidden sm:block text-[#3a4a6a] hover:text-white transition-colors text-xs font-mono">Vision</a>
-            <a href="#stack" className="hidden sm:block text-[#3a4a6a] hover:text-white transition-colors text-xs font-mono">Stack</a>
-            <a href="#pipeline" className="hidden sm:block text-[#3a4a6a] hover:text-white transition-colors text-xs font-mono">Pipeline</a>
-            <a href="#blog" className="hidden sm:block text-[#3a4a6a] hover:text-white transition-colors text-xs font-mono">Blog</a>
-            <a href="#quickstart" className="hidden sm:block text-[#3a4a6a] hover:text-white transition-colors text-xs font-mono">Quickstart</a>
+            <a href="#vision" className="hidden sm:block text-[#7a8aa8] hover:text-white transition-colors text-xs font-mono">Vision</a>
+            <a href="#stack" className="hidden sm:block text-[#7a8aa8] hover:text-white transition-colors text-xs font-mono">Stack</a>
+            <a href="#pipeline" className="hidden sm:block text-[#7a8aa8] hover:text-white transition-colors text-xs font-mono">Pipeline</a>
+            <a href="#blog" className="hidden sm:block text-[#7a8aa8] hover:text-white transition-colors text-xs font-mono">Blog</a>
+            <a href="#quickstart" className="hidden sm:block text-[#7a8aa8] hover:text-white transition-colors text-xs font-mono">Quickstart</a>
             <button 
               onClick={() => setView('cockpit')}
               className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-500/30 text-red-400 hover:text-white hover:bg-red-500/10 transition-all text-xs font-mono font-semibold"
             >
               <Activity className="w-3.5 h-3.5" /> Cockpit Portal
             </button>
+            <a href="https://warblecloud.com/about" className="hidden sm:block text-[#7a8aa8] hover:text-white transition-colors text-xs font-mono">About</a>
             <a href="/enterprise.html"
               className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#4f8ef7]/10 border border-[#4f8ef7]/30 hover:border-[#4f8ef7]/70 text-[#4f8ef7] hover:text-white transition-all text-xs font-mono font-semibold">
               Enterprise
@@ -324,16 +360,19 @@ export default function App() {
         {/* glow blobs */}
         <div className="absolute top-20 left-1/2 -translate-x-1/2 w-[700px] h-[400px] bg-[#4f8ef7] opacity-[0.04] rounded-full blur-3xl pointer-events-none" />
         <div className="absolute top-40 left-1/3 w-[300px] h-[300px] bg-[#a78bfa] opacity-[0.05] rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute inset-0 opacity-40 pointer-events-none">
+          <MurmurationCanvas className="w-full h-full" color={0x4f8ef7} />
+        </div>
 
         <div className="relative max-w-5xl mx-auto">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#1a2540] text-xs font-mono text-[#4f8ef7] mb-8 bg-[#4f8ef7]/5">
             <span className="w-1.5 h-1.5 rounded-full bg-[#3ddc84] animate-pulse" />
-            Open Source · Apache 2.0 · by Warble Cloud
+            For data engineers, data scientists &amp; analysts · Open source by Warble Cloud
           </div>
 
           <div className="flex justify-center mb-8">
             <div className="relative w-48 h-48 sm:w-64 sm:h-64 rounded-full overflow-hidden border-4 border-[#1a2540] shadow-[0_0_50px_rgba(79,142,247,0.3)] animate-in zoom-in duration-1000">
-              <img src="/cockpit_logo.jpg" alt="Reflexion Cockpit Logo" className="w-full h-full object-cover hover:scale-110 transition-transform duration-700" />
+              <img src="/cockpit_logo.jpg" alt="" aria-hidden="true" className="w-full h-full object-cover hover:scale-110 transition-transform duration-700" />
             </div>
           </div>
 
@@ -344,13 +383,21 @@ export default function App() {
             ))}
           </h1>
 
-          <p className="text-base text-[#3a4a6a] font-mono mb-3 tracking-widest">
+          <p className="text-base text-[#7a8aa8] font-mono mb-3 tracking-widest">
             OpenFaaS · KubeRay · Argo CD · KServe · MLflow · Airflow
           </p>
 
-          <p className="text-lg sm:text-xl text-[#8898b8] max-w-2xl mx-auto mb-8 leading-relaxed">
-            A production-grade, GitOps-native MLOps platform for Kubernetes —
-            six battle-tested open-source tools, one coherent stack.
+          <p className="text-2xl sm:text-3xl font-black text-white mb-4">
+            The technical edge.
+          </p>
+
+          <p className="text-lg sm:text-xl text-[#8898b8] max-w-2xl mx-auto mb-4 leading-relaxed">
+            Frakma is Warble Cloud&apos;s dedicated ML/LLM Ops hub. The open-source FRAKMA stack runs
+            OpenFaaS, KubeRay, Argo CD, KServe, MLflow, and Airflow on Kubernetes. Deploy on EKS, AKS,
+            GKE, or your own data center, and pay only for compute and storage.
+          </p>
+          <p className="text-sm text-[#7a8aa8] font-mono mb-8">
+            {PARTNER_LINE}
           </p>
 
           {/* stat row */}
@@ -358,12 +405,16 @@ export default function App() {
             {STATS.map(s => (
               <div key={s.label} className="text-center">
                 <div className="text-2xl font-black text-white">{s.value}</div>
-                <div className="text-xs font-mono text-[#3a4a6a] mt-0.5">{s.label}</div>
+                <div className="text-xs font-mono text-[#7a8aa8] mt-0.5">{s.label}</div>
               </div>
             ))}
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-4">
+            <a href="https://play.frakma.io" target="_blank" rel="noopener noreferrer"
+              className="flex items-center gap-2 px-7 py-3 rounded-xl bg-[#4f8ef7] text-white font-bold text-sm hover:bg-[#3b7be6] transition-colors shadow-lg shadow-[#4f8ef7]/20">
+              <Globe className="w-4 h-4" /> Try play.frakma.io <ArrowRight className="w-3.5 h-3.5" />
+            </a>
             <a href="https://github.com/warble-tech/frakma-oss" target="_blank" rel="noopener noreferrer"
               className="flex items-center gap-2 px-7 py-3 rounded-xl bg-white text-[#050810] font-bold text-sm hover:bg-[#e2e8f0] transition-colors shadow-lg shadow-white/5">
               <Github className="w-4 h-4" /> View on GitHub
@@ -376,10 +427,17 @@ export default function App() {
         </div>
       </section>
 
+      {/* ── Terminal ── */}
+      <section className="px-6 pb-16 -mt-8" aria-label="Quickstart preview">
+        <div className="max-w-2xl mx-auto rounded-2xl border border-[#1a2540] bg-[#0c1120] p-5 text-left text-[#c8d4f0]">
+          <TerminalTyping lines={TERMINAL_LINES} title="frakma · quickstart" />
+        </div>
+      </section>
+
       {/* ── Logo strip ── */}
       <section className="py-10 px-6 border-y border-[#1a2540] bg-[#080d18]">
         <div className="max-w-5xl mx-auto">
-          <p className="text-center text-[10px] font-mono text-[#2a3550] uppercase tracking-widest mb-8">
+          <p className="text-center text-[10px] font-mono text-[#7a8aa8] uppercase tracking-widest mb-8">
             Built on the shoulders of these outstanding open-source projects
           </p>
           <div className="flex flex-wrap justify-center items-center gap-8">
@@ -387,7 +445,57 @@ export default function App() {
               <a key={s.name} href={s.href} target="_blank" rel="noopener noreferrer"
                 className="flex flex-col items-center gap-2 group opacity-50 hover:opacity-100 transition-opacity">
                 <s.Logo />
-                <span className="text-[10px] font-mono text-[#3a4a6a] group-hover:text-white transition-colors">{s.name}</span>
+                <span className="text-[10px] font-mono text-[#7a8aa8] group-hover:text-white transition-colors">{s.name}</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Value props ── */}
+      <section id="edge" className="py-24 px-6 border-b border-[#1a2540]">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-14">
+            <h2 className="text-4xl font-black text-white mb-4">Built for data teams</h2>
+            <p className="text-[#8898b8] max-w-2xl mx-auto leading-relaxed">
+              Research is our core. FRAKMA turns data problems into running ML/LLM capabilities
+              through a methodical approach: methodical learning at Formula speed.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {VALUE_PROPS.map(v => (
+              <div key={v.title} className="p-6 rounded-2xl border border-[#1a2540] bg-[#0c1120]">
+                <h3 className="font-bold text-white text-sm mb-2">{v.title}</h3>
+                <p className="text-[#8898b8] text-sm leading-relaxed">{v.body}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-10 p-6 rounded-2xl border border-[#4f8ef7]/30 bg-[#4f8ef7]/5 text-center">
+            <p className="text-white font-bold mb-2">See it running at play.frakma.io</p>
+            <p className="text-[#8898b8] text-sm mb-4">
+              Demo on GKE (warble-byok): Qdrant, reflexion-engine, Phoenix tracing, and warble-cli.
+            </p>
+            <a href="https://play.frakma.io" target="_blank" rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 text-[#4f8ef7] hover:text-white font-mono text-sm">
+              Open the demo <ArrowRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Warble brands ── */}
+      <section className="py-12 px-6 border-b border-[#1a2540] bg-[#080d18]">
+        <div className="max-w-6xl mx-auto">
+          <p className="text-center text-[10px] font-mono text-[#7a8aa8] uppercase tracking-widest mb-6">
+            One team, three brands · {PARTNER_LINE}
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {BRANDS.map(b => (
+              <a key={b.name} href={b.href}
+                className={`p-5 rounded-2xl border transition-colors ${b.current ? "border-[#4f8ef7]/60 bg-[#4f8ef7]/5" : "border-[#1a2540] hover:border-[#4f8ef7]/40"}`}>
+                <div className="text-white font-bold text-sm">{b.name}</div>
+                <div className="text-[#4f8ef7] font-mono text-xs mt-1">{b.pillar}</div>
+                <div className="text-[#8898b8] text-sm mt-2">{b.line}</div>
               </a>
             ))}
           </div>
@@ -398,7 +506,7 @@ export default function App() {
       <section id="vision" className="py-24 px-6 border-b border-[#1a2540]">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-16">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#1a2540] text-[10px] font-mono text-[#3a4a6a] mb-5 uppercase tracking-widest">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#1a2540] text-[10px] font-mono text-[#7a8aa8] mb-5 uppercase tracking-widest">
               <Star className="w-3 h-3" /> OSS Vision
             </div>
             <h2 className="text-4xl font-black text-white mb-4">
@@ -415,7 +523,7 @@ export default function App() {
               <div key={p.title} className="p-6 rounded-2xl border border-[#1a2540] bg-[#0c1120] hover:bg-[#0f1628] transition-colors group">
                 <div className="text-2xl mb-3">{p.icon}</div>
                 <h3 className="font-bold text-white text-sm mb-2">{p.title}</h3>
-                <p className="text-[#3a4a6a] text-sm leading-relaxed group-hover:text-[#8898b8] transition-colors">{p.body}</p>
+                <p className="text-[#7a8aa8] text-sm leading-relaxed group-hover:text-[#8898b8] transition-colors">{p.body}</p>
               </div>
             ))}
           </div>
@@ -426,11 +534,11 @@ export default function App() {
       <section id="stack" className="py-24 px-6 border-b border-[#1a2540]">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-14">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#1a2540] text-[10px] font-mono text-[#3a4a6a] mb-5 uppercase tracking-widest">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#1a2540] text-[10px] font-mono text-[#7a8aa8] mb-5 uppercase tracking-widest">
               <GitBranch className="w-3 h-3" /> The Stack
             </div>
             <h2 className="text-4xl font-black text-white mb-3">Six tools. One platform.</h2>
-            <p className="text-[#3a4a6a] font-mono text-sm">Each a best-in-class OSS project. Together, a complete MLOps system.</p>
+            <p className="text-[#7a8aa8] font-mono text-sm">Each a best-in-class OSS project. Together, a complete MLOps system.</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -456,7 +564,7 @@ export default function App() {
                     style={{ color: s.color }}>{s.letter}</span>
                 </div>
 
-                <p className="text-[#3a4a6a] text-sm leading-relaxed group-hover:text-[#8898b8] transition-colors relative">{s.desc}</p>
+                <p className="text-[#7a8aa8] text-sm leading-relaxed group-hover:text-[#8898b8] transition-colors relative">{s.desc}</p>
 
                 <div className="mt-5 flex items-center gap-1 text-xs font-mono opacity-0 group-hover:opacity-100 transition-opacity relative"
                   style={{ color: s.color }}>
@@ -468,7 +576,7 @@ export default function App() {
 
           {/* Also included */}
           <div className="mt-8">
-            <p className="text-center text-[10px] font-mono text-[#2a3550] uppercase tracking-widest mb-4">Also included</p>
+            <p className="text-center text-[10px] font-mono text-[#7a8aa8] uppercase tracking-widest mb-4">Also included</p>
             <div className="flex flex-wrap justify-center gap-2">
               {[
                 "cert-manager", "NGINX Ingress", "Prometheus", "Grafana",
@@ -476,7 +584,7 @@ export default function App() {
                 "Azure AKS", "GKE ready", "Cloudflare DNS-01 TLS",
                 "Bitnami PostgreSQL", "Azure Blob artifacts",
               ].map(t => (
-                <span key={t} className="px-3 py-1.5 rounded-lg border border-[#1a2540] text-xs text-[#3a4a6a] bg-[#0c1120] font-mono hover:text-[#8898b8] hover:border-[#2a3550] transition-colors cursor-default">
+                <span key={t} className="px-3 py-1.5 rounded-lg border border-[#1a2540] text-xs text-[#7a8aa8] bg-[#0c1120] font-mono hover:text-[#8898b8] hover:border-[#2a3550] transition-colors cursor-default">
                   {t}
                 </span>
               ))}
@@ -489,11 +597,11 @@ export default function App() {
       <section id="pipeline" className="py-24 px-6 border-b border-[#1a2540] bg-[#080d18]">
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-14">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#1a2540] text-[10px] font-mono text-[#3a4a6a] mb-5 uppercase tracking-widest">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#1a2540] text-[10px] font-mono text-[#7a8aa8] mb-5 uppercase tracking-widest">
               Pipeline
             </div>
             <h2 className="text-4xl font-black text-white mb-3">Data to production in one loop.</h2>
-            <p className="text-[#3a4a6a] text-sm font-mono">Drift detected → retrain triggered → model promoted → served. Fully automated.</p>
+            <p className="text-[#7a8aa8] text-sm font-mono">Drift detected → retrain triggered → model promoted → served. Fully automated.</p>
           </div>
 
           {/* pipeline steps */}
@@ -509,14 +617,14 @@ export default function App() {
                     {i + 1}
                   </div>
                   <div className="text-xs font-bold text-white mb-1">{step.label}</div>
-                  <div className="text-[10px] font-mono text-[#3a4a6a] leading-tight">{step.sublabel}</div>
+                  <div className="text-[10px] font-mono text-[#7a8aa8] leading-tight">{step.sublabel}</div>
                 </div>
               ))}
             </div>
           </div>
 
           {/* retrain loop arrow */}
-          <div className="mt-10 flex items-center justify-center gap-3 text-xs font-mono text-[#3a4a6a]">
+          <div className="mt-10 flex items-center justify-center gap-3 text-xs font-mono text-[#7a8aa8]">
             <div className="w-6 h-px bg-[#3a4a6a]" />
             <span className="px-3 py-1 rounded-full border border-[#1a2540] text-[10px]">drift detected → Airflow retrain DAG triggered</span>
             <div className="w-6 h-px bg-[#3a4a6a]" />
@@ -528,11 +636,11 @@ export default function App() {
       <section className="py-24 px-6 border-b border-[#1a2540]">
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-14">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#1a2540] text-[10px] font-mono text-[#3a4a6a] mb-5 uppercase tracking-widest">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#1a2540] text-[10px] font-mono text-[#7a8aa8] mb-5 uppercase tracking-widest">
               <Star className="w-3 h-3" /> Standing on giants
             </div>
             <h2 className="text-4xl font-black text-white mb-3">What inspired FRAKMA</h2>
-            <p className="text-[#3a4a6a] text-sm max-w-xl mx-auto">
+            <p className="text-[#7a8aa8] text-sm max-w-xl mx-auto">
               Every good platform is a conversation with the ones that came before. Here's what shaped our thinking.
             </p>
           </div>
@@ -545,9 +653,9 @@ export default function App() {
                 <div>
                   <div className="font-bold text-white text-sm mb-1 flex items-center gap-2">
                     {ins.name}
-                    <ExternalLink className="w-3 h-3 text-[#3a4a6a] opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <ExternalLink className="w-3 h-3 text-[#7a8aa8] opacity-0 group-hover:opacity-100 transition-opacity" />
                   </div>
-                  <p className="text-[#3a4a6a] text-sm leading-relaxed group-hover:text-[#8898b8] transition-colors">{ins.why}</p>
+                  <p className="text-[#7a8aa8] text-sm leading-relaxed group-hover:text-[#8898b8] transition-colors">{ins.why}</p>
                 </div>
               </a>
             ))}
@@ -559,11 +667,11 @@ export default function App() {
       <section id="blog" className="py-24 px-6 border-b border-[#1a2540]">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-14">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#1a2540] text-[10px] font-mono text-[#3a4a6a] mb-5 uppercase tracking-widest">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#1a2540] text-[10px] font-mono text-[#7a8aa8] mb-5 uppercase tracking-widest">
               <BookOpen className="w-3 h-3" /> Case Studies & Guides
             </div>
             <h2 className="text-4xl font-black text-white mb-3">FRAKMA in practice.</h2>
-            <p className="text-[#3a4a6a] text-sm max-w-xl mx-auto">
+            <p className="text-[#7a8aa8] text-sm max-w-xl mx-auto">
               Real patterns, real configs, real tradeoffs — from production deployments running on this stack.
             </p>
           </div>
@@ -582,7 +690,7 @@ export default function App() {
                     style={{ color: post.tagColor, background: post.tagColor + "15" }}>
                     {post.tag}
                   </span>
-                  <span className="flex items-center gap-1 text-[10px] font-mono text-[#2a3550]">
+                  <span className="flex items-center gap-1 text-[10px] font-mono text-[#7a8aa8]">
                     <Clock className="w-3 h-3" /> {post.readTime}
                   </span>
                 </div>
@@ -593,14 +701,14 @@ export default function App() {
                 </h3>
 
                 {/* summary */}
-                <p className="text-[#3a4a6a] text-xs leading-relaxed mb-5 group-hover:text-[#8898b8] transition-colors">
+                <p className="text-[#7a8aa8] text-xs leading-relaxed mb-5 group-hover:text-[#8898b8] transition-colors">
                   {post.summary}
                 </p>
 
                 {/* tool pills */}
                 <div className="flex flex-wrap gap-1.5 mt-auto">
                   {post.tools.map(t => (
-                    <span key={t} className="text-[10px] font-mono px-2 py-0.5 rounded-md border border-[#1a2540] text-[#3a4a6a] bg-[#080d18]">
+                    <span key={t} className="text-[10px] font-mono px-2 py-0.5 rounded-md border border-[#1a2540] text-[#7a8aa8] bg-[#080d18]">
                       {t}
                     </span>
                   ))}
@@ -628,11 +736,11 @@ export default function App() {
       <section id="quickstart" className="py-24 px-6 border-b border-[#1a2540] bg-[#080d18]">
         <div className="max-w-3xl mx-auto">
           <div className="text-center mb-10">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#1a2540] text-[10px] font-mono text-[#3a4a6a] mb-5 uppercase tracking-widest">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#1a2540] text-[10px] font-mono text-[#7a8aa8] mb-5 uppercase tracking-widest">
               <Terminal className="w-3 h-3" /> Quickstart
             </div>
             <h2 className="text-4xl font-black text-white mb-3">Full platform in under 30 minutes.</h2>
-            <p className="text-[#3a4a6a] text-sm">AKS or GKE. Helm + kubectl. No exotic dependencies.</p>
+            <p className="text-[#7a8aa8] text-sm">AKS or GKE. Helm + kubectl. No exotic dependencies.</p>
           </div>
 
           <div className="rounded-2xl border border-[#1a2540] bg-[#0a0e1a] overflow-hidden shadow-2xl shadow-black/40">
@@ -640,11 +748,11 @@ export default function App() {
               <div className="w-2.5 h-2.5 rounded-full bg-[#f43f5e]" />
               <div className="w-2.5 h-2.5 rounded-full bg-[#fbbf24]" />
               <div className="w-2.5 h-2.5 rounded-full bg-[#3ddc84]" />
-              <span className="ml-2 text-xs font-mono text-[#3a4a6a]">bash — frakma bootstrap</span>
+              <span className="ml-2 text-xs font-mono text-[#7a8aa8]">bash — frakma bootstrap</span>
             </div>
             <pre className="p-6 text-sm font-mono text-[#c8d4f0] leading-7 overflow-x-auto">
               {QUICKSTART.split("\n").map((line, i) => {
-                if (line.startsWith("#")) return <div key={i}><span className="text-[#2a3550]">{line}</span></div>;
+                if (line.startsWith("#")) return <div key={i}><span className="text-[#7a8aa8]">{line}</span></div>;
                 if (line === "") return <div key={i}>&nbsp;</div>;
                 const cmd = line.split(" ")[0];
                 const rest = line.slice(cmd.length);
@@ -675,7 +783,7 @@ export default function App() {
       {/* ── Built by Warble ── */}
       <section className="py-24 px-6 border-b border-[#1a2540]">
         <div className="max-w-4xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#1a2540] text-[10px] font-mono text-[#3a4a6a] mb-6 uppercase tracking-widest">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#1a2540] text-[10px] font-mono text-[#7a8aa8] mb-6 uppercase tracking-widest">
             <Globe className="w-3 h-3" /> Commercial platform
           </div>
           <h2 className="text-4xl font-black mb-4">
@@ -686,7 +794,7 @@ export default function App() {
               ))}
               <span className="text-white">.</span>
             </h2>
-          <p className="text-[#3a4a6a] mb-12 max-w-xl mx-auto leading-relaxed">
+          <p className="text-[#7a8aa8] mb-12 max-w-xl mx-auto leading-relaxed">
             Production AIOps and MLOps products, running in real customer environments,
             powered by the open-source stack you can inspect and run yourself.
           </p>
@@ -701,12 +809,12 @@ export default function App() {
                 <div className="absolute top-0 left-0 right-0 h-px opacity-60"
                   style={{ background: `linear-gradient(to right, transparent, ${p.color}, transparent)` }} />
                 <div className="font-bold text-sm mb-2" style={{ color: p.color }}>{p.name}</div>
-                <div className="text-xs text-[#3a4a6a] leading-relaxed group-hover:text-[#8898b8] transition-colors">{p.desc}</div>
+                <div className="text-xs text-[#7a8aa8] leading-relaxed group-hover:text-[#8898b8] transition-colors">{p.desc}</div>
               </a>
             ))}
           </div>
           <a href="https://warblecloud.com" target="_blank" rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 text-sm font-mono text-[#3a4a6a] hover:text-white transition-colors">
+            className="inline-flex items-center gap-2 text-sm font-mono text-[#7a8aa8] hover:text-white transition-colors">
             warblecloud.com <ExternalLink className="w-3.5 h-3.5" />
           </a>
         </div>
@@ -745,7 +853,7 @@ export default function App() {
 
       {/* ── Footer ── */}
       <footer className="py-10 px-6 bg-[#080d18]">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6 text-xs font-mono text-[#3a4a6a]">
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6 text-xs font-mono text-[#7a8aa8]">
           <div className="flex items-center gap-4">
             <span className="font-black tracking-widest text-sm">
               {"FRAKMA".split("").map((l, i) => (
