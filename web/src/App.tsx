@@ -269,6 +269,21 @@ kubectl apply -f platform/argocd/app-of-apps.yaml -n argocd
 # 3. Deploy your first model with the WarbleApp CRD
 kubectl apply -f operator/api/v1alpha1/example-warbleapp.yaml`;
 
+/* ─── Value props (founder positioning) ─── */
+const VALUE_PROPS = [
+  { title: "ML/LLM Ops on Kubernetes", body: "Training, registry, serving, and pipelines wired together with GitOps on the cluster you already run." },
+  { title: "LLM and agent workloads", body: "Retrieval with Qdrant, Actor/Critic agents with reflexion-engine, and Phoenix tracing so you can see what the model did." },
+  { title: "Open-source foundation", body: "Built on OpenFaaS, KubeRay, Argo CD, KServe, MLflow, and Airflow. Use the whole stack or only the layers you need." },
+  { title: "Engineering for hard problems", body: "A small specialist team for the complex technical challenges that generic platforms leave to you." },
+];
+
+/* ─── The three Warble brands ─── */
+const BRANDS = [
+  { name: "WarbleCloud.com", pillar: "Scalable Infrastructure", line: "The bedrock of your operations.", href: "https://warblecloud.com", current: false },
+  { name: "WarbleCloud.ai", pillar: "Intelligent Innovation", line: "The brain of the operation.", href: "https://warblecloud.ai", current: false },
+  { name: "Frakma.io", pillar: "Specialized Engineering", line: "The technical edge.", href: "https://frakma.io", current: true },
+];
+
 /* ─── Stat pills ─── */
 const STATS = [
   { value: "6", label: "OSS tools" },
@@ -328,7 +343,7 @@ export default function App() {
         <div className="relative max-w-5xl mx-auto">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#1a2540] text-xs font-mono text-[#4f8ef7] mb-8 bg-[#4f8ef7]/5">
             <span className="w-1.5 h-1.5 rounded-full bg-[#3ddc84] animate-pulse" />
-            Open Source · Apache 2.0 · by Warble Cloud
+            Specialized Engineering · ML/LLM Ops by Warble Cloud
           </div>
 
           <div className="flex justify-center mb-8">
@@ -348,9 +363,16 @@ export default function App() {
             OpenFaaS · KubeRay · Argo CD · KServe · MLflow · Airflow
           </p>
 
-          <p className="text-lg sm:text-xl text-[#8898b8] max-w-2xl mx-auto mb-8 leading-relaxed">
-            A production-grade, GitOps-native MLOps platform for Kubernetes —
-            six battle-tested open-source tools, one coherent stack.
+          <p className="text-2xl sm:text-3xl font-black text-white mb-4">
+            The technical edge.
+          </p>
+
+          <p className="text-lg sm:text-xl text-[#8898b8] max-w-2xl mx-auto mb-4 leading-relaxed">
+            Frakma is Warble Cloud&apos;s dedicated ML/LLM Ops hub, delivering precision-engineered
+            solutions for complex technical challenges.
+          </p>
+          <p className="text-sm text-[#3a4a6a] font-mono mb-8">
+            Warble Cloud is an AAIF and Linux Foundation Silver Member.
           </p>
 
           {/* stat row */}
@@ -364,6 +386,10 @@ export default function App() {
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-4">
+            <a href="https://play.frakma.io" target="_blank" rel="noopener noreferrer"
+              className="flex items-center gap-2 px-7 py-3 rounded-xl bg-[#4f8ef7] text-white font-bold text-sm hover:bg-[#3b7be6] transition-colors shadow-lg shadow-[#4f8ef7]/20">
+              <Globe className="w-4 h-4" /> Try play.frakma.io <ArrowRight className="w-3.5 h-3.5" />
+            </a>
             <a href="https://github.com/warble-tech/frakma-oss" target="_blank" rel="noopener noreferrer"
               className="flex items-center gap-2 px-7 py-3 rounded-xl bg-white text-[#050810] font-bold text-sm hover:bg-[#e2e8f0] transition-colors shadow-lg shadow-white/5">
               <Github className="w-4 h-4" /> View on GitHub
@@ -388,6 +414,56 @@ export default function App() {
                 className="flex flex-col items-center gap-2 group opacity-50 hover:opacity-100 transition-opacity">
                 <s.Logo />
                 <span className="text-[10px] font-mono text-[#3a4a6a] group-hover:text-white transition-colors">{s.name}</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Value props ── */}
+      <section id="edge" className="py-24 px-6 border-b border-[#1a2540]">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-14">
+            <h2 className="text-4xl font-black text-white mb-4">Precision-engineered ML/LLM Ops</h2>
+            <p className="text-[#8898b8] max-w-2xl mx-auto leading-relaxed">
+              The specialist layer of Warble Cloud: the engineering that gets models and agents
+              from a notebook to a cluster you can operate.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {VALUE_PROPS.map(v => (
+              <div key={v.title} className="p-6 rounded-2xl border border-[#1a2540] bg-[#0c1120]">
+                <h3 className="font-bold text-white text-sm mb-2">{v.title}</h3>
+                <p className="text-[#8898b8] text-sm leading-relaxed">{v.body}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-10 p-6 rounded-2xl border border-[#4f8ef7]/30 bg-[#4f8ef7]/5 text-center">
+            <p className="text-white font-bold mb-2">See it running at play.frakma.io</p>
+            <p className="text-[#8898b8] text-sm mb-4">
+              Demo on GKE (warble-byok): Qdrant, reflexion-engine, Phoenix tracing, and warble-cli.
+            </p>
+            <a href="https://play.frakma.io" target="_blank" rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 text-[#4f8ef7] hover:text-white font-mono text-sm">
+              Open the demo <ArrowRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Warble brands ── */}
+      <section className="py-12 px-6 border-b border-[#1a2540] bg-[#080d18]">
+        <div className="max-w-6xl mx-auto">
+          <p className="text-center text-[10px] font-mono text-[#3a4a6a] uppercase tracking-widest mb-6">
+            One team, three brands · Warble Cloud is an AAIF and Linux Foundation Silver Member
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {BRANDS.map(b => (
+              <a key={b.name} href={b.href}
+                className={`p-5 rounded-2xl border transition-colors ${b.current ? "border-[#4f8ef7]/60 bg-[#4f8ef7]/5" : "border-[#1a2540] hover:border-[#4f8ef7]/40"}`}>
+                <div className="text-white font-bold text-sm">{b.name}</div>
+                <div className="text-[#4f8ef7] font-mono text-xs mt-1">{b.pillar}</div>
+                <div className="text-[#8898b8] text-sm mt-2">{b.line}</div>
               </a>
             ))}
           </div>
