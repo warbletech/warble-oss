@@ -1,5 +1,5 @@
 {
-  "_note": "Status reflects a read-only kubectl check of warble-byok on 2026-10-23. 'live' = publicly reachable URL; 'running' = pod healthy in-cluster, public route pending; 'coming-soon' = not running. Update when state changes. Issue links are kept for maintainers only and are not rendered, because the repos are private.",
+  "_note": "Status reflects a read-only kubectl check of warble-byok on 2026-10-23. 'live' = publicly reachable URL; 'running' = pod healthy in-cluster, public route pending (hosts behind Cloudflare Access, warble-gcp-v3.0 #45; flip to live after rollout); 'coming-soon' = not running. Update when state changes. Issue links are kept for maintainers only and are not rendered, because the repos are private.",
   "services": [
     {
       "id": "reflexion-engine",
@@ -7,7 +7,7 @@
       "issue": "https://github.com/warbletech/warble-gcp-v3.0/issues/3",
       "description": "Agent reflexion service (Postgres + Redis backed) deployed to the warble-byok GKE cluster.",
       "status": "running",
-      "url": "https://reflexion.play.frakma.io/"
+      "url": "https://reflexion-play.frakma.io/"
     },
     {
       "id": "phoenix",
@@ -15,7 +15,7 @@
       "issue": "https://github.com/warbletech/warble-gcp-v3.0/issues/4",
       "description": "Open-source LLM observability and tracing UI (OTLP on 4317/4318).",
       "status": "running",
-      "url": "https://phoenix.play.frakma.io/"
+      "url": "https://phoenix-play.frakma.io/"
     },
     {
       "id": "qdrant",
