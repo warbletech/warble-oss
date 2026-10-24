@@ -1,0 +1,35 @@
+name: merge-conflict-guard
+
+on:
+  push:
+    branches: [main]
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Report only (no push/label/comment)
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: merge-conflict-guard-${{ github.event.pull_request.number || 'all' }}
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # No actions/checkout of PR code: the action only runs git fetch/merge/rebase
+      # in a temp dir with hooks disabled, and never executes PR code.
+      - uses: warbletech/conflict-guard-action@v1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          label: merge-conflict
+          strategy: merge
+          dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run || 'false' }}
