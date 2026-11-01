@@ -35,3 +35,15 @@ Local demo: `MOCK_FAIL=phoenix MOCK_SLOW=reflexion-engine node scripts/mock-stat
 | Light | Dark |
 | --- | --- |
 | ![status, light](docs/screenshots/status-light.png) | ![status, dark](docs/screenshots/status-dark.png) |
+
+## Health gauges and quota (warble-gcp-v3.0#90)
+
+`src/Gauges.js` shows one Arco circle `<Progress type="circle">` for each of the three probes (qdrant, reflexion-engine, phoenix). The gauges are driven only by the poller results above, never by a response body.
+- **Ring color:** the ring is full once a service has been checked, and its Arco `status` shows the state: up is `success`, up (slow) is `warning`, down is `error` (danger). While the first check is still running, the ring is empty.
+- **Text:** `formatText` shows the state label (up / up (slow) / down), so the circle never contains a number or "%".
+- **Under each circle:** a fraction over the last 10 polls, for example "9/10 checks up". It's never a percent.
+- **Quota card:** shows only the text "Not published". There's no gauge, percent or spend figure.
+
+| Light | Dark |
+| --- | --- |
+| ![gauges, light](docs/screenshots/gauges-light.png) | ![gauges, dark](docs/screenshots/gauges-dark.png) |

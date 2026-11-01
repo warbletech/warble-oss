@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPoller } from "./poller.js";
-import { Layout, Menu, Card, Tag, Table, Typography, Button, Space, Link, Switch } from "@arco-design/web-react";
+import { makeGauges, HISTORY } from "./Gauges.js";
+import { Layout, Menu, Card, Tag, Table, Typography, Button, Space, Link, Switch, Progress, Grid } from "@arco-design/web-react";
 import { initialTheme, applyTheme, saveTheme, STATUS_COLOR } from "./themeMode.js";
 import { STATUS_CHECKS, CHARTS, IMAGE, helmPull, dockerPull } from "./data.js";
 
+const { HealthGauges, QuotaCard } = makeGauges({ Card, Progress, Typography, Space, Grid });
 const { Header, Sider, Content, Footer } = Layout;
 const { Title, Paragraph, Text } = Typography;
 const PAGES = { status: "Status", charts: "Charts", image: "Image" };
@@ -13,12 +15,12 @@ const pageFromHash = () => {
 };
 
 function useStatus() {
-  const [rows, setRows] = useState(STATUS_CHECKS.map((c) => ({ ...c, state: "checking", code: null, latencyMs: null, checkedAt: null })));
+  const [rows, setRows] = useState(STATUS_CHECKS.map((c) => ({ ...c, state: "checking", code: null, latencyMs: null, checkedAt: null, history: [] })));
   const poller = useRef(null);
   useEffect(() => {
     poller.current = createPoller({
       checks: STATUS_CHECKS,
-      onResult: (id, r) => setRows((rs) => rs.map((x) => (x.id === id ? { ...x, ...r } : x))),
+      onResult: (id, r) => setRows((rs) => rs.map((x) => (x.id === id ? { ...x, ...r, history: [...x.history, r.up].slice(-HISTORY) } : x))),
     });
     return () => poller.current.stop();
   }, []);
@@ -42,9 +44,13 @@ function StatusPage() {
     { title: "Status", dataIndex: "state", render: (s) => <StatusTag state={s} /> },
   ];
   return (
-    <Card title="Service status (every 15 s, only HTTP 200 is up)" extra={<Button size="small" onClick={recheck}>Re-check</Button>}>
-      <Table rowKey="id" columns={columns} data={rows} pagination={false} />
-    </Card>
+    <Space direction="vertical" size="large" style={{ width: "100%" }}>
+      <HealthGauges rows={rows} />
+      <Card title="Service status (every 15 s, only HTTP 200 is up)" extra={<Button size="small" onClick={recheck}>Re-check</Button>}>
+        <Table rowKey="id" columns={columns} data={rows} pagination={false} />
+      </Card>
+      <QuotaCard />
+    </Space>
   );
 }
 
