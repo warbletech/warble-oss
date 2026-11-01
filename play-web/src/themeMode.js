@@ -21,8 +21,8 @@ export function saveTheme(storage, mode) {
 
 // Status -> Arco semantic token (no hex). Used as the Tag color.
 export const STATUS_COLOR = {
-  ok: "rgb(var(--success-6))",
+  up: "rgb(var(--success-6))",
   degraded: "rgb(var(--warning-6))",
-  error: "rgb(var(--danger-6))",
+  down: "rgb(var(--danger-6))",
   checking: "rgb(var(--gray-6))",
 };

@@ -18,3 +18,20 @@ npm run preview                         # http://localhost:4173, /status proxied
 
 The `Dockerfile` serves `dist/` with nginx on :80 with `/healthz`, matching the live `play-frakma-web` Deployment.
 License notes: `THIRD_PARTY_NOTICES.md`; the image also ships Arco's LICENSE under `/licenses/`.
+
+## Status polling (warble-gcp-v3.0#89)
+
+`src/poller.js` checks `/status/qdrant`, `/status/reflexion-engine` and `/status/phoenix` (same origin, paths unchanged):
+- **Every 15 s.** No requests overlap: a tick, or a Re-check click, is skipped while the previous round is still in flight.
+- **Timeout:** each request is aborted after 10 s by an AbortController.
+- **Hidden tab:** polling pauses while the tab is hidden and refreshes immediately when it's visible again.
+- **Only HTTP 200 is up.** 3xx, 4xx, 5xx, network errors and timeouts all count as down.
+- **Request options:** `cache: "no-store"` and `redirect: "manual"`. With manual redirects, a redirect comes back as an `opaqueredirect` response (shown as "redirect"), so a redirect to some 200 page can never count as up.
+- **Response bodies are never read.** The stream is cancelled, and the page shows only the HTTP code, up/down, latency and last-checked time.
+- **`up (slow)`** (Arco warning color) means a 200 that took more than 3 s. It's still up.
+
+Local demo: `MOCK_FAIL=phoenix MOCK_SLOW=reflexion-engine node scripts/mock-status.mjs & npm run preview`.
+
+| Light | Dark |
+| --- | --- |
+| ![status, light](docs/screenshots/status-light.png) | ![status, dark](docs/screenshots/status-dark.png) |
