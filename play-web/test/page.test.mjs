@@ -17,6 +17,19 @@ test("statuses are valid and coming-soon entries have no link", () => {
     if (s.status === "coming-soon") assert.equal(s.url, null);
   }
 });
+const withRoutesLive = (v, fn) => {
+  const prev = process.env.ROUTES_LIVE;
+  if (v === undefined) delete process.env.ROUTES_LIVE; else process.env.ROUTES_LIVE = v;
+  try { return fn(); } finally {
+    if (prev === undefined) delete process.env.ROUTES_LIVE; else process.env.ROUTES_LIVE = prev;
+  }
+};
 test("running-but-unrouted services are not linked unless ROUTES_LIVE=1", () => {
-  assert.doesNotMatch(html, /href="https:\/\/(reflexion|phoenix)\.play\.frakma\.io/);
+  const unrouted = withRoutesLive(undefined, () => render(cfg));
+  assert.doesNotMatch(unrouted, /href="https:\/\/(reflexion|phoenix)-play\.frakma\.io/);
+});
+test("ROUTES_LIVE=1 links running services at their single-level -play hosts", () => {
+  const live = withRoutesLive("1", () => render(cfg));
+  assert.match(live, /href="https:\/\/reflexion-play\.frakma\.io\/"/);
+  assert.match(live, /href="https:\/\/phoenix-play\.frakma\.io\/"/);
 });
