@@ -61,3 +61,25 @@ The **Graphs** menu item shows two empty VChart line charts, Requests and Latenc
 | Light | Dark |
 | --- | --- |
 | ![graphs, light](docs/screenshots/graphs-light.png) | ![graphs, dark](docs/screenshots/graphs-dark.png) |
+
+## Traces and Remediation (warble-gcp-v3.0#93)
+
+- **Traces:** an empty Arco state, "No traces published yet." The page makes no requests.
+- **Remediation:** a read-only Arco Table of sample proposals from `src/remediation-samples.js`. It's labelled "sample data" and has these columns: finding, target kind/name (text only), generator (rules or LLM), state `proposal`, and source `sample`.
+  - It has no manifests or patch bodies and no apply, approve or other buttons or links.
+  - It sends no requests. Nothing in `src/` sends POST, PUT, PATCH or DELETE.
+- **Menu icons:** these are stock Arco icons (`@arco-design/web-react/icon`). They'll be replaced by the custom Trace and Remediation icons from warble-gcp-v3.0#88 (`src/icons/`) once that lands.
+
+### Registry scan (`npm run scan`, also in `npm test` and CI)
+`scripts/scan-registry.mjs` scans `src/`, `dist/`, `docs/`, this README, `index.html` and `THIRD_PARTY_NOTICES.md`. It fails on any of these:
+1. **Pulls:** a `docker`, `podman`, `nerdctl`, `helm`, `oras` or `crane` `pull`, with or without `oci://`, from the frakma registry host or any host nested under it.
+2. **Nested registry hostnames, anywhere in the text:** a host that ends in the registry host as a suffix, or a host under the frakma domain with a label starting with "registry" that isn't the registry host itself.
+3. **Any other mention of the registry host,** unless the line says it fails TLS.
+
+Hostnames are written out in the comment at the top of the script and in `test/scan.test.mjs`. They're left out of this README because the README is scanned too.
+
+The one sentence the scan allows: registry.frakma.io fails the TLS certificate check, so pull images and charts from ghcr.io instead.
+
+| Traces | Remediation (light) | Remediation (dark) |
+| --- | --- | --- |
+| ![traces](docs/screenshots/traces-light.png) | ![remediation, light](docs/screenshots/remediation-light.png) | ![remediation, dark](docs/screenshots/remediation-dark.png) |
