@@ -47,3 +47,17 @@ Local demo: `MOCK_FAIL=phoenix MOCK_SLOW=reflexion-engine node scripts/mock-stat
 | Light | Dark |
 | --- | --- |
 | ![gauges, light](docs/screenshots/gauges-light.png) | ![gauges, dark](docs/screenshots/gauges-dark.png) |
+
+## Graphs (warble-gcp-v3.0#91)
+
+The **Graphs** menu item shows two empty VChart line charts, Requests and Latency.
+- **Loading:** they're loaded with `React.lazy` from `src/Charts.jsx`. The chart code is a separate chunk that's fetched only when Graphs is opened, and an Arco Skeleton shows while it loads.
+- **Smaller chunk:** VChart is loaded on demand, registering only the core, the line chart and two axes. That makes the chunk about 323 KiB gzip instead of about 567 KiB.
+- **Theme:** `@visactor/vchart-arco-theme` reads the Arco tokens and follows `body[arco-theme]`, so the charts switch with the light/dark toggle.
+- **Empty data:** the value axis has no tick labels, so no default 0..1 scale is drawn. The empty state reads "No data yet. Metrics feed (GET /status/metrics) is not published."
+- **Future feed:** `GET /status/metrics` is not implemented. Nothing fetches it, and Prometheus isn't proxied.
+- **Budget:** `npm run size` (also checked in `npm test` and CI) fails if the initial entry JS, not counting lazy chunks, is over 180 KiB gzip.
+
+| Light | Dark |
+| --- | --- |
+| ![graphs, light](docs/screenshots/graphs-light.png) | ![graphs, dark](docs/screenshots/graphs-dark.png) |

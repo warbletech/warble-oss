@@ -1,14 +1,17 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { createPoller } from "./poller.js";
 import { makeGauges, HISTORY } from "./Gauges.js";
-import { Layout, Menu, Card, Tag, Table, Typography, Button, Space, Link, Switch, Progress, Grid } from "@arco-design/web-react";
+import { Layout, Menu, Card, Tag, Table, Typography, Button, Space, Link, Switch, Progress, Grid, Empty, Skeleton } from "@arco-design/web-react";
+
+// Separate chunk, loaded only when the Graphs page is shown.
+const Charts = lazy(() => import("./Charts.jsx"));
 import { initialTheme, applyTheme, saveTheme, STATUS_COLOR } from "./themeMode.js";
 import { STATUS_CHECKS, CHARTS, IMAGE, helmPull, dockerPull } from "./data.js";
 
 const { HealthGauges, QuotaCard } = makeGauges({ Card, Progress, Typography, Space, Grid });
 const { Header, Sider, Content, Footer } = Layout;
 const { Title, Paragraph, Text } = Typography;
-const PAGES = { status: "Status", charts: "Charts", image: "Image" };
+const PAGES = { status: "Status", graphs: "Graphs", charts: "Charts", image: "Image" };
 const pageFromHash = () => {
   const h = window.location.hash.replace("#", "");
   return PAGES[h] ? h : "status";
@@ -112,6 +115,11 @@ export default function App() {
             Services from the Warble v3.0 stack on the <Text code>warble-byok</Text> GKE cluster (us-central1).
           </Paragraph>
           {page === "status" && <StatusPage />}
+          {page === "graphs" && (
+            <Suspense fallback={<Card><Skeleton animation text={{ rows: 6 }} /></Card>}>
+              <Charts Card={Card} Empty={Empty} Grid={Grid} />
+            </Suspense>
+          )}
           {page === "charts" && <ChartsPage />}
           {page === "image" && <ImagePage />}
         </Content>
