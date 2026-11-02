@@ -41,15 +41,15 @@ spec:
               type: object
               required: [embedder, vectorStore, generator]
               properties:
-                embedder:    { type: object, x-kubernetes-preserve-unknown-fields: true }
-                generator:   { type: object, x-kubernetes-preserve-unknown-fields: true }
-                retriever:   { type: object, x-kubernetes-preserve-unknown-fields: true }
-                vectorStore: { type: object, x-kubernetes-preserve-unknown-fields: true }
+                embedder: {type: object, x-kubernetes-preserve-unknown-fields: true}
+                generator: {type: object, x-kubernetes-preserve-unknown-fields: true}
+                retriever: {type: object, x-kubernetes-preserve-unknown-fields: true}
+                vectorStore: {type: object, x-kubernetes-preserve-unknown-fields: true}
                 knowledgeBases:
                   type: array
-                  items: { type: object, x-kubernetes-preserve-unknown-fields: true }
-                systemPrompt: { type: string }
-                serveAs:     { type: object, x-kubernetes-preserve-unknown-fields: true }
+                  items: {type: object, x-kubernetes-preserve-unknown-fields: true}
+                systemPrompt: {type: string}
+                serveAs: {type: object, x-kubernetes-preserve-unknown-fields: true}
             status:
               type: object
               x-kubernetes-preserve-unknown-fields: true

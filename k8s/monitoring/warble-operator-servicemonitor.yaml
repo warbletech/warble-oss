@@ -3,9 +3,9 @@ kind: Service
 metadata:
   name: warble-operator-metrics
   namespace: warble-system
-  labels: { app: warble-operator }
+  labels: {app: warble-operator}
 spec:
-  selector: { app: warble-operator }
+  selector: {app: warble-operator}
   ports:
     - name: metrics
       port: 8080
@@ -22,7 +22,7 @@ spec:
   namespaceSelector:
     matchNames: [warble-system]
   selector:
-    matchLabels: { app: warble-operator }
+    matchLabels: {app: warble-operator}
   endpoints:
     - port: metrics
       interval: 30s

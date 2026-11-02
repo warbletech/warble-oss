@@ -43,8 +43,15 @@ jobs:
 
       - name: Validate standard k8s manifests
         run: |
-          find k8s -name "*.yaml" -o -name "*.yml" | \
-          grep -v "crd\|warbleapp\|alertmanager\|prometheusrule\|servicemonitor" | \
+          # kubeconform validates Kubernetes resources. k8s/dex-values.yaml and
+          # k8s/infisical/values.yaml are Helm values and have no kind, so they
+          # are not resources. Every file that declares kind is still checked
+          # with -strict against the Kubernetes 1.30 schemas. CRD, WarbleApp,
+          # Alertmanager, PrometheusRule, and ServiceMonitor paths stay
+          # excluded, as before. yamllint still lints the Helm value files.
+          find k8s -type f \( -name '*.yaml' -o -name '*.yml' \) -print0 | \
+          xargs -0 grep -l '^kind:' | \
+          grep -v 'crd\|warbleapp\|alertmanager\|prometheusrule\|servicemonitor' | \
           xargs kubeconform -strict -ignore-missing-schemas \
             -kubernetes-version 1.30.0 -summary
 

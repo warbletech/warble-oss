@@ -34,5 +34,5 @@ spec:
                   time.sleep(2)
               time.sleep(3600)
           resources:
-            requests: { cpu: 50m, memory: 32Mi }
-            limits:   { cpu: 100m, memory: 64Mi }
+            requests: {cpu: 50m, memory: 32Mi}
+            limits: {cpu: 100m, memory: 64Mi}

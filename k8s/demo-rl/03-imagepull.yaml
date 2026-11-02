@@ -22,4 +22,4 @@ spec:
         - name: main
           image: nginx:this-tag-does-not-exist-9999
           resources:
-            requests: { cpu: 10m, memory: 16Mi }
+            requests: {cpu: 10m, memory: 16Mi}

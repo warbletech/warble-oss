@@ -31,5 +31,5 @@ spec:
             periodSeconds: 10
             failureThreshold: 3
           resources:
-            requests: { cpu: 10m, memory: 16Mi }
-            limits:   { cpu: 50m, memory: 64Mi }
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {cpu: 50m, memory: 64Mi}
