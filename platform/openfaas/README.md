@@ -5,7 +5,7 @@ Hosted on two public hostnames with very different access control:
 
 | Hostname              | Purpose                            | Auth                       |
 | --------------------- | ---------------------------------- | -------------------------- |
-| `faas.frakma.io`      | Admin UI, function deploy/delete   | **Dex (Google Workspace)** via oauth2-proxy |
+| `faas.frakma.io`      | Admin UI, function deploy/delete   | **Dex (Google Workspace)** via oauth2-proxy + injected gateway basic-auth |
 | `functions.frakma.io` | Public function invocation         | None — `/function/*` only |
 
 Plus an internal Kubernetes-only `gateway.openfaas:8080` Service for any
@@ -69,7 +69,9 @@ helm repo add oauth2-proxy https://oauth2-proxy.github.io/manifests
 helm --kube-context warble-oss upgrade --install oauth2-proxy `
   oauth2-proxy/oauth2-proxy -n openfaas -f oauth2-proxy/values.yaml
 
-# 4. Two ingresses
+# 4. Gateway Authorization header Secret (derived from `basic-auth`;
+#    see "Gateway basic-auth" below) + two ingresses
+kubectl --context warble-oss apply -f oauth2-proxy/gateway-auth-externalsecret.yaml
 kubectl --context warble-oss apply -f oauth2-proxy/ingress.yaml
 kubectl --context warble-oss apply -f ingress-functions.yaml
 ```
@@ -143,30 +145,81 @@ If you need the Function CRD pattern (declarative GitOps friendly), enable
 the operator by re-helming with `operator.create: true` and re-running the
 install. That's a larger change — punt until needed.
 
-## Why no gateway basic-auth
+## Gateway basic-auth (two gates)
 
-The chart's default `generateBasicAuth: true` puts an `Authorization: Basic`
-gate on the gateway itself — including the UI, function deploy/delete, and
-the system endpoints. That fights with oauth2-proxy: after Dex login, the
-gateway STILL returns 401 because oauth2-proxy doesn't inject the basic-auth
-header.
+Since warbletech/aviika-llm#5 the gateway enforces basic-auth again
+(`generateBasicAuth: true`, `basic_auth: true` in [values.yaml](values.yaml)):
 
-We resolved this 2026-05-20 by setting `generateBasicAuth: false` in
-[values.yaml](values.yaml). **oauth2-proxy is now the sole admin gate**.
-This is safe because:
+- **Humans** (`faas.frakma.io`): Dex via oauth2-proxy. After a valid Dex
+  session, oauth2-proxy injects `Authorization: Basic ...` on the upstream
+  request (alpha config `injectRequestHeaders`, see
+  [oauth2-proxy/values.yaml](oauth2-proxy/values.yaml)). Unauthenticated
+  requests never reach the gateway, and any client-sent `Authorization`
+  header is stripped. No password prompt in the browser.
+- **In-cluster callers** (`gateway.openfaas:8080`): must present basic-auth;
+  anonymous `/system/*` calls get 401.
+- `functions.frakma.io` (`/function/*`, `/async-function/*`) is unaffected —
+  OpenFaaS doesn't apply basic-auth to invocation paths.
 
-- Only `@warblecloud.com` Google Workspace accounts pass Dex's hostedDomains
-  filter.
-- The gateway's ClusterIP service is internal-only; no public exposure
-  without oauth2-proxy in front.
-- The `openfaas-fn` namespace is read-only to all functions (they can't
-  reach the gateway's admin paths).
+The header value comes from Secret `openfaas-gateway-authz`, which
+external-secrets derives from the existing `basic-auth` Secret
+([oauth2-proxy/gateway-auth-externalsecret.yaml](oauth2-proxy/gateway-auth-externalsecret.yaml),
+`kubernetes` provider, RBAC limited to that one Secret). No secret values in git.
 
-If you ever want both Dex AND basic-auth (defence-in-depth), the missing
-piece is wiring oauth2-proxy to inject `Authorization: Basic ...` on every
-upstream request after successful Dex authn. That requires the
-`inject_request_headers` config-file syntax in oauth2-proxy v7.7+. Not
-worth the complexity for v0.
+### Rollout runbook (one-time)
+
+Order matters — enforce basic-auth on the gateway LAST.
+
+```bash
+CTX=warble-oss
+# 0. basic-auth Secret must exist. The chart only creates it on a FRESH
+#    install (pre-install hook); the live release was installed with it off.
+kubectl --context $CTX -n openfaas get secret basic-auth \
+  || kubectl --context $CTX -n openfaas create secret generic basic-auth \
+       --from-literal=basic-auth-user=admin \
+       --from-literal=basic-auth-password="$(openssl rand -hex 24)"
+
+# 1. Derived header Secret (SA + Role + SecretStore + ExternalSecret)
+kubectl --context $CTX apply -f oauth2-proxy/gateway-auth-externalsecret.yaml
+kubectl --context $CTX -n openfaas get externalsecret openfaas-gateway-authz  # STATUS SecretSynced
+
+# 2. oauth2-proxy -> alpha config + header injection (gateway still open, so harmless)
+helm --kube-context $CTX upgrade --install oauth2-proxy oauth2-proxy/oauth2-proxy \
+  -n openfaas --version '7.7.*' -f oauth2-proxy/values.yaml
+kubectl --context $CTX -n openfaas rollout status deploy/oauth2-proxy
+#    Check https://faas.frakma.io/ui/ still works BEFORE step 3.
+
+# 3. Enforce basic-auth on the gateway
+helm --kube-context $CTX upgrade openfaas openfaas/openfaas -n openfaas -f values.yaml
+kubectl --context $CTX -n openfaas rollout status deploy/gateway
+```
+
+### Verify (acceptance criteria)
+
+```bash
+# Browser: https://faas.frakma.io/ui/ -> Dex/Google sign-in -> UI, no password prompt.
+
+# In-cluster anonymous call -> expect 401
+kubectl --context $CTX -n openfaas-fn run authz-probe --rm -i --restart=Never \
+  --image=curlimages/curl -- -s -o /dev/null -w '%{http_code}\n' \
+  http://gateway.openfaas.svc.cluster.local:8080/system/functions
+
+# Public invocation still open -> expect 200
+curl -s -o /dev/null -w '%{http_code}\n' https://functions.frakma.io/function/<fn>
+```
+
+### Rollback
+
+Set `basic_auth: false` in [values.yaml](values.yaml) and re-run step 3.
+oauth2-proxy injecting a header the gateway ignores is harmless, so steps
+1–2 can stay. If oauth2-proxy itself fails to start, `helm rollback
+oauth2-proxy -n openfaas`.
+
+### Password rotation
+
+Update `basic-auth`, then force-sync the ExternalSecret (see comment in
+gateway-auth-externalsecret.yaml), `rollout restart deploy/oauth2-proxy`,
+and restart gateway/queue-worker so they re-read the mounted Secret.
 
 ## Deploying a function
 
