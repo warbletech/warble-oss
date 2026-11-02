@@ -28,7 +28,7 @@ export default function CockpitPortal({ onBack }: { onBack: () => void }) {
         setLogs(prev => [...prev, F1_LOGS[i]]);
         i++;
       } else {
-        setLogs(prev => [...prev.slice(1), `[LIVE] Processing sector ${Math.floor(Math.random() * 3) + 1} micro-sector times...`]);
+        setLogs(prev => [...prev.slice(1), `[SIM] Processing sector ${Math.floor(Math.random() * 3) + 1} micro-sector times...`]);
       }
     }, 1500);
     return () => clearInterval(interval);

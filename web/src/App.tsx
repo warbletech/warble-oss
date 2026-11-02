@@ -6,7 +6,7 @@ import TerminalTyping from "./TerminalTyping";
 import ComingSoonPopup from "./ComingSoonPopup";
 
 const PARTNER_LINE =
-  "Proud member of the Agentic AI Foundation (AAIF) and Silver Member of the Linux Foundation.";
+  "Warble Cloud is a Silver Member of the Linux Foundation and the Agentic AI Foundation (AAIF).";
 
 const TERMINAL_LINES = [
   "helm install argocd argo/argo-cd -n argocd",
@@ -136,7 +136,7 @@ const STACK = [
   {
     letter: "A", name: "Airflow", color: "#fbbf24",
     role: "Pipeline Orchestration",
-    desc: "Training, promotion, and ingestion DAGs with GitSync. Drift detected → retrain triggered automatically.",
+    desc: "Training, promotion, and ingestion DAGs with GitSync. Drift checks can trigger a retrain DAG.",
     href: "https://airflow.apache.org",
     Logo: AirflowLogo,
     tag: "orchestration",
@@ -153,7 +153,7 @@ const PRINCIPLES = [
   {
     icon: "🔁",
     title: "Closed-loop MLOps",
-    body: "Data drifts → Airflow detects → retrains → MLflow promotes → KServe serves. No human in the critical path.",
+    body: "Data drifts, Airflow detects it, KubeRay retrains, MLflow registers the model and KServe serves it. You decide which steps need a human approval.",
   },
   {
     icon: "📦",
@@ -168,7 +168,7 @@ const PRINCIPLES = [
   {
     icon: "☁️",
     title: "Cloud-agnostic by default",
-    body: "Tested on AKS and GKE. Bring your own GPU spot nodes. Azure Blob or S3 for artifacts. Your cluster, your rules.",
+    body: "Tested on AKS and GKE; EKS is in testing. Bring your own GPU spot nodes. Azure Blob or S3 for artifacts. Your cluster, your rules.",
   },
   {
     icon: "🧩",
@@ -182,9 +182,9 @@ const BLOGS = [
   {
     tag: "Deep Dive",
     tagColor: "#fbbf24",
-    title: "Supercharging RAG with Speculative Drafting: How Warble Cloud Orchestrates Agentic Retrieval on Kubernetes",
+    title: "Speculative RAG on Kubernetes: small models draft, a large model verifies",
     summary:
-      "A deep dive into Speculative RAG using Reflexion AI and the open-source FRAKMA stack. Use small specialist models on Groq/Ollama to draft candidates and large generalist models to verify, reducing latency by 50% and token costs by 10x.",
+      "How we run Speculative RAG with Reflexion AI on the FRAKMA stack: small specialist models on Groq or Ollama draft candidates and a larger model verifies them. The post shows the setup and how to measure latency and token cost on your own workload.",
     tools: ["RAGPipeline", "ReflexionAgent", "Groq", "Vertex AI", "Ollama"],
     readTime: "9 min",
     href: "/blog/speculative-rag.html",
@@ -194,7 +194,7 @@ const BLOGS = [
     tagColor: "#3ddc84",
     title: "Closed-Loop LLM Fine-Tuning: From Drift to Production in One DAG",
     summary:
-      "How we wired Airflow drift detection → KubeRay QLoRA training → MLflow promotion → KServe canary rollout into a single automated pipeline. Zero humans in the critical path.",
+      "How we wired Airflow drift detection → KubeRay QLoRA training → MLflow promotion → KServe canary rollout into a single pipeline, with a promotion gate you control.",
     tools: ["Airflow", "KubeRay", "MLflow", "KServe"],
     readTime: "8 min",
     href: "/blog/closed-loop-llm-finetuning.html",
@@ -287,7 +287,7 @@ const VALUE_PROPS = [
   { title: "For data engineers", body: "Airflow pipelines with GitSync, OpenFaaS functions for events and webhooks, and Argo CD keeping the whole platform declarative in Git." },
   { title: "For data scientists", body: "KubeRay for distributed training and tuning, MLflow for experiments and the model registry, KServe for serving with canary rollouts." },
   { title: "For analysts", body: "Models and results served from a stack you can trace end to end, from ingest to registry to endpoint." },
-  { title: "Your cluster, your bill", body: "Runs on EKS, AKS, GKE, or your own data center. Apache 2.0, no per-job platform fees: you pay only for compute and storage." },
+  { title: "Your cluster, your bill", body: "Tested on AKS and GKE, with EKS and on-prem in testing. Apache 2.0, no per-job platform fees: you pay only for compute and storage." },
 ];
 
 /* ─── The three Warble brands ─── */
@@ -297,10 +297,18 @@ const BRANDS = [
   { name: "Frakma.io", pillar: "Specialized Engineering", line: "The technical edge. For data teams.", href: "https://frakma.io", current: true },
 ];
 
+/* ─── Trust ─── */
+const TRUST = [
+  { kicker: "Membership", title: "Linux Foundation and AAIF", body: "Warble Cloud (warblecloud, LLC) is a Silver Member of the Linux Foundation and the Agentic AI Foundation.", link: "AAIF member list", href: "https://aaif.io/members/" },
+  { kicker: "Licence", title: "Apache-2.0, open governance", body: "FRAKMA Community Edition is Apache-2.0. Governance, RFCs and Office Hours are public.", link: "warbletech/community", href: "https://github.com/warbletech/community" },
+  { kicker: "Plan · not yet filed", title: "A neutral long-term home", body: "We plan to file for the CNCF Sandbox in January 2027 so the project does not depend on one company. FRAKMA is not a CNCF project today.", link: "", href: "" },
+  { kicker: "Security", title: "Report a vulnerability", body: "Email security@warblecloud.com. Please do not open public issues for security problems.", link: "security@warblecloud.com", href: "mailto:security@warblecloud.com" },
+];
+
 /* ─── Stat pills ─── */
 const STATS = [
   { value: "6", label: "OSS tools" },
-  { value: "30 min", label: "to running cluster" },
+  { value: "Git", label: "source of truth" },
   { value: "Apache 2.0", label: "license" },
   { value: "AKS · GKE", label: "tested clouds" },
 ];
@@ -317,7 +325,7 @@ export default function App() {
       <ComingSoonPopup
         storageKey="frakma-welcome-v1"
         heading="Welcome to Frakma"
-        body="New guides for data engineers, data scientists, and analysts are on the way. Research is our core: methodical learning at Formula speed."
+        body="Guides for data engineers, data scientists and analysts are being written. The posts below are the ones published so far."
         linkHref="https://warblecloud.com/about"
         linkLabel="About Warble Cloud"
       />
@@ -340,14 +348,14 @@ export default function App() {
               onClick={() => setView('cockpit')}
               className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-500/30 text-red-400 hover:text-white hover:bg-red-500/10 transition-all text-xs font-mono font-semibold"
             >
-              <Activity className="w-3.5 h-3.5" /> Cockpit Portal
+              <Activity className="w-3.5 h-3.5" /> Cockpit demo (simulated)
             </button>
             <a href="https://warblecloud.com/about" className="hidden sm:block text-[#7a8aa8] hover:text-white transition-colors text-xs font-mono">About</a>
             <a href="/enterprise.html"
               className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#4f8ef7]/10 border border-[#4f8ef7]/30 hover:border-[#4f8ef7]/70 text-[#4f8ef7] hover:text-white transition-all text-xs font-mono font-semibold">
               Enterprise
             </a>
-            <a href="https://github.com/warble-tech/frakma-oss" target="_blank" rel="noopener noreferrer"
+            <a href="https://github.com/warbletech" target="_blank" rel="noopener noreferrer"
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#1a2540] hover:border-[#4f8ef7] text-[#c8d4f0] hover:text-white transition-all text-xs font-mono">
               <Github className="w-3.5 h-3.5" /> GitHub
             </a>
@@ -415,7 +423,7 @@ export default function App() {
               className="flex items-center gap-2 px-7 py-3 rounded-xl bg-[#4f8ef7] text-white font-bold text-sm hover:bg-[#3b7be6] transition-colors shadow-lg shadow-[#4f8ef7]/20">
               <Globe className="w-4 h-4" /> Try play.frakma.io <ArrowRight className="w-3.5 h-3.5" />
             </a>
-            <a href="https://github.com/warble-tech/frakma-oss" target="_blank" rel="noopener noreferrer"
+            <a href="https://github.com/warbletech" target="_blank" rel="noopener noreferrer"
               className="flex items-center gap-2 px-7 py-3 rounded-xl bg-white text-[#050810] font-bold text-sm hover:bg-[#e2e8f0] transition-colors shadow-lg shadow-white/5">
               <Github className="w-4 h-4" /> View on GitHub
             </a>
@@ -538,7 +546,7 @@ export default function App() {
               <GitBranch className="w-3 h-3" /> The Stack
             </div>
             <h2 className="text-4xl font-black text-white mb-3">Six tools. One platform.</h2>
-            <p className="text-[#7a8aa8] font-mono text-sm">Each a best-in-class OSS project. Together, a complete MLOps system.</p>
+            <p className="text-[#7a8aa8] font-mono text-sm">Six established open-source projects, wired together to cover the ML lifecycle.</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -772,7 +780,7 @@ export default function App() {
           </div>
 
           <div className="mt-6 text-center">
-            <a href="https://github.com/warble-tech/frakma-oss" target="_blank" rel="noopener noreferrer"
+            <a href="https://github.com/warbletech" target="_blank" rel="noopener noreferrer"
               className="inline-flex items-center gap-2 text-sm text-[#4f8ef7] hover:text-white transition-colors font-mono">
               Full documentation on GitHub <ExternalLink className="w-3.5 h-3.5" />
             </a>
@@ -800,9 +808,9 @@ export default function App() {
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
             {[
-              { name: "Starling MCP", desc: "AI agent eyes on Kubernetes — multi-cluster observability with natural language.", href: "https://warblecloud.com", color: "#3ddc84" },
-              { name: "Reflexion AI", desc: "Autonomous incident resolution — detects, diagnoses, and remediates without waking you up.", href: "https://warblecloud.com", color: "#4f8ef7" },
-              { name: "Murmuration", desc: "Engineering consultancy — we help teams adopt cloud-native ML at production scale.", href: "https://warblecloud.com", color: "#a78bfa" },
+              { name: "Starling MCP", desc: "MCP server that lets AI agents read Kubernetes cluster state with scoped, auditable access.", href: "https://warblecloud.com", color: "#3ddc84" },
+              { name: "Reflexion AI", desc: "Diagnoses incidents and drafts the fix in your VPC. Shadow mode is on by default; people approve changes.", href: "https://warblecloud.com", color: "#4f8ef7" },
+              { name: "Murmuration", desc: "Fixed-price architecture advisory that ends in a written plan.", href: "https://warblecloud.com", color: "#a78bfa" },
             ].map(p => (
               <a key={p.name} href={p.href} target="_blank" rel="noopener noreferrer"
                 className="p-6 rounded-2xl border border-[#1a2540] bg-[#0c1120] hover:bg-[#0f1628] transition-colors text-left group relative overflow-hidden">
@@ -820,6 +828,36 @@ export default function App() {
         </div>
       </section>
 
+      {/* ── Trust ── */}
+      <section id="trust" className="py-24 px-6 border-b border-[#1a2540]">
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center mb-14">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#1a2540] text-[10px] font-mono text-[#7a8aa8] mb-5 uppercase tracking-widest">
+              <Star className="w-3 h-3" /> Trust
+            </div>
+            <h2 className="text-4xl font-black text-white mb-3">A flock, not a black box.</h2>
+            <p className="text-[#7a8aa8] text-sm max-w-xl mx-auto">
+              FRAKMA is built from open projects you can inspect. Here is what you can check for yourself.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {TRUST.map(t => (
+              <div key={t.title} className="p-5 rounded-2xl border border-[#1a2540] bg-[#0c1120] flex gap-4 items-start">
+                <div className="w-1 rounded-full self-stretch bg-gradient-to-b from-[#4f8ef7] to-[#a78bfa] shrink-0 opacity-60" />
+                <div>
+                  <div className="text-[10px] font-mono text-[#4f8ef7] uppercase tracking-widest mb-1">{t.kicker}</div>
+                  <div className="font-bold text-white text-sm mb-1">{t.title}</div>
+                  <p className="text-[#7a8aa8] text-sm leading-relaxed">
+                    {t.body}{" "}
+                    {t.href && <a href={t.href} target="_blank" rel="noopener noreferrer" className="text-[#4f8ef7] hover:text-white">{t.link}</a>}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ── Enterprise CTA ── */}
       <section className="py-20 px-6 border-b border-[#1a2540] bg-[#080d18]">
         <div className="max-w-3xl mx-auto text-center">
@@ -834,7 +872,7 @@ export default function App() {
                 Need FRAKMA deployed and managed for you?
               </h2>
               <p className="text-[#8898b8] max-w-lg mx-auto mb-8 leading-relaxed text-sm">
-                We handle cluster setup, GitOps wiring, agent deployment, and ongoing support — starting at <span className="text-white font-semibold">$5,000/month</span>. Talk directly to our Chief Flow Officer.
+                We handle cluster setup, GitOps wiring, agent deployment, and ongoing support — starting at <span className="text-white font-semibold">$5,000/month</span>. Talk directly to Avinash Patil, the founder.
               </p>
               <div className="flex flex-wrap items-center justify-center gap-4">
                 <a href="/enterprise.html"
@@ -868,9 +906,9 @@ export default function App() {
             </a>
           </div>
           <div className="flex items-center gap-5">
-            <a href="https://github.com/warble-tech/frakma-oss" target="_blank" rel="noopener noreferrer"
+            <a href="https://github.com/warbletech" target="_blank" rel="noopener noreferrer"
               className="flex items-center gap-1.5 hover:text-white transition-colors">
-              <Github className="w-3.5 h-3.5" /> warble-tech/frakma-oss
+              <Github className="w-3.5 h-3.5" /> github.com/warbletech
             </a>
             <a href="https://frakma.io" target="_blank" rel="noopener noreferrer"
               className="flex items-center gap-1 hover:text-white transition-colors">
