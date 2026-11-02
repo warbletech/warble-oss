@@ -14,7 +14,7 @@ Thanks for considering a contribution. FRAKMA is built and maintained by [Warble
 
 You need:
 
-- A Kubernetes cluster (k3d / kind for local, AKS / GKE / EKS for cloud)
+- A Kubernetes cluster (k3d / kind for local, GKE for cloud — our deploys are GCP/GKE only)
 - `kubectl`, `helm`, `tofu` (or `terraform`)
 - `go` ≥ 1.22 if you're touching the operator
 - `python` ≥ 3.10 if you're touching DAGs

@@ -194,13 +194,21 @@ jobs:
             exit 1
           fi
 
-      - name: Verify the live page
+      - name: Verify the live page through the in-cluster ingress
+        # Cloudflare answers GitHub-hosted runner IPs with 403 (bot/WAF
+        # challenge in front of the tunnel), so the gate goes through the
+        # same origin cloudflared uses: ingress-nginx with Host play.frakma.io.
         run: |
           set -euo pipefail
+          kubectl port-forward -n ingress-nginx svc/ingress-nginx-controller 18080:80 >/tmp/pf.log 2>&1 &
+          pf=$!
+          trap 'kill $pf 2>/dev/null || true' EXIT
+          for _ in $(seq 1 20); do curl -s -o /dev/null http://127.0.0.1:18080/ && break; sleep 1; done
+          H='Host: play.frakma.io'
           ok=0
           html=""
           for _ in 1 2 3 4 5 6 7 8 9 10; do
-            html="$(curl -fsS https://play.frakma.io/ || true)"
+            html="$(curl -fsS -H "$H" http://127.0.0.1:18080/ || true)"
             if printf '%s' "$html" | grep -q 'play.frakma.io: FRAKMA demo stack'; then
               ok=1
               break
@@ -212,14 +220,9 @@ jobs:
             echo "live page is not the play-web build"
             exit 1
           fi
-          verify="$(curl -fsS -o /dev/null -w '%{ssl_verify_result}' https://play.frakma.io/)"
-          if [ "$verify" != "0" ]; then
-            echo "TLS verification failed (${verify})"
-            exit 1
-          fi
-          curl -fsS https://play.frakma.io/healthz | grep -q 'ok'
+          curl -fsS -H "$H" http://127.0.0.1:18080/healthz | grep -q 'ok'
           for path in /status/qdrant /status/reflexion-engine /status/phoenix; do
-            code="$(curl -s -o /dev/null -w '%{http_code}' "https://play.frakma.io${path}")"
+            code="$(curl -s -o /dev/null -w '%{http_code}' -H "$H" "http://127.0.0.1:18080${path}")"
             if [ "$code" != "200" ]; then
               echo "${path} returned ${code}"
               exit 1
@@ -228,3 +231,10 @@ jobs:
           echo "### Live" >> "$GITHUB_STEP_SUMMARY"
           echo "https://play.frakma.io" >> "$GITHUB_STEP_SUMMARY"
           echo "Image: \`${{ needs.publish.outputs.image }}\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Public edge check (informational)
+        # Not a gate: records what Cloudflare returns to this runner.
+        continue-on-error: true
+        run: |
+          curl -sS -o /dev/null -D - -A "warble-deploy-check/1.0 (+https://github.com/${GITHUB_REPOSITORY})" \
+            https://play.frakma.io/ | grep -iE '^(HTTP|server|cf-ray|cf-mitigated)' || true
