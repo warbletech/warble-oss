@@ -38,25 +38,25 @@ spec:
               type: object
               required: [actor, evaluator, memory, image]
               properties:
-                actor:     { type: object, x-kubernetes-preserve-unknown-fields: true }
-                evaluator: { type: object, x-kubernetes-preserve-unknown-fields: true }
-                reflector: { type: object, x-kubernetes-preserve-unknown-fields: true }
-                memory:    { type: object, x-kubernetes-preserve-unknown-fields: true }
+                actor: {type: object, x-kubernetes-preserve-unknown-fields: true}
+                evaluator: {type: object, x-kubernetes-preserve-unknown-fields: true}
+                reflector: {type: object, x-kubernetes-preserve-unknown-fields: true}
+                memory: {type: object, x-kubernetes-preserve-unknown-fields: true}
                 ragPipelineRef:
                   type: object
-                  properties: { name: { type: string } }
+                  properties: {name: {type: string}}
                 tools:
                   type: array
-                  items: { type: object, x-kubernetes-preserve-unknown-fields: true }
-                policy:           { type: string }
-                maxIterations:    { type: integer }
-                successThreshold: { type: string }
-                traceSink:        { type: string }
-                runtime:          { type: string }
-                image:            { type: string }
-                replicas:         { type: integer }
-                port:             { type: integer }
-                ingress:          { type: object, x-kubernetes-preserve-unknown-fields: true }
+                  items: {type: object, x-kubernetes-preserve-unknown-fields: true}
+                policy: {type: string}
+                maxIterations: {type: integer}
+                successThreshold: {type: string}
+                traceSink: {type: string}
+                runtime: {type: string}
+                image: {type: string}
+                replicas: {type: integer}
+                port: {type: integer}
+                ingress: {type: object, x-kubernetes-preserve-unknown-fields: true}
             status:
               type: object
               x-kubernetes-preserve-unknown-fields: true

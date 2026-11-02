@@ -1,0 +1,230 @@
+name: Deploy play-web
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "play-web/**"
+      - "k8s/play-web/**"
+      - ".github/workflows/deploy-play-web.yml"
+  pull_request:
+    paths:
+      - "play-web/**"
+      - "k8s/play-web/**"
+      - ".github/workflows/deploy-play-web.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: play-web-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GAR_HOST: us-central1-docker.pkg.dev
+  GAR_PROJECT: green-device-505513-k4
+  GAR_REPOSITORY: warble
+  IMAGE_NAME: play-web
+  GKE_CLUSTER: warble-byok
+  GKE_LOCATION: us-central1-a
+  K8S_NAMESPACE: play-frakma
+  K8S_DEPLOYMENT: play-frakma-web
+  K8S_CONTAINER: web
+  WIF_PROVIDER: projects/625038861541/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+  DEPLOY_SA: github-deployer@green-device-505513-k4.iam.gserviceaccount.com
+
+jobs:
+  test:
+    name: Test and build play-web
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Syntax check
+        working-directory: play-web
+        run: |
+          node --check build.mjs
+          node --check test/page.test.mjs
+
+      - name: Test
+        working-directory: play-web
+        run: npm test
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Docker build
+        uses: docker/build-push-action@v5
+        with:
+          context: ./play-web
+          push: false
+          load: false
+          provenance: false
+          sbom: false
+          tags: play-web:ci
+          build-args: ROUTES_LIVE=0
+          cache-from: type=gha,scope=play-web
+
+  publish:
+    name: Publish image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: test
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    permissions:
+      contents: read
+      id-token: write
+      actions: write
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ env.GAR_PROJECT }}
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOY_SA }}
+          token_format: access_token
+
+      - name: Log in to Artifact Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.GAR_HOST }}
+          username: oauth2accesstoken
+          password: ${{ steps.auth.outputs.access_token }}
+
+      - name: Image tag
+        id: meta
+        run: |
+          image="${GAR_HOST}/${GAR_PROJECT}/${GAR_REPOSITORY}/${IMAGE_NAME}:${GITHUB_SHA}"
+          echo "image=${image}" >> "$GITHUB_OUTPUT"
+          echo "### Image" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`${image}\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push
+        uses: docker/build-push-action@v5
+        with:
+          context: ./play-web
+          push: true
+          provenance: false
+          sbom: false
+          tags: ${{ steps.meta.outputs.image }}
+          build-args: ROUTES_LIVE=0
+          cache-from: type=gha,scope=play-web
+          cache-to: type=gha,mode=max,scope=play-web
+
+  deploy:
+    name: Deploy to GKE
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: publish
+    if: github.ref == 'refs/heads/main' && needs.publish.result == 'success'
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ env.GAR_PROJECT }}
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOY_SA }}
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v3
+        with:
+          install_components: gke-gcloud-auth-plugin
+
+      - name: Set up kubectl
+        uses: azure/setup-kubectl@v3
+
+      - name: Set GKE context
+        run: |
+          gcloud container clusters get-credentials "$GKE_CLUSTER" \
+            --zone "$GKE_LOCATION" \
+            --project "$GAR_PROJECT"
+
+      - name: Roll out the immutable image
+        env:
+          IMAGE: ${{ needs.publish.outputs.image }}
+        run: |
+          set -euo pipefail
+          kubectl set image "deployment/${K8S_DEPLOYMENT}" \
+            "${K8S_CONTAINER}=${IMAGE}" \
+            -n "$K8S_NAMESPACE"
+          kubectl rollout status "deployment/${K8S_DEPLOYMENT}" \
+            -n "$K8S_NAMESPACE" \
+            --timeout=5m
+          ready="$(kubectl get deploy "$K8S_DEPLOYMENT" -n "$K8S_NAMESPACE" -o jsonpath='{.status.readyReplicas}')"
+          desired="$(kubectl get deploy "$K8S_DEPLOYMENT" -n "$K8S_NAMESPACE" -o jsonpath='{.spec.replicas}')"
+          actual="$(kubectl get deploy "$K8S_DEPLOYMENT" -n "$K8S_NAMESPACE" -o jsonpath='{.spec.template.spec.containers[0].image}')"
+          if [ "$ready" != "$desired" ] || [ -z "$ready" ] || [ "$actual" != "$IMAGE" ]; then
+            kubectl get pods -n "$K8S_NAMESPACE" -l app="$K8S_DEPLOYMENT" -o wide
+            echo "rollout check failed ready=${ready} desired=${desired}"
+            exit 1
+          fi
+
+      - name: Confirm the existing Ingress was not duplicated
+        run: |
+          set -euo pipefail
+          backend="$(kubectl get ingress warble-demo -n warbleoss -o jsonpath='{.spec.rules[?(@.host=="play.frakma.io")].http.paths[0].backend.service.name}')"
+          if [ "$backend" != "play-frakma-proxy" ]; then
+            echo "play.frakma.io backend is ${backend}"
+            exit 1
+          fi
+          count="$(kubectl get ingress -A -o json | jq '[.items[] | .spec.rules[]? | select(.host=="play.frakma.io")] | length')"
+          if [ "$count" != "1" ]; then
+            echo "expected one play.frakma.io ingress rule, found ${count}"
+            exit 1
+          fi
+
+      - name: Verify the live page
+        run: |
+          set -euo pipefail
+          ok=0
+          html=""
+          for _ in 1 2 3 4 5 6 7 8 9 10; do
+            html="$(curl -fsS https://play.frakma.io/ || true)"
+            if printf '%s' "$html" | grep -q 'play.frakma.io: FRAKMA demo stack'; then
+              ok=1
+              break
+            fi
+            sleep 6
+          done
+          if [ "$ok" != "1" ]; then
+            printf '%s\n' "$html" | grep -o '<title>[^<]*</title>' || true
+            echo "live page is not the play-web build"
+            exit 1
+          fi
+          verify="$(curl -fsS -o /dev/null -w '%{ssl_verify_result}' https://play.frakma.io/)"
+          if [ "$verify" != "0" ]; then
+            echo "TLS verification failed (${verify})"
+            exit 1
+          fi
+          curl -fsS https://play.frakma.io/healthz | grep -q 'ok'
+          for path in /status/qdrant /status/reflexion-engine /status/phoenix; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' "https://play.frakma.io${path}")"
+            if [ "$code" != "200" ]; then
+              echo "${path} returned ${code}"
+              exit 1
+            fi
+          done
+          echo "### Live" >> "$GITHUB_STEP_SUMMARY"
+          echo "https://play.frakma.io" >> "$GITHUB_STEP_SUMMARY"
+          echo "Image: \`${{ needs.publish.outputs.image }}\`" >> "$GITHUB_STEP_SUMMARY"

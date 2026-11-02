@@ -40,25 +40,25 @@ spec:
         app: flaky-api
       annotations:
         prometheus.io/scrape: "true"
-        prometheus.io/port:   "9113"
+        prometheus.io/port: "9113"
     spec:
       containers:
         - name: nginx
           image: nginx:1.27-alpine
           ports:
-            - { containerPort: 80, name: http }
+            - {containerPort: 80, name: http}
           volumeMounts:
-            - { name: cfg, mountPath: /etc/nginx/conf.d }
+            - {name: cfg, mountPath: /etc/nginx/conf.d}
           resources:
-            requests: { cpu: 20m, memory: 32Mi }
-            limits:   { cpu: 100m, memory: 64Mi }
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {cpu: 100m, memory: 64Mi}
         - name: load
           image: curlimages/curl:8.10.1
           # Continuous load — generates ~30 RPS so the error rate is stable.
           command: ["sh", "-c", "while true; do curl -s -o /dev/null localhost:80/ || true; sleep 0.03; done"]
           resources:
-            requests: { cpu: 10m, memory: 8Mi }
-            limits:   { cpu: 50m, memory: 16Mi }
+            requests: {cpu: 10m, memory: 8Mi}
+            limits: {cpu: 50m, memory: 16Mi}
       volumes:
         - name: cfg
           configMap:
@@ -73,4 +73,4 @@ spec:
   selector:
     app: flaky-api
   ports:
-    - { name: http, port: 80, targetPort: 80 }
+    - {name: http, port: 80, targetPort: 80}

@@ -47,3 +47,6 @@ bin/
 vendor/
 web/dist/
 web/node_modules/
+play-web/dist/
+play-web/node_modules/
+gha-creds-*.json

@@ -2,11 +2,11 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: warble-operator
-  namespace: {{ .Release.Namespace }}
+  namespace: {{.Release.Namespace}}
   labels:
     app: warble-operator
 spec:
-  replicas: {{ .Values.replicaCount | default 1 }}
+  replicas: {{.Values.replicaCount | default 1}}
   selector:
     matchLabels:
       app: warble-operator
@@ -19,26 +19,26 @@ spec:
       containers:
         - name: manager
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
-          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          imagePullPolicy: {{.Values.image.pullPolicy}}
           command: ["/manager"]
           args:
-            {{- if .Values.leaderElect }}
+            # {{- if .Values.leaderElect }}
             - --leader-elect
-            {{- end }}
+            # {{- end }}
             - --health-probe-bind-address=:8081
             - --metrics-bind-address=:8080
           env:
             - name: WATCH_NAMESPACE
-              value: {{ .Values.watchNamespace | default "" | quote }}
-            {{- if and .Values.cockpit.url .Values.cockpit.tokenSecret }}
+              value: {{.Values.watchNamespace | default "" | quote}}
+            # {{- if and .Values.cockpit.url .Values.cockpit.tokenSecret }}
             - name: COCKPIT_URL
-              value: {{ .Values.cockpit.url | quote }}
+              value: {{.Values.cockpit.url | quote}}
             - name: COCKPIT_TOKEN
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Values.cockpit.tokenSecret }}
+                  name: {{.Values.cockpit.tokenSecret}}
                   key: token
-            {{- end }}
+            # {{- end }}
           ports:
             - name: metrics
               containerPort: 8080
@@ -59,7 +59,7 @@ spec:
             initialDelaySeconds: 5
             periodSeconds: 10
           resources:
-            {{- toYaml .Values.resources | nindent 12 }}
+            # {{- toYaml .Values.resources | nindent 12 }}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
