@@ -79,6 +79,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      actions: write
     outputs:
       image: ${{ steps.meta.outputs.image }}
     steps:
