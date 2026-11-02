@@ -4,16 +4,19 @@
 
 functionNamespace: openfaas-fn
 
-# Gateway basic-auth is OFF — Dex via oauth2-proxy is the only admin gate
-# (warble-oss/platform/openfaas/oauth2-proxy/). Two separate chart keys
-# control this — BOTH need to be false:
-#   - `generateBasicAuth`: whether the chart creates the basic-auth Secret
-#   - `basic_auth`: whether the gateway/faas-netes containers ENFORCE it
-# Re-enable only if you need a second factor; in that case you must also
-# configure oauth2-proxy to inject the basic-auth header on authenticated
-# requests (otherwise the UI returns 401 even after a successful Dex login).
-generateBasicAuth: false
-basic_auth: false
+# Gateway basic-auth is ON (warbletech/aviika-llm#5). Two gates on the admin
+# surface: Dex (via oauth2-proxy) for humans, gateway basic-auth for anything
+# in-cluster. Two chart keys:
+#   - `generateBasicAuth`: chart creates Secret `basic-auth` (openfaas ns).
+#     NB: it is a helm `pre-install` hook, so it only fires on a FRESH install;
+#     on `helm upgrade` of the live release the Secret must already exist
+#     (see README "Gateway basic-auth" runbook).
+#   - `basic_auth`: gateway/faas-netes/queue-worker ENFORCE it.
+# oauth2-proxy injects `Authorization: Basic ...` (built from that same
+# Secret by oauth2-proxy/gateway-auth-externalsecret.yaml) ONLY on requests
+# that have already passed Dex authn — see oauth2-proxy/values.yaml.
+generateBasicAuth: true
+basic_auth: true
 
 # operator.create is a Pro-only feature in the openfaas chart. CE doesn't
 # install the operator; functions are managed via the gateway REST API or
