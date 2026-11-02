@@ -1,5 +1,8 @@
 name: Deploy frakma.io
 
+# GCP only: Artifact Registry + GKE (warble-byok), same pattern and
+# Workload Identity Federation identity as deploy-play-web.yml.
+
 on:
   push:
     branches: [main]
@@ -7,87 +10,130 @@ on:
       - "web/**"
       - "k8s/frakma-web/**"
       - ".github/workflows/deploy-frakma-web.yml"
+  pull_request:
+    paths:
+      - "web/**"
+      - "k8s/frakma-web/**"
+      - ".github/workflows/deploy-frakma-web.yml"
   workflow_dispatch:
-    inputs:
-      image_tag:
-        description: "Image tag to deploy (default: git SHA)"
-        required: false
+
+concurrency:
+  group: frakma-web-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
-  ACR_REGISTRY: warbleoss.azurecr.io
+  GAR_HOST: us-central1-docker.pkg.dev
+  GAR_PROJECT: green-device-505513-k4
+  GAR_REPOSITORY: warble
   IMAGE_NAME: frakma-web
+  GKE_CLUSTER: warble-byok
+  GKE_LOCATION: us-central1-a
   K8S_NAMESPACE: frakma
   K8S_DEPLOYMENT: frakma-web
+  K8S_CONTAINER: frakma-web
+  WIF_PROVIDER: projects/625038861541/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+  DEPLOY_SA: github-deployer@green-device-505513-k4.iam.gserviceaccount.com
 
 jobs:
-  build-push:
-    name: Build & Push to ACR
+  build:
+    name: Docker build
     runs-on: ubuntu-latest
-    outputs:
-      image_tag: ${{ steps.meta.outputs.tag }}
-
+    timeout-minutes: 20
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Docker build
+        uses: docker/build-push-action@v5
+        with:
+          context: ./web
+          push: false
+          provenance: false
+          sbom: false
+          tags: frakma-web:ci
+          cache-from: type=gha,scope=frakma-web
 
-      - name: Set image tag
-        id: meta
-        run: |
-          TAG=${{ github.event.inputs.image_tag }}
-          if [ -z "$TAG" ]; then
-            TAG=${{ github.sha }}
-          fi
-          echo "tag=${TAG::12}" >> $GITHUB_OUTPUT
+  publish:
+    name: Publish image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: build
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    permissions:
+      contents: read
+      id-token: write
+      actions: write
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
 
-      - name: Log in to ACR
+      - name: Authenticate to Google Cloud
+        id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ env.GAR_PROJECT }}
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOY_SA }}
+          token_format: access_token
+
+      - name: Log in to Artifact Registry
         uses: docker/login-action@v3
         with:
-          registry: ${{ env.ACR_REGISTRY }}
-          username: ${{ secrets.ACR_USERNAME }}
-          password: ${{ secrets.ACR_PASSWORD }}
+          registry: ${{ env.GAR_HOST }}
+          username: oauth2accesstoken
+          password: ${{ steps.auth.outputs.access_token }}
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+      - name: Image tag
+        id: meta
+        run: |
+          image="${GAR_HOST}/${GAR_PROJECT}/${GAR_REPOSITORY}/${IMAGE_NAME}:${GITHUB_SHA}"
+          echo "image=${image}" >> "$GITHUB_OUTPUT"
+          echo "### Image" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`${image}\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: docker/setup-buildx-action@v3
 
       - name: Build and push
         uses: docker/build-push-action@v5
         with:
           context: ./web
           push: true
-          tags: |
-            ${{ env.ACR_REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.tag }}
-            ${{ env.ACR_REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+          provenance: false
+          sbom: false
+          tags: ${{ steps.meta.outputs.image }}
           cache-from: type=gha,scope=frakma-web
           cache-to: type=gha,mode=max,scope=frakma-web
 
-      - name: Summary
-        run: |
-          echo "### Image pushed" >> $GITHUB_STEP_SUMMARY
-          echo "\`${{ env.ACR_REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.tag }}\`" >> $GITHUB_STEP_SUMMARY
-
   deploy:
-    name: Deploy to AKS
+    name: Deploy to GKE
     runs-on: ubuntu-latest
-    needs: build-push
+    timeout-minutes: 15
+    needs: publish
+    if: github.ref == 'refs/heads/main' && needs.publish.result == 'success'
     environment: production
-
+    permissions:
+      contents: read
+      id-token: write
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set up kubectl
-        uses: azure/setup-kubectl@v3
-
-      - name: Azure login
-        uses: azure/login@v1
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
         with:
-          creds: ${{ secrets.AZURE_CREDENTIALS }}
+          project_id: ${{ env.GAR_PROJECT }}
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOY_SA }}
 
-      - name: Set AKS context
-        uses: azure/aks-set-context@v3
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v3
         with:
-          resource-group: ${{ secrets.AKS_RESOURCE_GROUP }}
-          cluster-name: ${{ secrets.AKS_CLUSTER_NAME }}
+          install_components: gke-gcloud-auth-plugin
+
+      - name: Set GKE context
+        run: |
+          gcloud container clusters get-credentials "$GKE_CLUSTER" \
+            --zone "$GKE_LOCATION" \
+            --project "$GAR_PROJECT"
 
       - name: Apply namespace + manifests
         run: |
@@ -95,24 +141,15 @@ jobs:
           kubectl apply -f k8s/frakma-web/deployment.yaml
           kubectl apply -f k8s/frakma-web/ingress.yaml
 
-      - name: Update image tag
+      - name: Roll out the immutable image
+        env:
+          IMAGE: ${{ needs.publish.outputs.image }}
         run: |
-          kubectl set image deployment/${{ env.K8S_DEPLOYMENT }} \
-            ${{ env.K8S_DEPLOYMENT }}=${{ env.ACR_REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.build-push.outputs.image_tag }} \
-            -n ${{ env.K8S_NAMESPACE }}
-
-      - name: Wait for rollout
-        run: |
-          kubectl rollout status deployment/${{ env.K8S_DEPLOYMENT }} \
-            -n ${{ env.K8S_NAMESPACE }} \
-            --timeout=5m
-
-      - name: Verify pods
-        run: |
-          kubectl get pods -n ${{ env.K8S_NAMESPACE }} -l app=${{ env.K8S_DEPLOYMENT }}
-
-      - name: Summary
-        run: |
-          echo "### Deployed to AKS" >> $GITHUB_STEP_SUMMARY
-          echo "Image: \`${{ env.ACR_REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.build-push.outputs.image_tag }}\`" >> $GITHUB_STEP_SUMMARY
-          echo "URL: https://frakma.io" >> $GITHUB_STEP_SUMMARY
+          set -euo pipefail
+          kubectl set image "deployment/${K8S_DEPLOYMENT}" \
+            "${K8S_CONTAINER}=${IMAGE}" -n "$K8S_NAMESPACE"
+          kubectl rollout status "deployment/${K8S_DEPLOYMENT}" \
+            -n "$K8S_NAMESPACE" --timeout=5m
+          kubectl get pods -n "$K8S_NAMESPACE" -l app="$K8S_DEPLOYMENT" -o wide
+          echo "### Deployed to GKE ${GKE_CLUSTER}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Image: \`${IMAGE}\`" >> "$GITHUB_STEP_SUMMARY"

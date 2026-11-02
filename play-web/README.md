@@ -39,7 +39,7 @@ us-central1-docker.pkg.dev/green-device-505513-k4/warble/play-web:<git-sha>
 
 `<git-sha>` is the full 40-character commit SHA (`github.sha`). That tag is the only tag the workflow pushes. Deploys do not use a floating `latest` tag.
 
-This registry is `warble` in project `green-device-505513-k4`, location `us-central1`. The live Deployment `play-frakma/play-frakma-web` already runs images from that repository, and the cluster node service account has `roles/artifactregistry.reader` on the project. Azure Container Registry `warbleoss.azurecr.io` is not used: the hostname does not resolve, which is why `.github/workflows/deploy-frakma-web.yml` fails at login (issue #125).
+This registry is `warble` in project `green-device-505513-k4`, location `us-central1`. The live Deployment `play-frakma/play-frakma-web` already runs images from that repository, and the cluster node service account has `roles/artifactregistry.reader` on the project. `frakma-web` (`.github/workflows/deploy-frakma-web.yml`) publishes to the same repository and deploys to the same GKE cluster. There are no Azure (ACR/AKS) deploy paths.
 
 ## GitHub Actions
 
