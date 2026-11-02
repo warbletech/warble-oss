@@ -4,7 +4,7 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Supercharging RAG with Speculative Drafting — FRAKMA Blog</title>
-<meta name="description" content="A deep dive into Speculative RAG using Reflexion AI and the open-source FRAKMA stack. Use small specialist models to draft candidates and large generalist models to verify, reducing latency by 50% and token costs by 10x."/>
+<meta name="description" content="A deep dive into Speculative RAG using Reflexion AI and the open-source FRAKMA stack. Use small specialist models to draft candidates and large generalist models to verify The post shows the setup and how to measure latency and token cost on your own workload."/>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
@@ -121,7 +121,7 @@ footer{padding:28px 24px;border-top:1px solid #1a2540;background:#080d18}
   <li><strong>The Generalist (RAG Verifier):</strong> A large flagship model (e.g. Gemini 2.5 Pro or Claude 3.5 Sonnet on Vertex AI) that validates, critiques, and integrates the drafts into a single high-quality answer.</li>
 </ul>
 
-<p>Rather than dumping a massive volume of raw retrieved documents into a flagship model's prompt—which is slow and expensive—the verifier only processes a few structured drafts, reducing latency by over 50% and token ingestion costs by 10x.</p>
+<p>Rather than dumping a massive volume of raw retrieved documents into a flagship model's prompt—which is slow and expensive—the verifier only processes a few structured drafts, which cuts the tokens the large model has to read. Measure the latency and cost difference on your own workload before relying on it.</p>
 
 <!-- Warble Cloud Agent Products Showcase Grid -->
 <div class="product-showcase" style="border: 1px solid #1a2540; border-radius: 16px; padding: 24px; margin: 32px 0; background: #0c1120; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
@@ -268,7 +268,7 @@ spec:
       </svg>
       <span style="color:#4f8ef7">F</span><span style="color:#a78bfa">R</span><span style="color:#f97316">A</span><span style="color:#3ddc84">K</span><span style="color:#f43f5e">M</span><span style="color:#fbbf24">A</span> &nbsp;·&nbsp; Apache 2.0 &nbsp;·&nbsp; <a href="https://warblecloud.com">by Warble Cloud</a>
     </span>
-    <a href="https://github.com/warble-tech/frakma-oss">github.com/warble-tech/frakma-oss</a>
+    <a href="https://github.com/warbletech">github.com/warbletech</a>
   </div>
 </footer>
 
