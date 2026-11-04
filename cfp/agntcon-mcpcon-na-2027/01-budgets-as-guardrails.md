@@ -23,3 +23,6 @@ Results: [cost reduction %]; anomaly-to-kill in [anomaly-to-kill seconds] second
 MCP and A2A standardize tools and communication, but there is no shared practice for spend limits. This talk frames spending as a security boundary built from open parts: Kubernetes, OpenTelemetry, agentgateway / Agent Router.
 
 **Missing:** [agents in production], [biggest runaway incident], [cost reduction %], [anomaly-to-kill seconds].
+
+## Open Responses integration
+Model traffic goes through [Open Responses](https://github.com/open-responses/open-responses), a self-hosted, open-source server that speaks the same Responses API as OpenAI's Agents SDK. The agent code stays unchanged: it points `base_url` at Open Responses, which can route to any model provider, whether open-weight models on the guarded GPU pool or hosted APIs. Because every Responses call goes through one endpoint we run ourselves, the policy gateway can price it, apply token limits and the temperature policy, and deny it before it reaches a model.

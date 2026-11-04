@@ -38,6 +38,9 @@ Platform engineers, SREs and agent developers who run agents with real tool and 
 - Vendor-neutral: every component is open source, and the repo is shared afterwards
 
 ## Open source projects used
-Kubernetes, Kueue, OpenTelemetry, an MCP-compatible policy gateway (for example agentgateway), and Prometheus/Grafana for the trace view.
+Kubernetes, Kueue, OpenTelemetry, Open Responses (self-hosted Responses API), an MCP-compatible policy gateway (for example agentgateway), and Prometheus/Grafana for the trace view.
+
+## Open Responses integration
+Model traffic goes through [Open Responses](https://github.com/open-responses/open-responses), a self-hosted, open-source server that speaks the same Responses API as OpenAI's Agents SDK. The agent code stays unchanged: it points `base_url` at Open Responses, which can route to any model provider, whether open-weight models on the guarded GPU pool or hosted APIs. Because every Responses call goes through one endpoint we run ourselves, the policy gateway can price it, apply token limits and the temperature policy, and deny it before it reaches a model.
 
 **Missing / note:** the demo repo must exist and work end to end before submitting: [demo repo URL].

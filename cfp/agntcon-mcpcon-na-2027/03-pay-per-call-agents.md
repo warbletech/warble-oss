@@ -15,3 +15,6 @@ We cover:
 **Takeaway:** a pattern for letting outside agents in without giving them free rein over your compute.
 
 **Missing:** [number of Avirka agents], [402/Stripe results].
+
+## Open Responses integration
+Model traffic goes through [Open Responses](https://github.com/open-responses/open-responses), a self-hosted, open-source server that speaks the same Responses API as OpenAI's Agents SDK. The agent code stays unchanged: it points `base_url` at Open Responses, which can route to any model provider, whether open-weight models on the guarded GPU pool or hosted APIs. Because every Responses call goes through one endpoint we run ourselves, the policy gateway can price it, apply token limits and the temperature policy, and deny it before it reaches a model.
