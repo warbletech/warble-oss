@@ -281,50 +281,14 @@ jobs:
             --zone "$GKE_LOCATION" \
             --project "$GAR_PROJECT"
 
-      - name: Read Services, pods, and RBAC
+      - name: Probe port-forward targets
         run: |
           set +e
-          echo "=== whoami ==="
-          kubectl auth whoami
-          echo "=== namespaces ==="
-          kubectl get ns
-          echo "=== can-i ==="
-          for ns in ingress-nginx warbleoss play-frakma kube-system cloudflare-tunnel; do
-            echo "-- ${ns} --"
-            kubectl auth can-i get services -n "$ns"
-            kubectl auth can-i list services -n "$ns"
-            kubectl auth can-i get pods -n "$ns"
-            kubectl auth can-i list pods -n "$ns"
-            kubectl auth can-i get endpoints -n "$ns"
-            kubectl auth can-i create pods/portforward -n "$ns"
-            kubectl auth can-i create pods/exec -n "$ns"
-          done
-          echo "=== ingress objects for play.frakma.io ==="
-          kubectl get ingress -A -o json | jq '[.items[] | {ns:.metadata.namespace,name:.metadata.name,class:(.spec.ingressClassName // .metadata.annotations["kubernetes.io/ingress.class"] // ""), rules:[.spec.rules[]? | select(.host=="play.frakma.io") | {host:.host, paths:[.http.paths[]? | {path:.path, svc:.backend.service.name, port:(.backend.service.port.number // .backend.service.port.name)}]}]} | select(.rules|length>0)]'
-          echo "=== services in candidate namespaces ==="
-          for ns in ingress-nginx warbleoss play-frakma cloudflare-tunnel; do
-            echo "-- svc ${ns} --"
-            kubectl get svc -n "$ns" -o custom-columns='NAME:.metadata.name,TYPE:.spec.type,PORTS:.spec.ports[*].port,PORTNAMES:.spec.ports[*].name,TARGET:.spec.ports[*].targetPort'
-          done
-          echo "=== endpoints ==="
-          for ns in ingress-nginx warbleoss play-frakma; do
-            echo "-- ep ${ns} --"
-            kubectl get endpoints -n "$ns" -o custom-columns='NAME:.metadata.name,READY:.subsets[*].addresses[*].ip,PORTS:.subsets[*].ports[*].port'
-          done
-          echo "=== pods ==="
-          for ns in ingress-nginx warbleoss play-frakma cloudflare-tunnel; do
-            echo "-- pods ${ns} --"
-            kubectl get pods -n "$ns" -o wide
-          done
-          echo "=== rolebindings mentioning github-deployer ==="
-          kubectl get clusterrolebinding -o json | jq '[.items[] | select(any(.subjects[]?; (.name // "") | test("github-deployer"))) | {name:.metadata.name, role:.roleRef.name, subjects:[.subjects[]? | {kind,namespace,name}]}]'
-          kubectl get rolebinding -A -o json | jq '[.items[] | select(any(.subjects[]?; (.name // "") | test("github-deployer"))) | {ns:.metadata.namespace, name:.metadata.name, role:.roleRef.name, subjects:[.subjects[]? | {kind,namespace,name}]}]'
-          echo "=== IAM roles for the deployer (names only) ==="
-          gcloud projects get-iam-policy "$GAR_PROJECT" --flatten="bindings[].members" --filter="bindings.members:serviceAccount:${DEPLOY_SA}" --format="value(bindings.role)"
-
-      - name: Probe port-forward and exec
-        run: |
-          set +e
+          echo "=== cloudflared ==="
+          kubectl get svc,pods -n cloudflared -o wide
+          echo "=== proxy containers ==="
+          kubectl get pods -n warbleoss -l app=play-frakma-proxy -o jsonpath='{range .items[0].spec.containers[*]}{.name}{" "}{.image}{"\n"}{end}'
+          echo
           probe_pf() {
             ns="$1"
             svc="$2"
@@ -341,7 +305,9 @@ jobs:
             kubectl port-forward -n "$ns" "svc/${svc}" "18080:${port}" >"$log" 2>&1 &
             pf=$!
             ready=0
-            for _ in 1 2 3 4 5 6 7 8 9 10; do
+            i=0
+            while [ "$i" -lt 15 ]; do
+              i=$((i + 1))
               if ! kill -0 "$pf" 2>/dev/null; then
                 echo "port-forward process exited"
                 break
@@ -356,29 +322,16 @@ jobs:
             if [ "$ready" = 1 ]; then
               python3 -c 'import pathlib,re; b=pathlib.Path("/tmp/pf-body").read_text(errors="replace"); print("bytes", len(b)); m=re.search(r"<title>[^<]*</title>", b); print(m.group(0) if m else "no title"); print("marker", "play.frakma.io: FRAKMA demo stack" in b)'
               for path in /healthz /status/qdrant /status/reflexion-engine /status/phoenix; do
-                code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 -H 'Host: play.frakma.io' "http://127.0.0.1:18080${path}")"
-                echo "${path} ${code}"
+                code="$(curl -s -o /tmp/status-body -w '%{http_code}' --max-time 20 -H 'Host: play.frakma.io' "http://127.0.0.1:18080${path}")"
+                echo "${path} ${code} bytes=$(wc -c < /tmp/status-body)"
               done
             fi
             echo "--- port-forward log ---"
             cat "$log"
             kill "$pf" 2>/dev/null || true
             wait "$pf" 2>/dev/null || true
-            # free the local port before the next probe
             sleep 1
           }
           probe_pf ingress-nginx ingress-nginx-controller 80
           probe_pf warbleoss play-frakma-proxy 80
-          echo "=== exec tool check ==="
-          pod="$(kubectl get pods -n warbleoss -l app=play-frakma-proxy -o jsonpath='{.items[0].metadata.name}' 2>/tmp/pod.err)"
-          echo "proxy_pod=${pod}"
-          cat /tmp/pod.err
-          if [ -n "$pod" ]; then
-            kubectl exec -n warbleoss "$pod" -c nginx -- sh -c 'command -v wget; command -v curl; command -v busybox; ls -l /bin/wget /usr/bin/wget 2>/dev/null || true'
-          fi
-          web="$(kubectl get pods -n play-frakma -l app=play-frakma-web -o jsonpath='{.items[0].metadata.name}' 2>/tmp/web.err)"
-          echo "web_pod=${web}"
-          cat /tmp/web.err
-          if [ -n "$web" ]; then
-            kubectl exec -n play-frakma "$web" -c web -- sh -c 'command -v wget; command -v curl; command -v busybox || true'
-          fi
+          exit 0
