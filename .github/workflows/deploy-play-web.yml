@@ -15,11 +15,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: deploy keeps the main rollout; inspect only reads the verify path
+        description: deploy rolls the image out; verify only checks the live origin
         type: choice
         options:
           - deploy
-          - inspect
+          - verify
         default: deploy
 
 concurrency:
@@ -58,6 +58,7 @@ jobs:
         run: |
           node --check build.mjs
           node --check test/page.test.mjs
+          node --check test/verify-live.test.mjs
 
       - name: Test
         working-directory: play-web
@@ -83,7 +84,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     needs: test
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: ${{ (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && inputs.mode != 'verify') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'deploy') }}
     permissions:
       contents: read
       id-token: write
@@ -138,7 +139,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: publish
-    if: github.ref == 'refs/heads/main' && needs.publish.result == 'success'
+    if: ${{ needs.publish.result == 'success' && (github.ref == 'refs/heads/main' || inputs.mode == 'deploy') }}
     environment: production
     permissions:
       contents: read
@@ -202,40 +203,14 @@ jobs:
             exit 1
           fi
 
-      - name: Verify the live page through the in-cluster ingress
-        # Cloudflare answers GitHub-hosted runner IPs with 403 (bot/WAF
-        # challenge in front of the tunnel), so the gate goes through the
-        # same origin cloudflared uses: ingress-nginx with Host play.frakma.io.
+      - name: Verify the live page through the in-cluster origin
+        # Cloudflare answers GitHub-hosted runner IPs with 403, so this does
+        # not curl the public hostname. The origin is Service
+        # warbleoss/play-frakma-proxy port 80, the backend of GCE Ingress
+        # warble-demo. There is no ingress-nginx controller Service here.
         run: |
           set -euo pipefail
-          kubectl port-forward -n ingress-nginx svc/ingress-nginx-controller 18080:80 >/tmp/pf.log 2>&1 &
-          pf=$!
-          trap 'kill $pf 2>/dev/null || true' EXIT
-          for _ in $(seq 1 20); do curl -s -o /dev/null http://127.0.0.1:18080/ && break; sleep 1; done
-          H='Host: play.frakma.io'
-          ok=0
-          html=""
-          for _ in 1 2 3 4 5 6 7 8 9 10; do
-            html="$(curl -fsS -H "$H" http://127.0.0.1:18080/ || true)"
-            if printf '%s' "$html" | grep -q 'play.frakma.io: FRAKMA demo stack'; then
-              ok=1
-              break
-            fi
-            sleep 6
-          done
-          if [ "$ok" != "1" ]; then
-            printf '%s\n' "$html" | grep -o '<title>[^<]*</title>' || true
-            echo "live page is not the play-web build"
-            exit 1
-          fi
-          curl -fsS -H "$H" http://127.0.0.1:18080/healthz | grep -q 'ok'
-          for path in /status/qdrant /status/reflexion-engine /status/phoenix; do
-            code="$(curl -s -o /dev/null -w '%{http_code}' -H "$H" "http://127.0.0.1:18080${path}")"
-            if [ "$code" != "200" ]; then
-              echo "${path} returned ${code}"
-              exit 1
-            fi
-          done
+          bash .github/scripts/verify-play-web.sh
           echo "### Live" >> "$GITHUB_STEP_SUMMARY"
           echo "https://play.frakma.io" >> "$GITHUB_STEP_SUMMARY"
           echo "Image: \`${{ needs.publish.outputs.image }}\`" >> "$GITHUB_STEP_SUMMARY"
@@ -247,11 +222,11 @@ jobs:
           curl -sS -o /dev/null -D - -A "warble-deploy-check/1.0 (+https://github.com/${GITHUB_REPOSITORY})" \
             https://play.frakma.io/ | grep -iE '^(HTTP|server|cf-ray|cf-mitigated)' || true
 
-  inspect:
-    name: Inspect in-cluster verify path
+  verify:
+    name: Verify live origin
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'inspect'
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'verify'
     environment: production
     permissions:
       contents: read
@@ -281,64 +256,5 @@ jobs:
             --zone "$GKE_LOCATION" \
             --project "$GAR_PROJECT"
 
-      - name: Probe port-forward targets
-        run: |
-          set +e
-          echo "=== cloudflared ==="
-          kubectl get svc,pods -n cloudflared -o wide
-          echo "=== proxy containers ==="
-          kubectl get pods -n warbleoss -l app=play-frakma-proxy -o jsonpath='{range .items[0].spec.containers[*]}{.name}{" image="}{.image}{" ports="}{range .ports[*]}{.containerPort}{","}{end}{"\n"}{end}'
-          echo
-          echo "=== web image ==="
-          kubectl get deploy play-frakma-web -n play-frakma -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
-          echo "=== proxy configmap keys ==="
-          kubectl get cm play-frakma-proxy -n warbleoss -o jsonpath='{range $k,$v := .data}{$k}{"\n"}{end}'
-          echo "=== proxy route lines ==="
-          kubectl get cm play-frakma-proxy -n warbleoss -o jsonpath='{.data.default\.conf}' | python3 -c "import sys; keys=('listen','location','proxy_pass','return','server_name'); [print(line.rstrip()) for line in sys.stdin if any(k in line for k in keys)]"
-          probe_pf() {
-            ns="$1"
-            svc="$2"
-            port="$3"
-            log="/tmp/pf-${ns}-${svc}-${port}.log"
-            echo "=== port-forward ns=${ns} svc=${svc} servicePort=${port} ==="
-            if ! kubectl get svc "$svc" -n "$ns" >/tmp/svc.txt 2>/tmp/svc.err; then
-              echo "service lookup failed"
-              cat /tmp/svc.err
-              return 0
-            fi
-            cat /tmp/svc.txt
-            kubectl get endpoints "$svc" -n "$ns" -o wide
-            kubectl port-forward -n "$ns" "svc/${svc}" "18080:${port}" >"$log" 2>&1 &
-            pf=$!
-            ready=0
-            i=0
-            while [ "$i" -lt 15 ]; do
-              i=$((i + 1))
-              if ! kill -0 "$pf" 2>/dev/null; then
-                echo "port-forward process exited"
-                break
-              fi
-              if curl -s -o /tmp/pf-body --max-time 2 -H 'Host: play.frakma.io' http://127.0.0.1:18080/; then
-                ready=1
-                break
-              fi
-              sleep 1
-            done
-            echo "ready=${ready}"
-            if [ "$ready" = 1 ]; then
-              python3 -c "import pathlib,re; b=pathlib.Path('/tmp/pf-body').read_text(errors='replace'); print('bytes', len(b)); t=re.search(r'<title>[^<]*</title>', b); h=re.search(r'<h1>[^<]*</h1>', b); print('title', t.group(0) if t else 'none'); print('h1', h.group(0) if h else 'none'); print('demo_stack', 'FRAKMA demo stack' in b); print('repo_title', 'play.frakma.io: FRAKMA demo stack' in b)"
-              for path in /healthz /status/qdrant /status/reflexion-engine /status/phoenix; do
-                code="$(curl -s -o /tmp/status-body -w '%{http_code}' --max-time 20 -H 'Host: play.frakma.io' "http://127.0.0.1:18080${path}")"
-                echo "${path} ${code} bytes=$(wc -c < /tmp/status-body)"
-              done
-            fi
-            echo "--- port-forward log ---"
-            cat "$log"
-            kill "$pf" 2>/dev/null || true
-            wait "$pf" 2>/dev/null || true
-            sleep 1
-          }
-          probe_pf ingress-nginx ingress-nginx-controller 80
-          probe_pf warbleoss play-frakma-proxy 80
-          probe_pf play-frakma play-frakma-web 80
-          exit 0
+      - name: Verify the live page through the in-cluster origin
+        run: bash .github/scripts/verify-play-web.sh

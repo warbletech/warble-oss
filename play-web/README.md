@@ -133,6 +133,8 @@ curl -s -o /dev/null -w '%{http_code}\n' https://play.frakma.io/status/phoenix
 
 `tls=0` means the certificate verified. The HTML title is `play.frakma.io: FRAKMA demo stack`. `/healthz` returns `ok`. The three `/status/` routes stay on the proxy and should stay HTTP 200.
 
+The deploy workflow does not use that public curl as a gate. GitHub-hosted runners receive HTTP 403 from Cloudflare, which is not an application failure. The gate port-forwards Service `play-frakma-proxy` in namespace `warbleoss` (service port 80, container port 8080) and sends `Host: play.frakma.io`. That Service is the backend of GCE Ingress `warble-demo`. The cluster has no `ingress-nginx` controller Service. A failed port-forward prints its full log, the Service, and the endpoints.
+
 In-cluster:
 
 ```bash
