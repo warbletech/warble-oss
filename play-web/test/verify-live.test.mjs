@@ -21,15 +21,25 @@ function toBashPath(p) {
 const marker = "play.frakma.io: FRAKMA demo stack";
 
 function runScript(env) {
+  const shell = (env && env.BASH) || bash;
   return new Promise((resolve) => {
-    const child = spawn(bash, [script], {
+    let settled = false;
+    let out = "";
+    const finish = (code, extra = "") => {
+      if (settled) return;
+      settled = true;
+      resolve({ code, out: out + extra });
+    };
+    const child = spawn(shell, [script], {
       env: { ...process.env, ...env },
       windowsHide: true,
     });
-    let out = "";
-    child.stdout.on("data", (d) => { out += d; });
-    child.stderr.on("data", (d) => { out += d; });
-    child.on("close", (code) => resolve({ code, out }));
+    child.stdout?.on("data", (d) => { out += d; });
+    child.stderr?.on("data", (d) => { out += d; });
+    // A missing shell emits "error" and never "close". Leaving that unsettled
+    // hangs the image build, which runs npm test inside node:20-alpine.
+    child.on("error", (err) => finish(127, `${err.message}\n`));
+    child.on("close", (code) => finish(code ?? 1));
   });
 }
 
@@ -105,6 +115,16 @@ test("prints the status code and a body snippet when a status route fails", asyn
   } finally {
     server.close();
   }
+});
+
+test("a missing shell fails instead of hanging", { timeout: 5000 }, async () => {
+  const result = await Promise.race([
+    runScript({ BASH: "definitely-missing-bash-binary", VERIFY_URL: "http://127.0.0.1:1" }),
+    new Promise((resolve) => setTimeout(() => resolve({ code: "timeout", out: "" }), 3000)),
+  ]);
+  assert.notEqual(result.code, "timeout");
+  assert.notEqual(result.code, 0);
+  assert.match(result.out, /ENOENT|not found|No such file/i);
 });
 
 test("prints the port-forward log when the forwarder exits", async () => {

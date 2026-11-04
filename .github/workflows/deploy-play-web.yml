@@ -62,7 +62,11 @@ jobs:
 
       - name: Test
         working-directory: play-web
-        run: npm test
+        # verify-live.test.mjs needs bash. The image build runs npm test inside
+        # node:20-alpine, which has no bash, so that file stays out of npm test.
+        run: |
+          npm test
+          node --test test/verify-live.test.mjs
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3

@@ -21,6 +21,8 @@ docker build --build-arg ROUTES_LIVE=0 -t play-web:local .
 
 The Dockerfile runs `npm test` and `npm run build` before copying `dist/` into `nginx:alpine`. The container listens on port 80. `GET /healthz` returns `ok`. HTML is sent with `Cache-Control: no-cache`.
 
+`npm test` is only the page checks. The workflow also runs `node --test test/verify-live.test.mjs` on the runner. That file is not part of `npm test`: the image build runs `npm test` inside `node:20-alpine`, which has no bash, and a missing shell must not hang the build.
+
 A local check:
 
 ```bash
