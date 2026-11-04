@@ -64,6 +64,7 @@ test("workflow verifies play-frakma-proxy and prints the port-forward log", () =
   assert.doesNotMatch(yml, /apiGroups:\s*\["\*"\]/);
   assert.match(readFileSync(script, "utf8"), /play-frakma-proxy/);
   assert.match(readFileSync(script, "utf8"), /port-forward log/);
+  assert.match(readFileSync(script, "utf8"), /502\|503\|504/);
   assert.match(readFileSync(script, "utf8"), new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 });
 
@@ -86,16 +87,54 @@ test("accepts the FRAKMA demo stack page, healthz, and status routes", async () 
 });
 
 test("rejects a page that is not the play-web build and prints the title", async () => {
+  let pages = 0;
   const { server, url } = await listen((req, res) => {
+    if (req.url === "/") pages += 1;
     if (req.url === "/healthz") { res.end("ok"); return; }
     res.end("<title>something else</title><h1>not the demo</h1>");
   });
   try {
-    const result = await runScript({ VERIFY_URL: url });
+    const result = await runScript({ VERIFY_URL: url, VERIFY_ATTEMPTS: "5" });
     assert.equal(result.code, 1);
+    assert.equal(pages, 1);
     assert.match(result.out, /live page is not the play-web build/);
     assert.match(result.out, /title=<title>something else<\/title>/);
     assert.match(result.out, /marker not found/);
+  } finally {
+    server.close();
+  }
+});
+
+test("retries a transient 502 and then accepts the page", async () => {
+  let pages = 0;
+  const { server, url } = await listen((req, res) => {
+    if (req.url === "/") {
+      pages += 1;
+      if (pages === 1) { res.writeHead(502); res.end("<html>bad gateway</html>"); return; }
+    }
+    if (req.url === "/healthz") { res.end("ok"); return; }
+    if (req.url.startsWith("/status/")) { res.end("ready"); return; }
+    res.end(page);
+  });
+  try {
+    const result = await runScript({ VERIFY_URL: url, VERIFY_ATTEMPTS: "4" });
+    assert.equal(result.code, 0, result.out);
+    assert.equal(pages, 2);
+  } finally {
+    server.close();
+  }
+});
+
+test("prints the status and body when the page stays 502", async () => {
+  const { server, url } = await listen((req, res) => {
+    res.writeHead(502);
+    res.end("<html>upstream connect refused</html>");
+  });
+  try {
+    const result = await runScript({ VERIFY_URL: url, VERIFY_ATTEMPTS: "1" });
+    assert.equal(result.code, 1, result.out);
+    assert.match(result.out, /GET \/ returned 502/);
+    assert.match(result.out, /upstream connect refused/);
   } finally {
     server.close();
   }
@@ -108,7 +147,7 @@ test("prints the status code and a body snippet when a status route fails", asyn
     res.end(page);
   });
   try {
-    const result = await runScript({ VERIFY_URL: url });
+    const result = await runScript({ VERIFY_URL: url, VERIFY_ATTEMPTS: "1" });
     assert.equal(result.code, 1);
     assert.match(result.out, /\/status\/qdrant returned 502/);
     assert.match(result.out, /upstream down/);

@@ -17,6 +17,7 @@ port="${VERIFY_PORT:-80}"
 local_port="${VERIFY_LOCAL_PORT:-18080}"
 host_header="${VERIFY_HOST:-play.frakma.io}"
 marker="${VERIFY_MARKER:-play.frakma.io: FRAKMA demo stack}"
+attempts="${VERIFY_ATTEMPTS:-30}"
 base="${VERIFY_URL:-}"
 log=""
 pf=""
@@ -74,27 +75,103 @@ if [ -z "$base" ]; then
 fi
 base="${base%/}"
 
-html="$(curl -fsS --max-time 20 -H "Host: ${host_header}" "${base}/" || true)"
-if ! printf '%s' "$html" | grep -F -q "$marker"; then
-  title="$(printf '%s\n' "$html" | grep -o '<title>[^<]*</title>' | head -n 1 || true)"
-  h1="$(printf '%s\n' "$html" | grep -o '<h1>[^<]*</h1>' | head -n 1 || true)"
-  echo "live page is not the play-web build" >&2
-  echo "title=${title:-<none>}" >&2
-  echo "h1=${h1:-<none>}" >&2
+# rollout status can return before kube-proxy programs the play-frakma-web
+# ClusterIP. The proxy then answers GET / with connection refused / HTTP 502
+# for a few seconds. Retry only that window. HTTP 200 with the wrong page
+# is the old build and fails on the first response.
+http_get() {
+  local path="$1" outfile="$2" code
+  code="$(curl -s -o "$outfile" -w '%{http_code}' --max-time 20 -H "Host: ${host_header}" "${base}${path}" || true)"
+  if [ -z "$code" ]; then
+    code="000"
+  fi
+  printf '%s' "$code"
+}
+
+transient() {
+  case "$1" in
+    000|502|503|504) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+html_file="$(mktemp)"
+page_code=""
+i=0
+while [ "$i" -lt "$attempts" ]; do
+  i=$((i + 1))
+  page_code="$(http_get "/" "$html_file")"
+  if [ "$page_code" = "200" ] && grep -F -q "$marker" "$html_file"; then
+    break
+  fi
+  if [ "$page_code" = "200" ] || ! transient "$page_code"; then
+    break
+  fi
+  if [ "$i" -lt "$attempts" ]; then
+    sleep 1
+  fi
+done
+if ! grep -F -q "$marker" "$html_file"; then
+  if [ "$page_code" = "200" ]; then
+    title="$(grep -o '<title>[^<]*</title>' "$html_file" | head -n 1 || true)"
+    h1="$(grep -o '<h1>[^<]*</h1>' "$html_file" | head -n 1 || true)"
+    echo "live page is not the play-web build" >&2
+    echo "title=${title:-<none>}" >&2
+    echo "h1=${h1:-<none>}" >&2
+  else
+    echo "GET / returned ${page_code}" >&2
+    echo "body:" >&2
+    head -c 200 "$html_file" >&2 || true
+    echo >&2
+  fi
+  rm -f "$html_file"
   fail "marker not found: ${marker}"
 fi
+rm -f "$html_file"
 
-health="$(curl -fsS --max-time 20 -H "Host: ${host_header}" "${base}/healthz" || true)"
-if ! printf '%s' "$health" | grep -F -q 'ok'; then
-  echo "healthz body did not contain ok" >&2
-  printf '%s\n' "$health" | head -c 200 >&2 || true
+health_file="$(mktemp)"
+health_code=""
+i=0
+while [ "$i" -lt "$attempts" ]; do
+  i=$((i + 1))
+  health_code="$(http_get "/healthz" "$health_file")"
+  if [ "$health_code" = "200" ] && grep -F -q 'ok' "$health_file"; then
+    break
+  fi
+  if [ "$health_code" = "200" ] || ! transient "$health_code"; then
+    break
+  fi
+  if [ "$i" -lt "$attempts" ]; then
+    sleep 1
+  fi
+done
+if ! grep -F -q 'ok' "$health_file"; then
+  echo "healthz returned ${health_code}" >&2
+  echo "body:" >&2
+  head -c 200 "$health_file" >&2 || true
   echo >&2
+  rm -f "$health_file"
   fail "healthz check failed"
 fi
+rm -f "$health_file"
 
 for path in /status/qdrant /status/reflexion-engine /status/phoenix; do
   body_file="$(mktemp)"
-  code="$(curl -s -o "$body_file" -w '%{http_code}' --max-time 20 -H "Host: ${host_header}" "${base}${path}" || true)"
+  code=""
+  i=0
+  while [ "$i" -lt "$attempts" ]; do
+    i=$((i + 1))
+    code="$(http_get "$path" "$body_file")"
+    if [ "$code" = "200" ]; then
+      break
+    fi
+    if ! transient "$code"; then
+      break
+    fi
+    if [ "$i" -lt "$attempts" ]; then
+      sleep 1
+    fi
+  done
   if [ "$code" != "200" ]; then
     echo "${path} returned ${code}" >&2
     echo "body:" >&2
