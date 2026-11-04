@@ -51,3 +51,6 @@ kubectl apply -n argocd -f gitops/bootstrap/app-of-apps.yaml
 
 ## License
 Apache-2.0. See [LICENSE](LICENSE). Contributions welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Conference proposals
+CFP drafts (all unsubmitted) are in [cfp/](cfp/README.md).
