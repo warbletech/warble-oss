@@ -21,6 +21,8 @@ docker build --build-arg ROUTES_LIVE=0 -t play-web:local .
 
 The Dockerfile runs `npm test` and `npm run build` before copying `dist/` into `nginx:alpine`. The container listens on port 80. `GET /healthz` returns `ok`. HTML is sent with `Cache-Control: no-cache`.
 
+`npm test` is only the page checks. The workflow also runs `node --test test/verify-live.test.mjs` on the runner. That file is not part of `npm test`: the image build runs `npm test` inside `node:20-alpine`, which has no bash, and a missing shell must not hang the build.
+
 A local check:
 
 ```bash
@@ -132,6 +134,8 @@ curl -s -o /dev/null -w '%{http_code}\n' https://play.frakma.io/status/phoenix
 ```
 
 `tls=0` means the certificate verified. The HTML title is `play.frakma.io: FRAKMA demo stack`. `/healthz` returns `ok`. The three `/status/` routes stay on the proxy and should stay HTTP 200.
+
+The deploy workflow does not use that public curl as a gate. GitHub-hosted runners receive HTTP 403 from Cloudflare, which is not an application failure. The gate port-forwards Service `play-frakma-proxy` in namespace `warbleoss` (service port 80, container port 8080) and sends `Host: play.frakma.io`. That Service is the backend of GCE Ingress `warble-demo`. The cluster has no `ingress-nginx` controller Service. A failed port-forward prints its full log, the Service, and the endpoints. For a few seconds after rollout, kube-proxy may not yet program the `play-frakma-web` ClusterIP, and the proxy answers `GET /` with HTTP 502. The gate retries 502, 503, and 504. HTTP 200 with any other page fails on the first response.
 
 In-cluster:
 
