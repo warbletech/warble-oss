@@ -1,0 +1,8 @@
+# play-web desired state on warble-byok (refs #135).
+# Only the Namespace/Deployment/Service are resources. The Ingress JSON patch
+# and play-subhosts-proxy.yaml ConfigMap fragment are review artifacts; CI does
+# not apply them, and they must not be applied without live-change approval.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - deployment.yaml

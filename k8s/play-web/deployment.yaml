@@ -4,6 +4,11 @@
 # warble-demo in namespace warbleoss, backed by Service play-frakma-proxy.
 # That proxy forwards / to this Service and keeps /healthz and /status/*.
 # Do not add a second Ingress or DNS record for play.frakma.io.
+#
+# reflexion-play / phoenix-play.frakma.io (#135): see
+# ingress-play-subhosts-patch.json and play-subhosts-proxy.yaml. Those are
+# review artifacts for merging into warble-demo / play-frakma-proxy. Do not
+# apply them without live-change approval. docs/play-subhosts.md has the runbook.
 apiVersion: v1
 kind: Namespace
 metadata:

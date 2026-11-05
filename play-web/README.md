@@ -144,3 +144,22 @@ kubectl get deploy play-frakma-web -n play-frakma
 kubectl get pods -n play-frakma -l app=play-frakma-web
 kubectl get ingress warble-demo -n warbleoss
 ```
+
+## reflexion-play / phoenix-play hosts (#135)
+
+`services.json` points reflexion-engine and Phoenix at
+`https://reflexion-play.frakma.io/` and `https://phoenix-play.frakma.io/`.
+Those names stay NXDOMAIN until Cloudflare DNS, the `warble-demo` Ingress
+rules, and the `play-frakma-proxy` server blocks are applied (live steps; not
+part of the image deploy). Nested `*.play.frakma.io` names are not used: free
+Universal SSL only covers `*.frakma.io`.
+
+Repo-side artifacts (not applied by this workflow):
+
+- `k8s/play-web/ingress-play-subhosts-patch.json`
+- `k8s/play-web/play-subhosts-proxy.yaml`
+- `scripts/play/subhosts-dns.sh` (`plan` by default)
+- `docs/play-subhosts.md`
+
+Keep `ROUTES_LIVE=0` in the image build until those hosts resolve behind
+Cloudflare Access. `ROUTES_LIVE=1 npm test` already covers the link markup (#132).
