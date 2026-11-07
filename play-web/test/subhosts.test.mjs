@@ -1,17 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const cfg = JSON.parse(readFileSync(join(root, "play-web/services.json"), "utf8"));
-const patch = JSON.parse(
-  readFileSync(join(root, "k8s/play-web/ingress-play-subhosts-patch.json"), "utf8"),
-);
-const proxy = readFileSync(join(root, "k8s/play-web/play-subhosts-proxy.yaml"), "utf8");
-const dnsScript = join(root, "scripts/play/subhosts-dns.sh");
+// play-web/ is the package root. Docker builds only copy this tree, so repo
+// artifacts under k8s/ and scripts/ are optional (skipped when missing).
+const playWebRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
+const repoRoot = join(playWebRoot, "..");
+const cfg = JSON.parse(readFileSync(join(playWebRoot, "services.json"), "utf8"));
+const patchPath = join(repoRoot, "k8s/play-web/ingress-play-subhosts-patch.json");
+const proxyPath = join(repoRoot, "k8s/play-web/play-subhosts-proxy.yaml");
+const dnsScript = join(repoRoot, "scripts/play/subhosts-dns.sh");
+const hasRepoArtifacts = existsSync(patchPath) && existsSync(proxyPath) && existsSync(dnsScript);
 const expected = ["reflexion-play.frakma.io", "phoenix-play.frakma.io"];
 
 test("services.json uses single-level -play hosts for reflexion and phoenix", () => {
@@ -22,7 +24,8 @@ test("services.json uses single-level -play hosts for reflexion and phoenix", ()
   assert.notEqual(byId.phoenix.status, "live");
 });
 
-test("Ingress patch adds both hosts to play-frakma-proxy on warble-demo", () => {
+test("Ingress patch adds both hosts to play-frakma-proxy on warble-demo", { skip: !hasRepoArtifacts }, () => {
+  const patch = JSON.parse(readFileSync(patchPath, "utf8"));
   assert.equal(patch.length, 2);
   const hosts = patch.map((op) => {
     assert.equal(op.op, "add");
@@ -34,7 +37,8 @@ test("Ingress patch adds both hosts to play-frakma-proxy on warble-demo", () => 
   assert.deepEqual([...hosts].sort(), [...expected].sort());
 });
 
-test("proxy fragment routes -play hosts and keeps auth_request", () => {
+test("proxy fragment routes -play hosts and keeps auth_request", { skip: !hasRepoArtifacts }, () => {
+  const proxy = readFileSync(proxyPath, "utf8");
   for (const host of expected) {
     assert.match(proxy, new RegExp(`server_name ${host.replace(/\./g, "\\.")};`));
   }
@@ -44,7 +48,7 @@ test("proxy fragment routes -play hosts and keeps auth_request", () => {
   assert.doesNotMatch(proxy, /reflexion\.play\.frakma\.io|phoenix\.play\.frakma\.io/);
 });
 
-test("DNS plan mode lists both hosts and does not apply", () => {
+test("DNS plan mode lists both hosts and does not apply", { skip: !hasRepoArtifacts }, () => {
   const r = spawnSync("bash", [dnsScript, "plan"], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
   for (const host of expected) assert.match(r.stdout, new RegExp(`A ${host.replace(/\./g, "\\.")}`));
