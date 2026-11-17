@@ -148,6 +148,8 @@ Trials with `learning_rate < 0.01` failed to converge in 100 rounds (F1 = 0), wh
 | `tune.Tuner.fit()` from CLI | Ray Job submitted via `RayJob` CRD or Airflow operator |
 | Manual run | Argo CD-managed `RayCluster` lifecycle |
 
+For small models (the Avirka tiny-LLM suite), the standing cluster also has a CPU-first `tiny-workers` group; see [`platform/kuberay/README.md`](../../platform/kuberay/README.md).
+
 The Ray API is identical between local and Kubernetes. **Code does not change** between POC and production — only the cluster connection method.
 
 ## Pros Observed
