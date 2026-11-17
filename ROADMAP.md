@@ -12,6 +12,7 @@ Last reviewed: 2026-04-30.
 - **`WarbleApp` CRD v1alpha2** — split `mlServing` into a discrete sub-resource so KServe and bring-your-own-runtime workloads stop fighting over the same fields.
 - **GPU spot resilience** — Knative + KubeRay handlers for AKS spot eviction events, including in-flight request draining.
 - **One-command local stack** — `frakma up` script that wraps `k3d` + Argo CD bootstrap so first-time contributors get a working cluster in < 5 minutes.
+- **Unified control plane + artifact supply chain** — Rancher with Dex IAM, signed images and charts on GHCR, scanning and admission verification, Velero backups. Epic [#73](https://github.com/warbletech/warble-oss/issues/73); status in [`docs/control-plane/README.md`](docs/control-plane/README.md).
 
 ## Next (committed — 6–16 weeks)
 

@@ -74,5 +74,5 @@ say so in the report and we'll consider it case-by-case.
 ## Hall of fame
 
 Researchers who report valid findings will be credited in the
-[security advisories](https://github.com/warble-platform/warble-oss/security/advisories)
+[security advisories](https://github.com/warbletech/warble-oss/security/advisories)
 unless they request anonymity.

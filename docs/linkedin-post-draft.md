@@ -36,7 +36,7 @@ What's shipping today:
 
 If you're running ML in production and tired of rebuilding the same glue code — FRAKMA is for you.
 
-GitHub → github.com/warble-tech/warble-oss
+GitHub → github.com/warbletech/warble-oss
 Platform → frakma.io
 
 ---

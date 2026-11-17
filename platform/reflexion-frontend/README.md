@@ -7,7 +7,7 @@ running on the `warble-oss` AKS cluster, managed by ArgoCD + warble-operator.
 
 ```
         ┌────────────────────────────────────────────────────────────┐
-        │  GitHub repo: warble-tech/warble-oss   (this dir)          │
+        │  GitHub repo: warbletech/warble-oss    (this dir)          │
         │    platform/reflexion-frontend/                            │
         │      ├── warbleapp.yaml      ← WarbleApp CR (the source)   │
         │      ├── ingress.yaml        ← cockpit.warblecloud.ai      │
@@ -53,7 +53,7 @@ running on the `warble-oss` AKS cluster, managed by ArgoCD + warble-operator.
 
 | Repo | Owns |
 |---|---|
-| `warble-tech/warble-oss` (this) | Runtime config: env vars, ingress, replicas, secrets wiring |
+| `warbletech/warble-oss` (this) | Runtime config: env vars, ingress, replicas, secrets wiring |
 | `warble-tech/reflexion-ai` | App code + Docker image build pipeline |
 
 ArgoCD does **not** manage the image tag — CI pushes `:latest` and the pod
