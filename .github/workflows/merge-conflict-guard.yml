@@ -12,9 +12,8 @@ on:
         type: boolean
         default: true
 
-permissions:
-  contents: write
-  pull-requests: write
+# No token permissions at workflow level; the guard job asks for what it needs (#87).
+permissions: {}
 
 concurrency:
   group: merge-conflict-guard-${{ github.event.pull_request.number || 'all' }}
@@ -24,10 +23,14 @@ jobs:
   guard:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Pushes merge commits to conflicted PR branches and labels/comments on PRs.
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       # No actions/checkout of PR code: the action only runs git fetch/merge/rebase
       # in a temp dir with hooks disabled, and never executes PR code.
-      - uses: warbletech/conflict-guard-action@v1
+      - uses: warbletech/conflict-guard-action@b48e3e9439dc87b99a1bd6f116405c1687e97c44 # v1.0.0
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           label: merge-conflict
