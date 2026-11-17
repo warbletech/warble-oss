@@ -1,1 +1,1 @@
-"""Serving extras and the `mlflow models serve` preflight for the Iris quickstart."""
+"""Serving extras, the `mlflow models serve` preflight and a pickle check for the Iris quickstart."""

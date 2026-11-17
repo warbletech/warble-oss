@@ -53,6 +53,18 @@ def missing_serve_dependencies():
     return missing
 
 
+def refuse_pickle_by_default():
+    """Make `mlflow models serve` refuse pickle-format sklearn models.
+
+    MLflow loads pickle and cloudpickle models only while
+    MLFLOW_ALLOW_PICKLE_DESERIALIZATION is true, which is its default.
+    The quickstart logs skops models, so it turns that default off.
+    Set the variable to true yourself to serve an old pickle model.
+    """
+    os.environ.setdefault("MLFLOW_ALLOW_PICKLE_DESERIALIZATION", "false")
+    return os.environ["MLFLOW_ALLOW_PICKLE_DESERIALIZATION"]
+
+
 def report_missing(missing):
     sys.stderr.write(_MESSAGE)
     sys.stderr.write("Missing: " + " ".join(missing) + "\n")
@@ -88,6 +100,7 @@ def _install_serve_check(module):
 
     def serve_with_check(*args, **kwargs):
         ensure_interpreter_bin_on_path()
+        refuse_pickle_by_default()
         if not kwargs.get("enable_mlserver"):
             missing = missing_serve_dependencies()
             if missing:

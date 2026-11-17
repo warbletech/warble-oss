@@ -46,7 +46,7 @@ Random Forest Classifier
 | Component | Role in this POC |
 |-----------|------------------|
 | MLflow Tracking | Logged hyperparameters, accuracy metric, and trained model |
-| MLflow Artifact Store | Saved pickled model, `MLmodel` metadata, `requirements.txt`, `python_env.yaml` |
+| MLflow Artifact Store | Saved model (pickled in the 2026-04-29 run; skops now, see [mlflow-skops.md](./mlflow-skops.md)), `MLmodel` metadata, `requirements.txt`, `python_env.yaml` |
 | MLflow Serving | Wrapped model in HTTP service exposing `/invocations` (port 5001) |
 | MLflow UI | Web dashboard on port 5000 for browsing experiments |
 
@@ -90,12 +90,12 @@ This means a model trained and validated locally migrates to production with **n
 - **File-backend deprecation warning** — The 2026-04-29 run used `./mlruns` and MLflow emitted a `FutureWarning`. The quickstart now tracks to SQLite. See [mlflow-tracking-backend.md](./mlflow-tracking-backend.md).
 - **MLflow UI defaults to GenAI Traces tab** — Classical ML runs require switching to "Training runs" tab manually. Confusing for traditional ML users. The two views are in [mlflow-training-runs.md](./mlflow-training-runs.md).
 - **No serving-time monitoring** — MLflow captures training metrics but provides no built-in drift detection, prediction logging, or data quality monitoring. The decision to add that is [ADR-0007](../adr/0007-serving-time-model-monitoring.md).
-- **Pickle security warning** — Models are serialized with Python pickle by default. The recommended `skops` alternative requires extra setup.
+- **Pickle security warning** — Models are serialized with Python pickle by default. The quickstart now logs with `skops`, refuses pickle models at serve time, and ships `frakma-model-check` to flag pickle models. Details and trade-offs are in [mlflow-skops.md](./mlflow-skops.md).
 
 ## Reproduction
 
 The full reproducible POC artifacts live in a separate workspace (`~/warble-test/`) with:
-- `train.py` — Training and logging script
+- `train.py` — Training and logging script. The current version is in this repo as [`train_iris.py`](./train_iris.py).
 - `predict.sh` — curl-based inference test
 - `mlflow.db` — Tracking store for the current quickstart. Older runs may still be in `mlruns/` until migrated.
 - `CLEANUP.sh` — Full teardown
@@ -107,8 +107,8 @@ mkdir -p ~/warble-test && cd ~/warble-test
 python3 -m venv venv && source venv/bin/activate
 pip install -r <warble-oss>/docs/poc/requirements-iris.txt
 export MLFLOW_TRACKING_URI=sqlite:///mlflow.db
-# Drop train.py and predict.sh from this POC, then:
-python train.py
+# Drop predict.sh from this POC, then:
+python <warble-oss>/docs/poc/train_iris.py
 RUN_ID=$(cat last_run_id.txt)
 <warble-oss>/docs/poc/mlflow-models-serve.sh -m "runs:/$RUN_ID/model" -p 5001 --no-conda &
 ./predict.sh
