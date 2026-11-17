@@ -273,6 +273,12 @@ dags/
 
 ---
 
+## Control plane
+
+Rancher, Dex IAM, the artifact supply chain and backups are tracked in [#73](https://github.com/warbletech/warble-oss/issues/73); start at [`docs/control-plane/README.md`](docs/control-plane/README.md).
+
+---
+
 ## Built by Warble Cloud
 
 FRAKMA is the open-source foundation of [Warble Cloud's](https://warblecloud.com) commercial MLOps and AIOps platform.
@@ -282,5 +288,5 @@ FRAKMA is the open-source foundation of [Warble Cloud's](https://warblecloud.com
 - **Murmuration Advisory** — Engineering consultancy → [warblecloud.com/murmuration](https://warblecloud.com/murmuration)
 
 **Website:** [frakma.io](https://frakma.io) · **Docs:** [frakma.io/docs](https://frakma.io/docs)  
-**GitHub:** [github.com/warble-tech/warble-oss](https://github.com/warble-tech/warble-oss)  
+**GitHub:** [github.com/warbletech/warble-oss](https://github.com/warbletech/warble-oss)  
 **License:** Apache 2.0

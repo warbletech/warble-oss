@@ -243,6 +243,6 @@ Speculative RAG bridges the gap between RAG's accuracy requirements and producti
 By leveraging **FRAKMA** as the open-source infrastructure substrate and **Reflexion AI** for declarative agent orchestration, Warble Cloud provides a blueprint for running high-efficiency, cost-optimized agentic loops on Kubernetes.
 
 If you are looking to deploy or manage this stack in your own environment:
-*   Explore the open-source operator code: [warble-oss on GitHub](https://github.com/warble-tech/warble-oss)
+*   Explore the open-source operator code: [warble-oss on GitHub](https://github.com/warbletech/warble-oss)
 *   Deploy the manifests yourself: Follow the [`k8s/reflexion/README.md`](k8s/reflexion/README.md) deployment guide.
 *   Interested in enterprise setups? Let us manage the stack for you. Reach out to our team at **avinash@warblecloud.com** or book a call at [cal.com/frakma.io](https://cal.com/frakma.io).

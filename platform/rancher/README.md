@@ -1,7 +1,7 @@
 # Rancher Manager — control-plane install (#74)
 
 Unified multi-cluster management + IAM portal for the Warble/FRAKMA fleet.
-Part of epic [#73](https://github.com/warble-platform/warble-oss/issues/73).
+Part of epic [#73](https://github.com/warbletech/warble-oss/issues/73).
 
 - **URL:** https://rancher.frakma.io
 - **Namespace:** `cattle-system`

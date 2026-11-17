@@ -60,6 +60,6 @@ By submitting a contribution you agree it will be released under the [Apache Lic
 
 ## Where to find us
 
-- **Issues:** https://github.com/warble-tech/warble-oss/issues
-- **Discussions:** https://github.com/warble-tech/warble-oss/discussions (enable via repo settings if not yet on)
+- **Issues:** https://github.com/warbletech/warble-oss/issues
+- **Discussions:** https://github.com/warbletech/warble-oss/discussions (enable via repo settings if not yet on)
 - **Email:** contact@warblecloud.com (slow but read)
