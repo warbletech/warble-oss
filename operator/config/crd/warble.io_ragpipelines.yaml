@@ -83,6 +83,11 @@ spec:
                     model:
                       description: Model identifier used by the runtime (e.g. "claude-opus-4-7", "nomic-embed-text").
                       type: string
+                    modelFormat:
+                      description: |-
+                        ModelFormat is the KServe model format (sklearn, pytorch, huggingface, ...).
+                        Defaults from runtime when empty.
+                      type: string
                     modelUri:
                       description: ModelURI for KServe (e.g. https://<acct>.blob.core.windows.net/<container>/<path>/,
                         s3://..., gs://...).
@@ -128,6 +133,11 @@ spec:
                       type: boolean
                     model:
                       description: Model identifier used by the runtime (e.g. "claude-opus-4-7", "nomic-embed-text").
+                      type: string
+                    modelFormat:
+                      description: |-
+                        ModelFormat is the KServe model format (sklearn, pytorch, huggingface, ...).
+                        Defaults from runtime when empty.
                       type: string
                     modelUri:
                       description: ModelURI for KServe (e.g. https://<acct>.blob.core.windows.net/<container>/<path>/,
@@ -223,6 +233,11 @@ spec:
                         model:
                           description: Model identifier used by the runtime (e.g. "claude-opus-4-7",
                             "nomic-embed-text").
+                          type: string
+                        modelFormat:
+                          description: |-
+                            ModelFormat is the KServe model format (sklearn, pytorch, huggingface, ...).
+                            Defaults from runtime when empty.
                           type: string
                         modelUri:
                           description: ModelURI for KServe (e.g.

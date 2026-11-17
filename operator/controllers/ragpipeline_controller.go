@@ -314,12 +314,13 @@ func (r *RAGPipelineReconciler) validateVectorStoreSecret(ctx context.Context, r
 
 func (r *RAGPipelineReconciler) reconcileModel(ctx context.Context, rag *warblev1alpha1.RAGPipeline, m *warblev1alpha1.ModelRef, role string) error {
 	isvc := kserve.Build(kserve.Spec{
-		Name:       rag.Name + "-" + role,
-		Namespace:  rag.Namespace,
-		Runtime:    m.Runtime,
-		ModelURI:   m.ModelURI,
-		Model:      m.Model,
-		GPUEnabled: m.GPUEnabled,
+		Name:        rag.Name + "-" + role,
+		Namespace:   rag.Namespace,
+		Runtime:     m.Runtime,
+		ModelFormat: m.ModelFormat,
+		ModelURI:    m.ModelURI,
+		Model:       m.Model,
+		GPUEnabled:  m.GPUEnabled,
 		Labels: map[string]string{
 			"warble.io/rag":  rag.Name,
 			"warble.io/role": role,

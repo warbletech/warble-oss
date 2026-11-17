@@ -73,10 +73,10 @@ func (r *WarbleAppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 	}
 	if app.Spec.Airflow != nil && app.Spec.Airflow.DagID != "" && r.Airflow != nil {
 		if _, err := r.Airflow.TriggerDAG(ctx, app.Spec.Airflow.DagID, map[string]interface{}{
-			"warbleapp":   app.Name,
-			"namespace":   app.Namespace,
-			"image":       app.Spec.Image,
-			"generation":  app.Generation,
+			"warbleapp":  app.Name,
+			"namespace":  app.Namespace,
+			"image":      app.Spec.Image,
+			"generation": app.Generation,
 		}); err != nil {
 			logger.Error(err, "airflow trigger failed (non-fatal)")
 		}
@@ -221,12 +221,13 @@ func (r *WarbleAppReconciler) reconcileIngress(ctx context.Context, app *warblev
 
 func (r *WarbleAppReconciler) reconcileInferenceService(ctx context.Context, app *warblev1alpha1.WarbleApp) error {
 	isvc := kserve.Build(kserve.Spec{
-		Name:       app.Name + "-serving",
-		Namespace:  app.Namespace,
-		Runtime:    app.Spec.MLServing.Runtime,
-		ModelURI:   app.Spec.MLServing.ModelURI,
-		GPUEnabled: app.Spec.MLServing.GPUEnabled,
-		Labels:     labelsFor(app),
+		Name:        app.Name + "-serving",
+		Namespace:   app.Namespace,
+		Runtime:     app.Spec.MLServing.Runtime,
+		ModelFormat: app.Spec.MLServing.ModelFormat,
+		ModelURI:    app.Spec.MLServing.ModelURI,
+		GPUEnabled:  app.Spec.MLServing.GPUEnabled,
+		Labels:      labelsFor(app),
 	})
 	if err := ctrl.SetControllerReference(app, isvc, r.Scheme); err != nil {
 		return err
