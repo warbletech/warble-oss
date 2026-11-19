@@ -107,6 +107,12 @@ spec:
                       type: boolean
                     gpuEnabled:
                       type: boolean
+                    modelFormat:
+                      description: |-
+                        ModelFormat is the KServe model format, e.g. sklearn, xgboost, lightgbm,
+                        pytorch, tensorflow, onnx, mlflow. Defaults from runtime
+                        (mlserver→sklearn, torchserve→pytorch, triton→triton).
+                      type: string
                     modelUri:
                       type: string
                     runtime:

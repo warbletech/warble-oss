@@ -58,6 +58,12 @@ spec:
                   minimum: 1
                   maximum: 50
                   default: 2
+                port:
+                  type: integer
+                  description: "Port the container listens on (default 8080)"
+                  minimum: 1
+                  maximum: 65535
+                  default: 8080
                 resources:
                   type: object
                   properties:
@@ -103,6 +109,9 @@ spec:
                     runtime:
                       type: string
                       enum: [triton, mlserver, torchserve, ollama]
+                    modelFormat:
+                      type: string
+                      description: "KServe model format (sklearn, xgboost, pytorch, onnx, mlflow, ...). Defaults from runtime."
                     gpuEnabled:
                       type: boolean
                       default: false

@@ -73,11 +73,15 @@ type IngressSpec struct {
 }
 
 type MLServingSpec struct {
-	Enabled    bool   `json:"enabled,omitempty"`
-	ModelURI   string `json:"modelUri,omitempty"`
+	Enabled  bool   `json:"enabled,omitempty"`
+	ModelURI string `json:"modelUri,omitempty"`
 	// +kubebuilder:validation:Enum=triton;mlserver;torchserve;ollama
-	Runtime    string `json:"runtime,omitempty"`
-	GPUEnabled bool   `json:"gpuEnabled,omitempty"`
+	Runtime string `json:"runtime,omitempty"`
+	// ModelFormat is the KServe model format, e.g. sklearn, xgboost, lightgbm,
+	// pytorch, tensorflow, onnx, mlflow. Defaults from runtime
+	// (mlserver→sklearn, torchserve→pytorch, triton→triton).
+	ModelFormat string `json:"modelFormat,omitempty"`
+	GPUEnabled  bool   `json:"gpuEnabled,omitempty"`
 }
 
 type EnvVar struct {
@@ -105,9 +109,9 @@ type WarbleAppStatus struct {
 	// +kubebuilder:validation:Enum=Pending;Deploying;Running;Degraded;Failed
 	Phase string `json:"phase,omitempty"`
 
-	AvailableReplicas    int32  `json:"availableReplicas,omitempty"`
-	InferenceServiceRef  string `json:"inferenceServiceRef,omitempty"`
-	ObservedGeneration   int64  `json:"observedGeneration,omitempty"`
+	AvailableReplicas   int32  `json:"availableReplicas,omitempty"`
+	InferenceServiceRef string `json:"inferenceServiceRef,omitempty"`
+	ObservedGeneration  int64  `json:"observedGeneration,omitempty"`
 
 	Conditions []metav1.Condition `json:"conditions,omitempty"`
 }

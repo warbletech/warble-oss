@@ -14,6 +14,10 @@ type ModelRef struct {
 	// +kubebuilder:validation:Enum=triton;mlserver;torchserve;ollama;huggingface;sklearn
 	Runtime string `json:"runtime,omitempty"`
 
+	// ModelFormat is the KServe model format (sklearn, pytorch, huggingface, ...).
+	// Defaults from runtime when empty.
+	ModelFormat string `json:"modelFormat,omitempty"`
+
 	// Endpoint URL for ServingMode=external (e.g. https://api.openai.com/v1).
 	Endpoint string `json:"endpoint,omitempty"`
 
