@@ -77,6 +77,9 @@ Full draw.io diagrams: [`docs/architecture/`](docs/architecture/)
 
 ## Quick Start
 
+> **Want to try FRAKMA's ML lifecycle without a Kubernetes cluster?**
+> See [`docs/poc/iris-validation.md`](docs/poc/iris-validation.md) for a reproducible local POC using the Iris dataset (about 270 MB of disk, no GPU required).
+
 ### Prerequisites
 
 - Kubernetes cluster (AKS, GKE, EKS, or local k3s)
