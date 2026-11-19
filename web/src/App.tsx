@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Github, ExternalLink, Terminal, ArrowRight, Star, GitBranch, Globe, BookOpen, Clock, Activity } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Github, ExternalLink, Terminal, ArrowRight, Star, GitBranch, Globe, BookOpen, Clock, Activity, Menu, X } from "lucide-react";
 import CockpitPortal from "./CockpitPortal";
 import MurmurationCanvas from "./MurmurationCanvas";
 import TerminalTyping from "./TerminalTyping";
@@ -315,6 +315,28 @@ const STATS = [
 
 export default function App() {
   const [view, setView] = useState<'landing' | 'cockpit'>('landing');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const menuPanelRef = useRef<HTMLDivElement>(null);
+  const menuWasOpen = useRef(false);
+
+  // Mobile menu: move focus into the panel on open, Esc closes it, and focus
+  // goes back to the toggle when it closes.
+  useEffect(() => {
+    if (menuOpen) {
+      menuWasOpen.current = true;
+      menuPanelRef.current?.querySelector<HTMLElement>("a, button")?.focus();
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key === "Escape") setMenuOpen(false);
+      };
+      document.addEventListener("keydown", onKey);
+      return () => document.removeEventListener("keydown", onKey);
+    }
+    if (menuWasOpen.current) {
+      menuWasOpen.current = false;
+      menuButtonRef.current?.focus();
+    }
+  }, [menuOpen]);
 
   if (view === 'cockpit') {
     return <CockpitPortal onBack={() => setView('landing')} />;
@@ -359,8 +381,57 @@ export default function App() {
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#1a2540] hover:border-[#4f8ef7] text-[#c8d4f0] hover:text-white transition-all text-xs font-mono">
               <Github className="w-3.5 h-3.5" /> GitHub
             </a>
+            <button
+              ref={menuButtonRef}
+              type="button"
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-nav"
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              className="sm:hidden flex items-center justify-center w-8 h-8 rounded-lg border border-[#1a2540] hover:border-[#4f8ef7] text-[#c8d4f0] hover:text-white transition-all"
+            >
+              {menuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
           </div>
         </div>
+        {menuOpen && (
+          <div
+            id="mobile-nav"
+            ref={menuPanelRef}
+            className="sm:hidden border-t border-[#1a2540] bg-[#050810]/95 px-6 py-4"
+          >
+            <ul className="flex flex-col gap-1 text-xs font-mono">
+              {[
+                ["#vision", "Vision"],
+                ["#stack", "Stack"],
+                ["#pipeline", "Pipeline"],
+                ["#blog", "Blog"],
+                ["#quickstart", "Quickstart"],
+                ["https://warblecloud.com/about", "About"],
+                ["/enterprise.html", "Enterprise"],
+              ].map(([href, label]) => (
+                <li key={href}>
+                  <a
+                    href={href}
+                    onClick={() => setMenuOpen(false)}
+                    className="block py-2 text-[#7a8aa8] hover:text-white transition-colors"
+                  >
+                    {label}
+                  </a>
+                </li>
+              ))}
+              <li>
+                <button
+                  type="button"
+                  onClick={() => { setMenuOpen(false); setView('cockpit'); }}
+                  className="flex items-center gap-1.5 py-2 text-red-400 hover:text-white transition-colors font-semibold"
+                >
+                  <Activity className="w-3.5 h-3.5" /> Cockpit demo (simulated)
+                </button>
+              </li>
+            </ul>
+          </div>
+        )}
       </nav>
 
       {/* ── Hero ── */}
