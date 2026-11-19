@@ -75,60 +75,63 @@ webserver:
     enabled: false
   service:
     type: ClusterIP
-  # Dex OIDC via FAB AUTH_OAUTH. The webserver_config.py file is rendered
-  # from a ConfigMap (`airflow-webserver-config`) that this chart consumes
-  # via `webserverConfig` below. The client secret lives in the
-  # `airflow-oauth-secrets` Secret (ESO-synced from AKV `DEX-AIRFLOW-
-  # CLIENT-SECRET`) and is read at startup as $DEX_AIRFLOW_CLIENT_SECRET.
+  # Airflow 3 has no webserver Deployment (the chart renders `apiServer`
+  # instead), and chart 1.20.0's schema rejects `webserver.envFrom` (#96).
+  # The Dex client secret and the FAB config now live under `apiServer`
+  # below.
+
+# Airflow 3: the UI/API runs in the api-server. The Dex client secret comes
+# from the `airflow-oauth-secrets` Secret (ESO-synced from AKV
+# `DEX-AIRFLOW-CLIENT-SECRET`, see external-secret.yaml) and is read by the
+# FAB config below as $DEX_AIRFLOW_CLIENT_SECRET.
+apiServer:
+  env:
+    - name: DEX_AIRFLOW_CLIENT_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: airflow-oauth-secrets
+          key: DEX_AIRFLOW_CLIENT_SECRET
+  # FAB config (AUTH_TYPE = AUTH_OAUTH + Dex provider). The chart writes
+  # this string to webserver_config.py in the api-server pod. It used to be
+  # a top-level `webserverConfig:` key, which chart 1.20.0 never reads.
   #
-  # See platform/airflow/webserver-config.py for the FAB config; the
-  # chart's `webserverConfig:` key inlines that file verbatim.
-  envFrom:
-    - secretRef:
-        name: airflow-oauth-secrets
+  # Group → role mapping: anyone in @warble-engineering gets Op,
+  # @warble-leadership gets Admin, everyone else with @warblecloud.com
+  # email gets Viewer. Customise via AUTH_ROLES_MAPPING in the config.
+  apiServerConfig: |
+    import os
+    from flask_appbuilder.security.manager import AUTH_OAUTH
 
-# AUTH_TYPE = AUTH_OAUTH + per-provider config. The Airflow Helm chart
-# accepts an inline `webserverConfig` string and writes it to
-# /opt/airflow/webserver_config.py inside the webserver pod. We point
-# AIRFLOW__WEBSERVER__CONFIG_FILE at that file via the env block below.
-#
-# Group → role mapping: anyone in @warble-engineering gets Op,
-# @warble-leadership gets Admin, everyone else with @warblecloud.com
-# email gets Viewer. Customise via AUTH_ROLES_MAPPING in the config.
-webserverConfig: |
-  import os
-  from flask_appbuilder.security.manager import AUTH_OAUTH
+    basedir = os.path.abspath(os.path.dirname(__file__))
 
-  basedir = os.path.abspath(os.path.dirname(__file__))
+    AUTH_TYPE = AUTH_OAUTH
+    AUTH_USER_REGISTRATION = True
+    AUTH_USER_REGISTRATION_ROLE = "Viewer"
+    AUTH_ROLES_SYNC_AT_LOGIN = True
 
-  AUTH_TYPE = AUTH_OAUTH
-  AUTH_USER_REGISTRATION = True
-  AUTH_USER_REGISTRATION_ROLE = "Viewer"
-  AUTH_ROLES_SYNC_AT_LOGIN = True
+    # Map Google Workspace groups (claim `groups`) → Airflow roles.
+    AUTH_ROLES_MAPPING = {
+        "warble-leadership@warblecloud.com": ["Admin"],
+        "warble-engineering@warblecloud.com": ["Op"],
+    }
 
-  # Map Google Workspace groups (claim `groups`) → Airflow roles.
-  AUTH_ROLES_MAPPING = {
-      "warble-leadership@warblecloud.com": ["Admin"],
-      "warble-engineering@warblecloud.com": ["Op"],
-  }
-
-  OAUTH_PROVIDERS = [
-      {
-          "name": "dex",
-          "icon": "fa-key",
-          "token_key": "access_token",
-          "remote_app": {
-              "client_id": "airflow",
-              "client_secret": os.environ.get("DEX_AIRFLOW_CLIENT_SECRET", ""),
-              "api_base_url": "https://dex.frakma.io",
-              "client_kwargs": {"scope": "openid email profile groups"},
-              "request_token_url": None,
-              "access_token_url": "https://dex.frakma.io/token",
-              "authorize_url": "https://dex.frakma.io/auth",
-              "jwks_uri": "https://dex.frakma.io/keys",
-          },
-      },
-  ]
+    OAUTH_PROVIDERS = [
+        {
+            "name": "dex",
+            "icon": "fa-key",
+            "token_key": "access_token",
+            "remote_app": {
+                "client_id": "airflow",
+                "client_secret": os.environ.get("DEX_AIRFLOW_CLIENT_SECRET", ""),
+                "api_base_url": "https://dex.frakma.io",
+                "client_kwargs": {"scope": "openid email profile groups"},
+                "request_token_url": None,
+                "access_token_url": "https://dex.frakma.io/token",
+                "authorize_url": "https://dex.frakma.io/auth",
+                "jwks_uri": "https://dex.frakma.io/keys",
+            },
+        },
+    ]
 
 ingress:
   web:
