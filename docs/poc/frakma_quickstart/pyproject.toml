@@ -5,12 +5,16 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "frakma-quickstart"
 version = "0.1.0"
-description = "Iris quickstart serving dependencies and a preflight for mlflow models serve."
+description = "Iris quickstart serving dependencies, a preflight for mlflow models serve, and a pickle check for models."
 requires-python = ">=3.10"
 dependencies = [
   "uvicorn",
   "fastapi",
+  "skops",
 ]
+
+[project.scripts]
+frakma-model-check = "frakma_quickstart.model_check:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

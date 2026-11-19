@@ -27,4 +27,8 @@ if [[ ${#missing[@]} -gt 0 ]]; then
   echo "Missing: ${missing[*]}" >&2
   exit 127
 fi
+# Refuse pickle-format models unless the caller opted in. MLflow reads this
+# variable when it loads an sklearn model saved as pickle or cloudpickle.
+# Models logged by train_iris.py use skops and are not affected.
+export MLFLOW_ALLOW_PICKLE_DESERIALIZATION="${MLFLOW_ALLOW_PICKLE_DESERIALIZATION:-false}"
 exec mlflow models serve "$@"
