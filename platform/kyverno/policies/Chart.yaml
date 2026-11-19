@@ -1,0 +1,9 @@
+apiVersion: v2
+name: warble-image-verify
+description: >
+  Admission-time Cosign signature + SLSA provenance policy for first-party
+  images (warble-oss #85). Parameterised for keyless or KMS-keyed Cosign.
+  Defaults to Audit; does not install the Kyverno controller.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

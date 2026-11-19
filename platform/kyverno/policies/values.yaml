@@ -1,0 +1,99 @@
+# Default values for the warble-image-verify policy chart.
+#
+# signing.method defaults to "keyless" so the policy can be rendered and
+# tested without a KMS key. That is a template default, not a decision on
+# #79 (keyless Cosign vs KMS-keyed Cosign vs GitHub-native attestations).
+# Fill in the matching attestor and switch validationActions to Deny only
+# after #79 is decided and first-party images are actually signed.
+
+# Audit reports failures without blocking admission. Deny is Enforce.
+# Use a single action; Kyverno 1.20 also allows [Audit, Warn] if you want
+# API-server warnings in addition to PolicyReports.
+validationActions:
+  - Audit
+
+# Ignore webhook errors so a Kyverno outage does not block the API server
+# while this is in Audit. Revisit (consider Fail) before switching to Deny.
+failurePolicy: Ignore
+
+webhookTimeoutSeconds: 30
+
+# Do not rewrite tags to digests in Audit — that mutates live Pods.
+# Set to true when switching to Deny so admitted images are immutable.
+mutateDigest: false
+verifyDigest: false
+required: true
+
+# Also scan existing Pods in the background so Audit reports cover what
+# is already running, not only new admissions.
+backgroundScan: true
+
+signing:
+  method: keyless  # keyless | kms
+  keyless:
+    issuer: https://token.actions.githubusercontent.com
+    # Covers both org spellings until the registry/org question on #73
+    # is settled. Tighten to one repo + workflow once #79 lands.
+    subjectRegExp: '^https://github\.com/(warbletech|warble-platform)/.*/\.github/workflows/.*'
+    rekorURL: https://rekor.sigstore.dev
+  kms:
+    # e.g. gcpkms://projects/PROJECT/locations/LOCATION/keyRings/RING/cryptoKeys/KEY
+    # Leave empty until a key is created. helm template --set signing.method=kms
+    # will fail until this is set. Do not create a KMS key from this PR.
+    uri: ""
+    hashAlgorithm: sha256
+    # KMS signatures are private and are not expected on the public Rekor log.
+    ignoreTlog: true
+
+# Require a signed SLSA provenance attestation in addition to the image
+# signature. The GitHub Actions buildType check is only added in keyless
+# mode; KMS-signed provenance may use a different builder identity.
+verifyProvenance: true
+provenanceType: https://slsa.dev/provenance/v1
+keylessBuildType: https://actions.github.io/buildtypes/workflow/v1
+
+# Only these images are verified. Third-party images (Bitnami, kserve,
+# ghcr.io/openfaas, distroless, …) are ignored. Adjust when the registry
+# decision on #73/#79 is final.
+imageGlobs:
+  - "ghcr.io/warble-platform/*"
+  - "ghcr.io/warbletech/*"
+  - "us-central1-docker.pkg.dev/green-device-505513-k4/warble/*"
+
+# System / control-plane namespaces. Matched via the automatic
+# kubernetes.io/metadata.name label. First-party images in these
+# namespaces are not verified (avoids blocking kube-system / Kyverno
+# itself). Application namespaces such as frakma, mlflow, reflexion
+# are intentionally not listed.
+excludeNamespaces:
+  - kube-system
+  - kube-public
+  - kube-node-lease
+  - kyverno
+  - argocd
+  - cattle-system
+  - cattle-fleet-system
+  - cattle-fleet-local-system
+  - cattle-impersonation-system
+  - cattle-global-data
+  - cattle-global-nt
+  - cert-manager
+  - ingress-nginx
+  - external-secrets
+  - gmp-system
+  - gmp-public
+  - gke-managed-system
+  - knative-serving
+  - knative-eventing
+
+# Emergency skip: Pod or Namespace labelled warble.io/admission-exempt=true
+# is not verified. Documented in the runbook; do not leave this on.
+breakglassLabel: warble.io/admission-exempt
+
+# Optional registry credentials for Kyverno when it fetches signatures
+# from private GHCR / Artifact Registry. Secrets must live in the Kyverno
+# namespace. Leave empty so a first install does not depend on a secret
+# that has not been provisioned (see imagepullsecret/).
+credentials:
+  providers: []
+  secrets: []
