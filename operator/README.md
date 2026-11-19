@@ -162,6 +162,40 @@ kubectl set image deployment/warble-operator \
 kubectl rollout status deployment/warble-operator -n warble-system
 ```
 
+### Install with Helm, or adopt an existing install
+
+The chart in `operator/config/local/chart` deploys the operator Deployment, ServiceAccount, ClusterRole and ClusterRoleBinding. Key values: `image.*`, `replicaCount` (leader election is on, so >1 is safe), `nodeSelector`, `tolerations`, `affinity`, `watchNamespace`, `resources`, and `cockpit.url` / `cockpit.tokenSecret` (#29).
+
+Fresh install:
+
+```bash
+helm upgrade --install warble-operator operator/config/local/chart \
+  -n warble-system --create-namespace \
+  --set image.repository=<registry>/warble-operator --set image.tag=<tag>
+```
+
+**Adopting an operator that was applied with `kubectl`** (#27). Helm refuses to install over objects it doesn't own. Label and annotate them for the release first, then run the same `helm upgrade --install`. The pod is updated in place, not recreated, as long as the rendered spec matches what is running.
+
+```bash
+NS=warble-system; REL=warble-operator
+for obj in deployment/warble-operator serviceaccount/warble-operator; do
+  kubectl -n "$NS" label    "$obj" app.kubernetes.io/managed-by=Helm --overwrite
+  kubectl -n "$NS" annotate "$obj" meta.helm.sh/release-name="$REL" meta.helm.sh/release-namespace="$NS" --overwrite
+done
+for obj in clusterrole/warble-operator-role clusterrolebinding/warble-operator-rolebinding; do
+  kubectl label    "$obj" app.kubernetes.io/managed-by=Helm --overwrite
+  kubectl annotate "$obj" meta.helm.sh/release-name="$REL" meta.helm.sh/release-namespace="$NS" --overwrite
+done
+
+# Render first and compare with the live objects. Set the values (image,
+# resources, scheduling) to match what is running so the upgrade is a no-op.
+helm template "$REL" operator/config/local/chart -n "$NS" -f my-values.yaml | kubectl diff -f - || true
+helm upgrade --install "$REL" operator/config/local/chart -n "$NS" -f my-values.yaml
+helm -n "$NS" status "$REL"
+```
+
+The chart's object names (`warble-operator`, `warble-operator-role`, `warble-operator-rolebinding`) must match the live ones. If they differ, adjust the chart templates rather than deleting live objects.
+
 ---
 
 ## Develop Locally (kubebuilder)

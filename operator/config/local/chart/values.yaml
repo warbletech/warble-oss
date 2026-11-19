@@ -3,7 +3,14 @@ image:
   tag: latest
   pullPolicy: Always
 
-replicaCount: 1
+replicaCount: 1   # >1 is safe: leader election keeps one active reconciler
+
+# Pod scheduling. Empty by default (schedule anywhere). Examples:
+#   nodeSelector: {warble.io/pool: system}
+#   tolerations: [{key: CriticalAddonsOnly, operator: Exists, effect: NoSchedule}]
+nodeSelector: {}
+tolerations: []
+affinity: {}
 leaderElect: true
 watchNamespace: ""
 
