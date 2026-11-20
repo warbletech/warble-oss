@@ -5,7 +5,7 @@
   "scripts": {
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test test/page.test.mjs"
+    "test": "node --test test/page.test.mjs test/theme.test.mjs"
   },
   "dependencies": {
     "@arco-design/web-react": "2.66.18",
