@@ -26,10 +26,10 @@ test("choice persists in localStorage", () => {
   assert.equal(initialTheme(s, mm(false)), "dark");
 });
 test("status colors map to Arco semantic tokens, no hex", () => {
-  assert.equal(STATUS_COLOR.ok, "rgb(var(--success-6))");
+  assert.equal(STATUS_COLOR.up, "rgb(var(--success-6))");
   assert.equal(STATUS_COLOR.degraded, "rgb(var(--warning-6))");
-  assert.equal(STATUS_COLOR.error, "rgb(var(--danger-6))");
-  const src = ["../src/App.jsx", "../src/themeMode.js", "../src/theme.css"].map((f) => readFileSync(new URL(f, import.meta.url), "utf8")).join("\n");
+  assert.equal(STATUS_COLOR.down, "rgb(var(--danger-6))");
+  const src = ["../src/App.jsx", "../src/themeMode.js", "../src/poller.js", "../src/theme.css"].map((f) => readFileSync(new URL(f, import.meta.url), "utf8")).join("\n");
   assert.doesNotMatch(src, /#[0-9a-fA-F]{3,8}\b/);
   assert.doesNotMatch(src, /color="(green|red|orange|gray)"/);
 });

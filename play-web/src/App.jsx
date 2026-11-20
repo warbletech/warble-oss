@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { createPoller } from "./poller.js";
 import { Layout, Menu, Card, Tag, Table, Typography, Button, Space, Link, Switch } from "@arco-design/web-react";
 import { initialTheme, applyTheme, saveTheme, STATUS_COLOR } from "./themeMode.js";
 import { STATUS_CHECKS, CHARTS, IMAGE, helmPull, dockerPull } from "./data.js";
@@ -12,29 +13,22 @@ const pageFromHash = () => {
 };
 
 function useStatus() {
-  const [rows, setRows] = useState(STATUS_CHECKS.map((c) => ({ ...c, state: "checking", code: null })));
-  const check = useCallback(() => {
-    setRows((r) => r.map((x) => ({ ...x, state: "checking", code: null })));
-    STATUS_CHECKS.forEach((c) => {
-      const t0 = performance.now();
-      fetch(c.path, { cache: "no-store" }) // same-origin, unchanged path
-        .then((res) => ({
-          state: !res.ok ? "error" : performance.now() - t0 > SLOW_MS ? "degraded" : "ok",
-          code: res.status,
-        }))
-        .catch(() => ({ state: "error", code: null }))
-        .then((s) => setRows((r) => r.map((x) => (x.id === c.id ? { ...x, ...s } : x))));
+  const [rows, setRows] = useState(STATUS_CHECKS.map((c) => ({ ...c, state: "checking", code: null, latencyMs: null, checkedAt: null })));
+  const poller = useRef(null);
+  useEffect(() => {
+    poller.current = createPoller({
+      checks: STATUS_CHECKS,
+      onResult: (id, r) => setRows((rs) => rs.map((x) => (x.id === id ? { ...x, ...r } : x))),
     });
+    return () => poller.current.stop();
   }, []);
-  useEffect(check, [check]);
-  return [rows, check];
+  const recheck = useCallback(() => poller.current && poller.current.refresh(), []);
+  return [rows, recheck];
 }
 
-// Slower than this counts as "degraded" (warning token).
-const SLOW_MS = 3000;
-
+const LABEL = { up: "up", degraded: "up (slow)", down: "down", checking: "checking" };
 function StatusTag({ state }) {
-  return <Tag color={STATUS_COLOR[state] || STATUS_COLOR.checking}>{state}</Tag>;
+  return <Tag color={STATUS_COLOR[state] || STATUS_COLOR.checking}>{LABEL[state] || state}</Tag>;
 }
 
 function StatusPage() {
@@ -42,11 +36,13 @@ function StatusPage() {
   const columns = [
     { title: "Service", dataIndex: "name" },
     { title: "Check", dataIndex: "path", render: (p) => <Text code>{p}</Text> },
-    { title: "HTTP", dataIndex: "code", render: (c) => (c == null ? "-" : c) },
+    { title: "HTTP", dataIndex: "code", render: (c, r) => (c == null ? (r.error || "-") : c === 0 ? "redirect" : c) },
+    { title: "Latency", dataIndex: "latencyMs", render: (l) => (l == null ? "-" : `${l} ms`) },
+    { title: "Last checked", dataIndex: "checkedAt", render: (t) => (t ? t.toLocaleTimeString() : "-") },
     { title: "Status", dataIndex: "state", render: (s) => <StatusTag state={s} /> },
   ];
   return (
-    <Card title="Service status" extra={<Button size="small" onClick={recheck}>Re-check</Button>}>
+    <Card title="Service status (every 15 s, only HTTP 200 is up)" extra={<Button size="small" onClick={recheck}>Re-check</Button>}>
       <Table rowKey="id" columns={columns} data={rows} pagination={false} />
     </Card>
   );
