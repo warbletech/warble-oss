@@ -4,11 +4,16 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
+    "size": "node scripts/size-budget.mjs",
+    "scan": "node scripts/scan-registry.mjs",
     "preview": "vite preview",
-    "test": "node --test test/page.test.mjs test/theme.test.mjs test/poller.test.mjs test/gauges.test.mjs"
+    "test": "node --test test/page.test.mjs test/theme.test.mjs test/poller.test.mjs test/gauges.test.mjs test/graphs.test.mjs test/scan.test.mjs test/pages93.test.mjs"
   },
   "dependencies": {
     "@arco-design/web-react": "2.66.18",
+    "@visactor/react-vchart": "2.2.1",
+    "@visactor/vchart": "2.2.1",
+    "@visactor/vchart-arco-theme": "1.13.1",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   },

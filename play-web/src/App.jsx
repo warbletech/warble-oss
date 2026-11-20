@@ -1,14 +1,22 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { createPoller } from "./poller.js";
 import { makeGauges, HISTORY } from "./Gauges.js";
-import { Layout, Menu, Card, Tag, Table, Typography, Button, Space, Link, Switch, Progress, Grid } from "@arco-design/web-react";
+import { makePages93 } from "./Pages93.js";
+// Stock Arco icons; swap Traces/Remediation for #88's custom icons (src/icons/) once that lands.
+import { IconCheckCircle, IconDashboard, IconApps, IconStorage, IconBranch, IconTool } from "@arco-design/web-react/icon";
+import { Layout, Menu, Card, Tag, Table, Typography, Button, Space, Link, Switch, Progress, Grid, Empty, Skeleton, Alert } from "@arco-design/web-react";
+
+// Separate chunk, loaded only when the Graphs page is shown.
+const Charts = lazy(() => import("./Charts.jsx"));
 import { initialTheme, applyTheme, saveTheme, STATUS_COLOR } from "./themeMode.js";
 import { STATUS_CHECKS, CHARTS, IMAGE, helmPull, dockerPull } from "./data.js";
 
 const { HealthGauges, QuotaCard } = makeGauges({ Card, Progress, Typography, Space, Grid });
+const { TracesPage, RemediationPage } = makePages93({ Card, Empty, Table, Tag, Typography, Alert });
 const { Header, Sider, Content, Footer } = Layout;
 const { Title, Paragraph, Text } = Typography;
-const PAGES = { status: "Status", charts: "Charts", image: "Image" };
+const PAGES = { status: "Status", graphs: "Graphs", charts: "Charts", image: "Image", traces: "Traces", remediation: "Remediation" };
+const ICONS = { status: IconCheckCircle, graphs: IconDashboard, charts: IconApps, image: IconStorage, traces: IconBranch, remediation: IconTool };
 const pageFromHash = () => {
   const h = window.location.hash.replace("#", "");
   return PAGES[h] ? h : "status";
@@ -104,7 +112,7 @@ export default function App() {
       <Layout>
         <Sider width={200} style={{ background: "var(--color-bg-2)" }}>
           <Menu selectedKeys={[page]} onClickMenuItem={go} style={{ height: "100%" }}>
-            {Object.entries(PAGES).map(([k, v]) => <Menu.Item key={k}>{v}</Menu.Item>)}
+            {Object.entries(PAGES).map(([k, v]) => { const I = ICONS[k]; return <Menu.Item key={k}><I />{v}</Menu.Item>; })}
           </Menu>
         </Sider>
         <Content style={{ padding: 24, background: "var(--color-bg-1)" }}>
@@ -112,8 +120,15 @@ export default function App() {
             Services from the Warble v3.0 stack on the <Text code>warble-byok</Text> GKE cluster (us-central1).
           </Paragraph>
           {page === "status" && <StatusPage />}
+          {page === "graphs" && (
+            <Suspense fallback={<Card><Skeleton animation text={{ rows: 6 }} /></Card>}>
+              <Charts Card={Card} Empty={Empty} Grid={Grid} />
+            </Suspense>
+          )}
           {page === "charts" && <ChartsPage />}
           {page === "image" && <ImagePage />}
+          {page === "traces" && <TracesPage />}
+          {page === "remediation" && <RemediationPage />}
         </Content>
       </Layout>
       <Footer style={{ padding: "12px 24px", textAlign: "center", background: "var(--color-bg-2)", color: "var(--color-text-2)" }}>

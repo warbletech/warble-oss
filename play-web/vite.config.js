@@ -5,7 +5,7 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   plugins: [react()],
   base: "/",
-  build: { outDir: "dist", sourcemap: false, chunkSizeWarningLimit: 900 },
+  build: { outDir: "dist", sourcemap: false, chunkSizeWarningLimit: 1300 },
   // Local dev only: proxy /status/* to a mock (see scripts/mock-status.mjs).
   server: { proxy: { "/status": "http://127.0.0.1:8099" } },
   preview: { proxy: { "/status": "http://127.0.0.1:8099" } },
