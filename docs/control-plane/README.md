@@ -21,7 +21,7 @@ Docs work for this page is tracked in
 | Helm charts as OCI on GHCR | [#78](https://github.com/warbletech/warble-oss/issues/78) | Not started; inherits #79 signing choice | — |
 | Python wheels / Go binaries → GitHub Releases | [#83](https://github.com/warbletech/warble-oss/issues/83) | Not started; public/private split per package undecided | — |
 | Image + dependency scanning gates | [#84](https://github.com/warbletech/warble-oss/issues/84) | Not started; **Trivy-only vs Trivy + Snyk undecided** | — |
-| Admission-time signature verification | [#85](https://github.com/warbletech/warble-oss/issues/85) | Not started; depends on #76 and #79 | — |
+| Admission-time signature verification | [#85](https://github.com/warbletech/warble-oss/issues/85) | Policy + manual Argo apps in repo (Kyverno `ImageValidatingPolicy`, Audit default, keyless/KMS parameterised). Not auto-synced. Live install and Enforce wait on #79 + review | [`platform/kyverno/README.md`](../../platform/kyverno/README.md) |
 | Build cache for pipelines | [#86](https://github.com/warbletech/warble-oss/issues/86) | Image builds already use the buildx `type=gha` cache in `deploy-frakma-web.yml` / `deploy-play-web.yml` | — |
 | Secure-by-design org baseline | [#87](https://github.com/warbletech/warble-oss/issues/87) | In progress (SHA-pinned actions, least-privilege workflow permissions, Dependabot) | — |
 | Velero backups | [#80](https://github.com/warbletech/warble-oss/issues/80) | Not started; backend and scope to confirm | — |

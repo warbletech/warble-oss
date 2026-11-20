@@ -1,0 +1,134 @@
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: verify-first-party-images
+  labels:
+    app.kubernetes.io/name: warble-image-verify
+    app.kubernetes.io/part-of: warble-oss
+    app.kubernetes.io/component: supply-chain
+  annotations:
+    policies.kyverno.io/title: Verify first-party image signatures and provenance
+    policies.kyverno.io/category: Software Supply Chain Security
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/subject: Pod
+    policies.kyverno.io/minversion: 1.20.0
+    policies.kyverno.io/description: >-
+      Verify Cosign signatures and a signed SLSA provenance attestation on
+      first-party images only. Defaults to Audit. Attestor is parameterised
+      for keyless or KMS-keyed Cosign pending the #79 signing decision.
+      System namespaces and break-glass labelled resources are excluded.
+spec:
+  validationActions:
+{{- range .Values.validationActions }}
+    - {{ . }}
+{{- end }}
+  failurePolicy: {{ .Values.failurePolicy }}
+  webhookConfiguration:
+    timeoutSeconds: {{ .Values.webhookTimeoutSeconds }}
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: {{ .Values.backgroundScan }}
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values:
+{{- range .Values.excludeNamespaces }}
+            - {{ . | quote }}
+{{- end }}
+        # Namespace labelled warble.io/admission-exempt=true is skipped.
+        # Missing label is selected (NotIn), which is what we want.
+        - key: {{ .Values.breakglassLabel | quote }}
+          operator: NotIn
+          values:
+            - "true"
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  matchConditions:
+    - name: not-breakglass-pod
+      expression: >-
+        object.metadata.?labels['{{ .Values.breakglassLabel }}'].orValue('') != 'true'
+  matchImageReferences:
+{{- range .Values.imageGlobs }}
+    - glob: {{ . | quote }}
+{{- end }}
+  validationConfigurations:
+    mutateDigest: {{ .Values.mutateDigest }}
+    verifyDigest: {{ .Values.verifyDigest }}
+    required: {{ .Values.required }}
+{{- if or .Values.credentials.providers .Values.credentials.secrets }}
+  credentials:
+{{- if .Values.credentials.providers }}
+    providers:
+{{- range .Values.credentials.providers }}
+      - {{ . }}
+{{- end }}
+{{- end }}
+{{- if .Values.credentials.secrets }}
+    secrets:
+{{- range .Values.credentials.secrets }}
+      - {{ . | quote }}
+{{- end }}
+{{- end }}
+{{- end }}
+  attestors:
+    - name: warble
+      cosign:
+{{- if eq .Values.signing.method "kms" }}
+{{- if not .Values.signing.kms.uri }}
+{{- fail "signing.kms.uri is required when signing.method=kms (do not invent a key; set the real KMS URI after #79)" }}
+{{- end }}
+        key:
+          kms: {{ .Values.signing.kms.uri | quote }}
+          hashAlgorithm: {{ .Values.signing.kms.hashAlgorithm | quote }}
+{{- if .Values.signing.kms.ignoreTlog }}
+        ctlog:
+          insecureIgnoreTlog: true
+          insecureIgnoreSCT: true
+{{- end }}
+{{- else if eq .Values.signing.method "keyless" }}
+        keyless:
+          identities:
+            - issuer: {{ .Values.signing.keyless.issuer | quote }}
+              subjectRegExp: {{ .Values.signing.keyless.subjectRegExp | quote }}
+        ctlog:
+          url: {{ .Values.signing.keyless.rekorURL | quote }}
+{{- else }}
+{{- fail "signing.method must be \"keyless\" or \"kms\"" }}
+{{- end }}
+{{- if .Values.verifyProvenance }}
+  attestations:
+    - name: provenance
+      intoto:
+        type: {{ .Values.provenanceType | quote }}
+{{- end }}
+  variables:
+    - name: allImages
+      expression: >-
+        images.?containers.orValue([]) + images.?initContainers.orValue([]) +
+        images.?ephemeralContainers.orValue([])
+  validations:
+    - message: First-party images must be signed by the trusted Warble attestor.
+      expression: >-
+        variables.allImages.map(image, verifyImageSignatures(image, [attestors.warble])).all(count, count > 0)
+{{- if .Values.verifyProvenance }}
+    - message: First-party images must carry a signed SLSA provenance attestation.
+      expression: >-
+        variables.allImages.map(image,
+          verifyAttestationSignatures(image, attestations.provenance, [attestors.warble])
+        ).all(count, count > 0)
+{{- if and (eq .Values.signing.method "keyless") .Values.keylessBuildType }}
+    - message: The attested build type must be GitHub Actions.
+      expression: >-
+        variables.allImages.map(image,
+          extractPayload(image, attestations.provenance).predicate.buildDefinition.buildType ==
+          '{{ .Values.keylessBuildType }}'
+        ).all(valid, valid)
+{{- end }}
+{{- end }}

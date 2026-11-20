@@ -11,6 +11,7 @@ on:
       - "platform/argocd/apps/rancher-secrets.yaml"
       - "platform/argocd/apps/dex.yaml"
       - "platform/dex/external-secret.yaml"
+      - "platform/kyverno/**"
       - ".github/workflows/ci.yml"
   pull_request:
     branches: [main]
@@ -22,6 +23,7 @@ on:
       - "platform/argocd/apps/rancher-secrets.yaml"
       - "platform/argocd/apps/dex.yaml"
       - "platform/dex/external-secret.yaml"
+      - "platform/kyverno/**"
       - ".github/workflows/ci.yml"
 
 # Least privilege by default; jobs that need more ask for it themselves (#87).
@@ -113,3 +115,27 @@ jobs:
 
       - name: Check the #75 template (no cluster access)
         run: platform/rancher/tests/run.sh
+
+  kyverno-policies:
+    name: Kyverno image-verify policies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v3.14.0
+
+      - name: Install Python YAML
+        run: pip install pyyaml
+
+      - name: Install Kyverno CLI
+        run: |
+          curl -sSL -o kyverno.tar.gz \
+            https://github.com/kyverno/kyverno/releases/download/v1.20.0/kyverno-cli_v1.20.0_linux_x86_64.tar.gz
+          tar -xzf kyverno.tar.gz
+          sudo mv kyverno /usr/local/bin/kyverno
+          kyverno version
+
+      - name: Lint, render, and test policies
+        run: platform/kyverno/tests/run.sh

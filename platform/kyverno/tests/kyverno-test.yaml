@@ -1,0 +1,25 @@
+# CLI test for verify-first-party-images. The policy is rendered into
+# .rendered/policy-keyless.yaml by tests/run.sh before `kyverno test`.
+#
+# Third-party images are outside matchImageReferences, so validations
+# pass vacuously without a registry call. System-namespace and
+# break-glass skips are asserted from `kyverno apply --explain` in run.sh
+# — the CLI test harness does not record IVPOL skip verdicts (result is
+# "Not found"). First-party unsigned images would call GHCR and are not
+# tested here.
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: verify-first-party-images-scope
+policies:
+  - .rendered/policy-keyless.yaml
+resources:
+  - resources/namespace-frakma.yaml
+  - resources/pod-third-party.yaml
+results:
+  - isImageValidatingPolicy: true
+    kind: Pod
+    policy: verify-first-party-images
+    resources:
+      - third-party
+    result: pass

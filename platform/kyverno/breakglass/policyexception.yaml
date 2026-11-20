@@ -1,0 +1,29 @@
+# Emergency PolicyException for verify-first-party-images (#85).
+#
+# TEMPLATE ONLY — do not apply until there is a real incident and the
+# policy is in Deny. The policy already skips any Pod or Namespace
+# labelled warble.io/admission-exempt=true; prefer that label for a
+# short-lived exemption. Use this manifest when a named object must be
+# skipped without a label change.
+#
+# Fill in the matchConditions expression, apply, fix the image, then
+# delete the exception. Leaving a standing exception is a hole in
+# admission verification.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: verify-first-party-images-breakglass
+  namespace: kyverno
+  labels:
+    app.kubernetes.io/name: warble-image-verify
+    warble.io/breakglass: "true"
+spec:
+  policyRefs:
+    - name: verify-first-party-images
+      kind: ImageValidatingPolicy
+  matchConditions:
+    # REPLACE with the incident resource. Example: a single Pod name.
+    - name: named-resource
+      expression: >-
+        object.metadata.namespace == 'REPLACE-NAMESPACE' &&
+        object.metadata.name == 'REPLACE-POD'
