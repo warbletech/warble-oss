@@ -1,0 +1,31 @@
+name: play-web build
+
+on:
+  pull_request:
+    paths:
+      - "play-web/**"
+      - ".github/workflows/play-web.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Org self-hosted runner (warble-byok ARC scale set; hosted runners are blocked by Actions billing).
+    # Never run fork code on it: only same-repo PRs.
+    if: github.event.pull_request.head.repo.full_name == 'warbletech/warble-oss'
+    runs-on: warble-ci
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: play-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20.19.2"
+          cache: npm
+          cache-dependency-path: play-web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
