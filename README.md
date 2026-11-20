@@ -293,3 +293,7 @@ FRAKMA is the open-source foundation of [Warble Cloud's](https://warblecloud.com
 **Website:** [frakma.io](https://frakma.io) · **Docs:** [frakma.io/docs](https://frakma.io/docs)  
 **GitHub:** [github.com/warbletech/warble-oss](https://github.com/warbletech/warble-oss)  
 **License:** Apache 2.0
+
+## Imported: `frakma-oss`
+
+The history of the private repo [`warbletech/frakma-oss`](https://github.com/warbletech/frakma-oss) is imported under [`imports/frakma-oss/`](imports/frakma-oss/) via `git subtree add` (history preserved, no squash). It is a 23 KiB docs/gitops overlay of the same FRAKMA stack (cfp, docs, gitops). This PR does not archive the source.
