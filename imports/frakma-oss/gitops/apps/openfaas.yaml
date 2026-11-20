@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: openfaas
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://openfaas.github.io/faas-netes
+    chart: openfaas
+    targetRevision: "*"   # pin a version before use
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: openfaas
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [CreateNamespace=true]
