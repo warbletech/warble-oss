@@ -1,0 +1,44 @@
+[
+  {
+    "op": "add",
+    "path": "/spec/rules/-",
+    "value": {
+      "host": "reflexion-play.frakma.io",
+      "http": {
+        "paths": [
+          {
+            "path": "/",
+            "pathType": "Prefix",
+            "backend": {
+              "service": {
+                "name": "play-frakma-proxy",
+                "port": { "number": 80 }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "op": "add",
+    "path": "/spec/rules/-",
+    "value": {
+      "host": "phoenix-play.frakma.io",
+      "http": {
+        "paths": [
+          {
+            "path": "/",
+            "pathType": "Prefix",
+            "backend": {
+              "service": {
+                "name": "play-frakma-proxy",
+                "port": { "number": 80 }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+]

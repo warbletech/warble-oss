@@ -66,6 +66,7 @@ jobs:
         run: |
           node --check build.mjs
           node --check test/page.test.mjs
+          node --check test/subhosts.test.mjs
           node --check test/verify-live.test.mjs
           node --check test/refuse-overwrite.test.mjs
 

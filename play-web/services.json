@@ -1,5 +1,5 @@
 {
-  "_note": "Status reflects a read-only kubectl check of warble-byok on 2026-10-23. 'live' = publicly reachable URL; 'running' = pod healthy in-cluster, public route pending (hosts behind Cloudflare Access, warble-gcp-v3.0 #45; flip to live after rollout); 'coming-soon' = not running. Update when state changes. Issue links are kept for maintainers only and are not rendered, because the repos are private.",
+  "_note": "Status reflects a read-only kubectl check of warble-byok on 2026-10-23. 'live' = publicly reachable URL; 'running' = pod healthy in-cluster, public route pending (hosts behind Cloudflare Access, warble-gcp-v3.0 #45 / warble-oss #135; flip to live after rollout); 'coming-soon' = not running. Update when state changes. Issue links are kept for maintainers only and are not rendered, because the repos are private.",
   "services": [
     {
       "id": "reflexion-engine",
