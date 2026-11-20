@@ -71,6 +71,8 @@ kubectl rollout status deployment/play-frakma-web -n play-frakma --timeout=5m
 
 It then checks that ready replicas match the desired count and that the pod template image is the SHA that was just pushed.
 
+Before `kubectl set image`, the job reads the live container image. A name of `play-web` is updated. Any other image, including an Arco `play-frakma-demo` digest, makes the job exit before it changes the Deployment. A manual run can pass `overwrite=true` to replace that image on purpose. `overwrite` does not change the container port. Push events cannot set it.
+
 Routing is already in place and is not recreated:
 
 - GCE Ingress `warble-demo` in namespace `warbleoss` has the only `play.frakma.io` rule.

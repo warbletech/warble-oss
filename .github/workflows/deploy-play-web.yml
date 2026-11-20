@@ -21,6 +21,10 @@ on:
           - deploy
           - verify
         default: deploy
+      overwrite:
+        description: replace play-frakma-web even when its live image is not play-web
+        type: boolean
+        default: false
 
 # Least privilege by default; jobs that need more ask for it themselves (#87).
 permissions:
@@ -63,6 +67,7 @@ jobs:
           node --check build.mjs
           node --check test/page.test.mjs
           node --check test/verify-live.test.mjs
+          node --check test/refuse-overwrite.test.mjs
 
       - name: Test
         working-directory: play-web
@@ -71,6 +76,7 @@ jobs:
         run: |
           npm test
           node --test test/verify-live.test.mjs
+          node --test test/refuse-overwrite.test.mjs
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -180,8 +186,11 @@ jobs:
       - name: Roll out the immutable image
         env:
           IMAGE: ${{ needs.publish.outputs.image }}
+          OVERWRITE_PLAY_WEB: ${{ github.event_name == 'workflow_dispatch' && inputs.overwrite && 'true' || 'false' }}
         run: |
           set -euo pipefail
+          live="$(kubectl get deploy "$K8S_DEPLOYMENT" -n "$K8S_NAMESPACE" -o jsonpath='{.spec.template.spec.containers[0].image}')"
+          bash .github/scripts/refuse-play-web-overwrite.sh "$live" "${OVERWRITE_PLAY_WEB:-false}"
           kubectl set image "deployment/${K8S_DEPLOYMENT}" \
             "${K8S_CONTAINER}=${IMAGE}" \
             -n "$K8S_NAMESPACE"
