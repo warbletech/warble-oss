@@ -1,0 +1,39 @@
+# First-party image signature + provenance policy (#85).
+#
+# Renders platform/kyverno/policies (ImageValidatingPolicy, Audit default).
+# Depends on the Kyverno controller Application (CRDs in the kyverno
+# chart). Sync this after `kyverno`, never before.
+#
+# SAFETY: not under platform/argocd/apps/. The policy defaults to Audit
+# so it will not block Pods, but applying it still creates cluster-scoped
+# resources and Kyverno will start calling registries for first-party
+# images. Do not copy this into apps/ or Sync it until the controller is
+# installed and a reviewer agrees.
+#
+# To switch attestor or mode, change platform/kyverno/policies/values.yaml
+# (or helm.parameters below) in a follow-up PR. Do not set
+# validationActions=Deny in this file until #79 is decided and signed
+# images exist.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kyverno-policies
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/warble-tech/warble-oss.git
+    targetRevision: main
+    path: platform/kyverno/policies
+    helm:
+      valueFiles:
+        - values.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    # Cluster-scoped policy; namespace is unused but required by Argo CD.
+    namespace: kyverno
+  syncPolicy:
+    syncOptions:
+      - ServerSideApply=true

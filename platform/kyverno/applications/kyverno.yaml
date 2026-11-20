@@ -1,0 +1,64 @@
+# Kyverno controller — admission-time signature + provenance verification (#85).
+#
+# Chart: kyverno 3.10.0 (appVersion v1.20.0) from https://kyverno.github.io/kyverno/
+# Values duplicated in platform/kyverno/values.yaml for local `helm template`.
+#
+# SAFETY: this Application is intentionally NOT under platform/argocd/apps/.
+# The app-of-apps root auto-syncs that folder on merge to main. Copying this
+# file there, or syncing it by hand, installs controllers on the cluster
+# (CPU on the workload pool; no separate cloud bill, but the pool is tight).
+# Do not add it to apps/ and do not click Sync until a reviewer agrees to
+# the live install. When that happens, copy this file into
+# platform/argocd/apps/ with automated sync STILL omitted, sync once
+# manually, and only then consider self-heal.
+#
+# Sync the policy Application (kyverno-policies.yaml) after this one so
+# the ImageValidatingPolicy CRD exists. Leave the policy in Audit.
+# Enforce (validationActions: [Deny]) is a later, separate change after
+# #79 is decided and audit is clean.
+#
+# Part of epic #73. Signing strategy is still open on #79; the policy is
+# parameterised for keyless and KMS so this can land without that decision.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kyverno
+  namespace: argocd
+  # No resources-finalizer: a mistaken add to apps/ should be easy to remove.
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: default
+  source:
+    repoURL: https://kyverno.github.io/kyverno/
+    chart: kyverno
+    targetRevision: 3.10.0
+    helm:
+      values: |
+        crds:
+          install: true
+        admissionController:
+          replicas: 2
+          nodeSelector:
+            warble.io/pool: workload
+        backgroundController:
+          nodeSelector:
+            warble.io/pool: workload
+        reportsController:
+          nodeSelector:
+            warble.io/pool: workload
+        cleanupController:
+          nodeSelector:
+            warble.io/pool: workload
+        reportsServer:
+          enabled: false
+        grafana:
+          enabled: false
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kyverno
+  # Manual sync only. Omitting automated: is the safety rail.
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
