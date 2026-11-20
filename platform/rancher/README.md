@@ -16,7 +16,10 @@ Part of epic [#73](https://github.com/warbletech/warble-oss/issues/73).
 | `../argocd/apps/rancher.yaml` | Rancher Helm `Application` (sync-wave 0) |
 | `../argocd/apps/rancher-secrets.yaml` | `Application` for the two pre-req Secrets (sync-wave -1) |
 | `authconfig.yaml` | Dex OIDC `AuthConfig` reference (activated via `testAndApply`, #75) |
-| `rbac.yaml` | Dex group → Rancher role bindings template (#75) |
+| `rbac.yaml` | Dex group → Rancher role bindings **template** (#75); placeholders only |
+| `groups.env.example` | Parameter file for confirmed Dex group claim values |
+| `render-rbac.sh` | Renders `rbac.yaml` from a filled `groups.env` (refuses placeholders) |
+| `tests/run.sh` | Local lint / schema / structural checks (no cluster access) |
 | `certificate.yaml` | cert-manager `Certificate` → `tls-rancher-ingress` |
 | `external-secret.yaml` | ESO `ExternalSecret` → `bootstrap-secret` |
 
@@ -62,17 +65,32 @@ kubectl -n cattle-system get secret bootstrap-secret \
 Wires Rancher login to the existing Dex IdP (`dex.frakma.io`) so the fleet
 has one IdP; Rancher layers cluster RBAC on top. No local-admin SSO.
 
-**GitOps (merged with this PR):**
+**Already in git (from [#92](https://github.com/warbletech/warble-oss/pull/92),
+refined in this template):**
 
 - Dex static client `rancher` — `platform/argocd/apps/dex.yaml`
   (redirect `https://rancher.frakma.io/verify-auth`, `groups` scope).
 - ESO key `RANCHER_CLIENT_SECRET` ← AKV `DEX-RANCHER-CLIENT-SECRET` —
-  `platform/dex/external-secret.yaml`.
+  `platform/dex/external-secret.yaml`. The secret value is never in git.
+- `authconfig.yaml` — source-of-truth field record for the Keycloak
+  (OIDC) provider. **Not** Argo-synced (see the file header).
+- `rbac.yaml` — parameterized group → role template, including a custom
+  cluster-context `dex-cluster-read-only` RoleTemplate. Not Argo-synced.
 
-**One-time manual steps (require `rancher.frakma.io` DNS live + cluster
-access — NOT yet done, tracked on #75):**
+The `rancher-secrets` Argo app only reconciles `certificate.yaml` and
+`external-secret.yaml`. Merging this tree does **not** enable OIDC or
+bind any groups.
 
-1. **Provision the shared client secret** (one value, both sides):
+**One-time live steps** (need `rancher.frakma.io` DNS, AKS/`warble-oss`
+cluster access, and an explicit OK — none of these have been run from
+this PR):
+
+1. **Provision the shared client secret** (one value, both sides). This
+   writes a new secret in Azure Key Vault `warble-oss-kv` (standard AKV
+   secret storage; no extra cluster or compute cost). Confirm it exists
+   later with `az keyvault secret show --vault-name warble-oss-kv --name
+   DEX-RANCHER-CLIENT-SECRET --query 'name' -o tsv` — do not print the
+   value.
    ```bash
    az keyvault secret set --vault-name warble-oss-kv \
        --name DEX-RANCHER-CLIENT-SECRET --value "$(openssl rand -base64 32)"
@@ -84,7 +102,8 @@ access — NOT yet done, tracked on #75):**
 
 2. **Point DNS** — `rancher.frakma.io` → ingress-nginx LB IP (Cloudflare).
    Confirm: `curl -sI https://rancher.frakma.io` returns the Rancher UI
-   over a valid cert.
+   over a valid cert. DNS itself is not a new paid product if the zone
+   and wildcard already exist; changing the record is still a live change.
 
 3. **Activate OIDC** (the `testAndApply` round-trip — cannot be a plain
    `kubectl apply`, see `authconfig.yaml` header). In the Rancher UI as
@@ -98,33 +117,60 @@ access — NOT yet done, tracked on #75):**
    Click **Enable** — Rancher opens a Dex login popup; a successful
    round-trip validates and activates the provider (and stores the secret
    in `cattle-global-data/keycloakoidcconfig-clientsecret`).
+   Use a login that is already in at least one Dex group, so the `groups`
+   claim is present. If the user authenticates but shows no groups in
+   Rancher, `kubectl edit authconfigs.management.cattle.io keycloakoidc`
+   and set `groupSearchEnabled: true`. If that makes Rancher call a
+   Keycloak-style group API that Dex does not expose, revert it: the
+   bindings below still work from the token claim once you have the
+   exact principal string.
+   Do **not** switch the provider to Generic OIDC without planning a
+   new `testAndApply` and re-rendering bindings (`genericoidc_group://`
+   is a different principal prefix).
 
-4. **Bind groups → roles** — replace the placeholder group emails in
-   `rbac.yaml` with the real Workspace groups, confirm the
-   `keycloakoidc_group://` principal from a test login, then:
+4. **Bind groups → roles** — after one test login, read the exact
+   principal from the user (Rancher UI → principalIDs, or
+   `kubectl get users.management.cattle.io -o yaml`). Copy
+   `groups.env.example` to `groups.env` and set the three `DEX_GROUP_*`
+   values to the `<group>` part only (no `keycloakoidc_group://` prefix).
+   Do not invent Workspace group names; leave a slot empty and skip that
+   binding if the group is not confirmed.
    ```bash
-   kubectl apply -f platform/rancher/rbac.yaml
+   ./render-rbac.sh > rbac.rendered.yaml   # refuses leftover placeholders
+   kubectl apply -f rbac.rendered.yaml     # after OIDC is active and CRDs exist
    ```
+   `groups.env` and `rbac.rendered.yaml` are gitignored. For downstream
+   clusters imported under #76, repeat the `ClusterRoleTemplateBinding`
+   objects with that cluster's id as `clusterName` and namespace. Do not
+   invent a project id for project-scoped bindings — list
+   `projects.management.cattle.io` in the cluster namespace first.
 
 ### Group → role mapping
 
-| Dex group (Workspace) | Rancher global role | Cluster role (`local`) |
+| Parameter (Dex `groups` claim) | Rancher global role | Cluster role (`local`) |
 |---|---|---|
-| `platform-admins@warblecloud.com` | `admin` (global admin) | `cluster-owner` |
-| `platform-engineering@warblecloud.com` | `user` | `cluster-member` |
-| `platform-readonly@warblecloud.com` | `user` | `read-only` (project; cluster-wide needs a custom RoleTemplate) |
+| `DEX_GROUP_ADMINS` | `admin` (global admin) | `cluster-owner` |
+| `DEX_GROUP_ENGINEERING` | `user` | `cluster-member` |
+| `DEX_GROUP_READONLY` | `user` | `dex-cluster-read-only` (custom cluster-context RoleTemplate: get/list/watch) |
+
+PR #92 used provisional emails such as `platform-admins@warblecloud.com`
+as examples. Those names are **unconfirmed** and are no longer hardcoded
+in `rbac.yaml`.
 
 ### Verification (#75 task 4 — deferred until DNS + cluster access)
 
 - Log in via Dex (not local admin) at `https://rancher.frakma.io`.
-- A `platform-admins` member lands as global admin.
+- An admins-group member lands as global admin.
 - A non-admin group member sees only their scoped cluster access
   (no global admin, no other clusters).
+- A readonly-group member can view the `local` cluster and cannot
+  mutate it.
 
 ## Next
 
-- **#75** — Dex OIDC: GitOps half done; manual activation + RBAC binding +
-  round-trip verification pending DNS/cluster access (steps above).
+- **#75** — Dex OIDC: GitOps template is in the repo; manual secret
+  provision, DNS, `testAndApply` activation, rendered RBAC apply, and
+  login verification still need cluster access and an explicit OK.
 - **#76** — import GKE / AKS / EKS downstream clusters.
 
 ## Decision — placement (epic #73)
