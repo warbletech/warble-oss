@@ -27,7 +27,7 @@ a{color:#7cc4ff}ul{list-style:none;padding:0;display:grid;gap:1rem}.svc{border:1
 Statuses are maintained by hand in <code>play-web/services.json</code>.</p><p><a href="https://frakma.io/">← frakma.io</a></p></header>
 <main><h2>Running</h2><ul>${up.map(card).join("\n")}</ul>
 ${soon.length ? `<h2>Coming soon</h2><ul>${soon.map(card).join("\n")}</ul>` : ""}</main>
-<footer class="trust"><h2>Trust</h2><p>Warble Cloud is a Silver Member of the Linux Foundation and the Agentic AI Foundation (<a href="https://aaif.io/members/" rel="noopener">AAIF member list</a>).
+<footer class="trust"><h2>Trust</h2><p>Warble Cloud is a Silver Member of the Linux Foundation and the Agentic AI Foundation (<a href="https://aaif.io/members/" rel="noopener">AAIF member list</a>). Core Tech Member of the AAIF working groups: Taxonomy &amp; Landscape; Observability &amp; Tracing (Agent State, Context, and Reasoning); Identity &amp; Trust; Governance, Risk &amp; Regulatory; and Agentic Commerce. AAIF Tech Speaker.
 FRAKMA Community Edition is Apache-2.0, with public governance in <a href="https://github.com/warbletech/community" rel="noopener">warbletech/community</a>.
 We plan to file for the CNCF Sandbox in January 2027; it is not a CNCF project today.
 Security reports: <a href="mailto:security@warblecloud.com">security@warblecloud.com</a>.</p></footer></body></html>\n`;
