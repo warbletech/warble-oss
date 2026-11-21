@@ -36,6 +36,9 @@ test("ROUTES_LIVE=1 links running services at their single-level -play hosts", (
 
 test("trust footer states membership and frames CNCF as a plan", () => {
   assert.match(html, /Silver Member of the Linux Foundation/);
+  assert.match(html, /Core Tech Member of the AAIF working groups/);
+  assert.match(html, /Agentic Commerce/);
+  assert.match(html, /AAIF Tech Speaker/);
   assert.match(html, /href="https:\/\/aaif\.io\/members\/"/);
   assert.match(html, /plan to file for the CNCF Sandbox/);
   assert.doesNotMatch(html, /is a CNCF (Sandbox )?project/);

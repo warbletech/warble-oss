@@ -6,7 +6,7 @@ import TerminalTyping from "./TerminalTyping";
 import ComingSoonPopup from "./ComingSoonPopup";
 
 const PARTNER_LINE =
-  "Warble Cloud is a Silver Member of the Linux Foundation and the Agentic AI Foundation (AAIF).";
+  "Warble Cloud is a Silver Member of the Linux Foundation and the Agentic AI Foundation (AAIF). Core Tech Member of the AAIF working groups: Taxonomy & Landscape; Observability & Tracing (Agent State, Context, and Reasoning); Identity & Trust; Governance, Risk & Regulatory; and Agentic Commerce. AAIF Tech Speaker.";
 
 const TERMINAL_LINES = [
   "helm install argocd argo/argo-cd -n argocd",
@@ -299,7 +299,7 @@ const BRANDS = [
 
 /* ─── Trust ─── */
 const TRUST = [
-  { kicker: "Membership", title: "Linux Foundation and AAIF", body: "Warble Cloud (warblecloud, LLC) is a Silver Member of the Linux Foundation and the Agentic AI Foundation.", link: "AAIF member list", href: "https://aaif.io/members/" },
+  { kicker: "Membership", title: "Linux Foundation and AAIF", body: "Warble Cloud (warblecloud, LLC) is a Silver Member of the Linux Foundation and the Agentic AI Foundation. Core Tech Member of the AAIF working groups: Taxonomy & Landscape; Observability & Tracing (Agent State, Context, and Reasoning); Identity & Trust; Governance, Risk & Regulatory; and Agentic Commerce. AAIF Tech Speaker.", link: "AAIF member list", href: "https://aaif.io/members/" },
   { kicker: "Licence", title: "Apache-2.0, open governance", body: "FRAKMA Community Edition is Apache-2.0. Governance, RFCs and Office Hours are public.", link: "warbletech/community", href: "https://github.com/warbletech/community" },
   { kicker: "Plan · not yet filed", title: "A neutral long-term home", body: "We plan to file for the CNCF Sandbox in January 2027 so the project does not depend on one company. FRAKMA is not a CNCF project today.", link: "", href: "" },
   { kicker: "Security", title: "Report a vulnerability", body: "Email security@warblecloud.com. Please do not open public issues for security problems.", link: "security@warblecloud.com", href: "mailto:security@warblecloud.com" },
