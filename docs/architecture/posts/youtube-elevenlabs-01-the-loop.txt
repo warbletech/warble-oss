@@ -15,4 +15,4 @@ Nothing in that loop is applied to a design partner's cluster until a person app
 
 The cluster drawing beside the loop is an Azure reference with three node pools and GitOps from GitHub. Your cluster can stay where it already runs.
 
-Linux Foundation and AAIF Silver membership is a membership. It is not a certification.
+Warble is a Linux Foundation and AAIF Silver member, and a Core Tech Member in Taxonomy, Observability, Governance, and Tech Speaker.

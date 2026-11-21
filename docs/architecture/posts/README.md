@@ -15,4 +15,4 @@ Postviz does not publish these. It is the LinkedIn Posts API script in `warble-m
 
 ElevenLabs: paste a `.txt` file into Speech Synthesis. Use one voice for both scripts. Do not add background music in the first pass. Listen before you upload anywhere.
 
-Do not add prices, customer names, SOC 2, or an SLA when you publish. Silver membership is not a certification. The cluster sheet is an Azure reference layout.
+Do not add prices, customer names, SOC 2, or an SLA when you publish. The cluster sheet is an Azure reference layout.
