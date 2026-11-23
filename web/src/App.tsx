@@ -162,8 +162,8 @@ const PRINCIPLES = [
   },
   {
     icon: "🔓",
-    title: "Open source, forever",
-    body: "Apache 2.0. No BSL switcheroos. Every component is a project you can trust, fork, and run on-prem.",
+    title: "Open source community edition",
+    body: "The FRAKMA community edition is Apache-2.0, and is planned for donation to LF AI & Data — no BSL switcheroos. FRAKMA-X is the enterprise edition under a commercial licence. The community stack is yours to fork and run on-prem.",
   },
   {
     icon: "☁️",
@@ -287,7 +287,7 @@ const VALUE_PROPS = [
   { title: "For data engineers", body: "Airflow pipelines with GitSync, OpenFaaS functions for events and webhooks, and Argo CD keeping the whole platform declarative in Git." },
   { title: "For data scientists", body: "KubeRay for distributed training and tuning, MLflow for experiments and the model registry, KServe for serving with canary rollouts." },
   { title: "For analysts", body: "Models and results served from a stack you can trace end to end, from ingest to registry to endpoint." },
-  { title: "Your cluster, your bill", body: "Tested on AKS and GKE, with EKS and on-prem in testing. Apache 2.0, no per-job platform fees: you pay only for compute and storage." },
+  { title: "Your cluster, your bill", body: "Tested on AKS and GKE, with EKS and on-prem in testing. The FRAKMA community edition is Apache-2.0, with no per-job platform fees: you pay only for compute and storage." },
 ];
 
 /* ─── The three Warble brands ─── */
@@ -300,7 +300,7 @@ const BRANDS = [
 /* ─── Trust ─── */
 const TRUST = [
   { kicker: "Membership", title: "Linux Foundation and AAIF", body: "Warble Cloud (warblecloud, LLC) is a Silver Member of the Linux Foundation and the Agentic AI Foundation. Core Tech Member of the AAIF working groups: Taxonomy & Landscape; Observability & Tracing (Agent State, Context, and Reasoning); Identity & Trust; Governance, Risk & Regulatory; and Agentic Commerce. AAIF Tech Speaker.", link: "AAIF member list", href: "https://aaif.io/members/" },
-  { kicker: "Licence", title: "Apache-2.0, open governance", body: "FRAKMA Community Edition is Apache-2.0. Governance, RFCs and Office Hours are public.", link: "warbletech/community", href: "https://github.com/warbletech/community" },
+  { kicker: "Licence", title: "Community edition Apache-2.0", body: "The FRAKMA community edition is Apache-2.0, and is planned for donation to LF AI & Data. FRAKMA-X is the enterprise edition under a commercial licence. Governance, RFCs and Office Hours are public.", link: "warbletech/community", href: "https://github.com/warbletech/community" },
   { kicker: "Plan · not yet filed", title: "A neutral long-term home", body: "We plan to file for the CNCF Sandbox in January 2027 so the project does not depend on one company. FRAKMA is not a CNCF project today.", link: "", href: "" },
   { kicker: "Security", title: "Report a vulnerability", body: "Email security@warblecloud.com. Please do not open public issues for security problems.", link: "security@warblecloud.com", href: "mailto:security@warblecloud.com" },
 ];
@@ -309,7 +309,7 @@ const TRUST = [
 const STATS = [
   { value: "6", label: "OSS tools" },
   { value: "Git", label: "source of truth" },
-  { value: "Apache 2.0", label: "license" },
+  { value: "Apache-2.0", label: "community edition" },
   { value: "AKS · GKE", label: "tested clouds" },
 ];
 
@@ -446,7 +446,7 @@ export default function App() {
         <div className="relative max-w-5xl mx-auto">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#1a2540] text-xs font-mono text-[#4f8ef7] mb-8 bg-[#4f8ef7]/5">
             <span className="w-1.5 h-1.5 rounded-full bg-[#3ddc84] animate-pulse" />
-            For data engineers, data scientists &amp; analysts · Open source by Warble Cloud
+            For data engineers, data scientists &amp; analysts · Community edition Apache-2.0
           </div>
 
           <div className="flex justify-center mb-8">
@@ -471,9 +471,9 @@ export default function App() {
           </p>
 
           <p className="text-lg sm:text-xl text-[#8898b8] max-w-2xl mx-auto mb-4 leading-relaxed">
-            Frakma is Warble Cloud&apos;s dedicated ML/LLM Ops hub. The open-source FRAKMA stack runs
+            Frakma is Warble Cloud&apos;s dedicated ML/LLM Ops hub. The FRAKMA community edition is open source under Apache-2.0 and runs
             OpenFaaS, KubeRay, Argo CD, KServe, MLflow, and Airflow on Kubernetes. Deploy on EKS, AKS,
-            GKE, or your own data center, and pay only for compute and storage.
+            GKE, or your own data center, and pay only for compute and storage. FRAKMA-X is the enterprise edition under a commercial licence.
           </p>
           <p className="text-sm text-[#7a8aa8] font-mono mb-8">
             {PARTNER_LINE}
@@ -875,7 +875,7 @@ export default function App() {
             </h2>
           <p className="text-[#7a8aa8] mb-12 max-w-xl mx-auto leading-relaxed">
             Production AIOps and MLOps products, running in real customer environments,
-            powered by the open-source stack you can inspect and run yourself.
+            powered by the FRAKMA community edition you can inspect and run yourself.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
             {[
@@ -970,7 +970,7 @@ export default function App() {
               ))}
             </span>
             <span className="text-[#1a2540]">|</span>
-            <span>Apache 2.0</span>
+            <span>Community edition Apache-2.0</span>
             <span className="text-[#1a2540]">|</span>
             <a href="https://warblecloud.com" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
               by Warble Cloud
