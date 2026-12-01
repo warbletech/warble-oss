@@ -158,7 +158,7 @@ footer{padding:28px 24px;border-top:1px solid #1a2540;background:#080d18}
 
 <h2>Step 2–3: QLoRA fine-tuning on GPU spot nodes (KubeRay)</h2>
 
-<p>Once drift is confirmed, the DAG submits a <code>RayJob</code> to the KubeRay cluster. The job runs QLoRA fine-tuning on Llama 3.1-8b using the last 30 days of production queries as preference data. Spot GPU nodes (Standard_NC4as_T4_v3 on AKS) cost ~$0.52/hr and are only active during the job.</p>
+<p>Once drift is confirmed, the DAG submits a <code>RayJob</code> to the KubeRay cluster. The job runs QLoRA fine-tuning on Llama 3.1-8b using the last 30 days of production queries as preference data. Spot GPU nodes cost ~$0.52/hr and are only active during the job.</p>
 
 <pre><code><span class="fn">@task</span>
 <span class="kw">def</span> <span class="fn">submit_rayjob</span>(dataset_uri: str) -> str:
@@ -189,7 +189,7 @@ spec:
     subprocess.run([<span class="str">"kubectl"</span>, <span class="str">"apply"</span>, <span class="str">"-f"</span>, <span class="str">"-"</span>], input=manifest.encode())
     <span class="kw">return</span> f<span class="str">"lora-finetune-{run_id}"</span></code></pre>
 
-<p>The training script logs all hyperparameters, per-epoch loss, and the final adapter checkpoint to MLflow automatically via <code>mlflow.autolog()</code>. The artifact is uploaded to Azure Blob storage (<code>warbleosstate/mlflow-artifacts</code>).</p>
+<p>The training script logs all hyperparameters, per-epoch loss, and the final adapter checkpoint to MLflow automatically via <code>mlflow.autolog()</code>. The artifact is uploaded to the MLflow artifact store.</p>
 
 <h2>Step 4: Automated evaluation as a gate</h2>
 
