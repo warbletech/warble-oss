@@ -1,13 +1,19 @@
 /**
- * TechVox episode section. Driven by FINOPS_VIDEO_ID in siteConfig.ts:
- * while the ID is empty the whole section, heading included, renders nothing.
+ * TechVox episode section. Driven by FINOPS_VIDEO_ID and FINOPS_VIDEO_PUBLIC
+ * in siteConfig.ts. While the public flag is false, or the ID is empty, the
+ * whole section, heading included, renders nothing.
  */
 import { Play } from "lucide-react";
 import VideoFacade, { isValidVideoId } from "./VideoFacade";
-import { FINOPS_VIDEO_ID, FINOPS_VIDEO_POSTER, FINOPS_VIDEO_TITLE } from "./siteConfig";
+import { FINOPS_VIDEO_ID, FINOPS_VIDEO_POSTER, FINOPS_VIDEO_PUBLIC, FINOPS_VIDEO_TITLE } from "./siteConfig";
 
-export default function VideoSection({ videoId = FINOPS_VIDEO_ID }: { videoId?: string }) {
-  if (!isValidVideoId(videoId)) return null;
+type Props = { videoId?: string; isPublic?: boolean };
+
+export default function VideoSection({
+  videoId = FINOPS_VIDEO_ID,
+  isPublic = FINOPS_VIDEO_PUBLIC,
+}: Props) {
+  if (!isPublic || !isValidVideoId(videoId)) return null;
   return (
     <section id="video" aria-labelledby="video-heading" className="py-24 px-6 border-b border-[#1a2540]">
       <div className="max-w-4xl mx-auto">
