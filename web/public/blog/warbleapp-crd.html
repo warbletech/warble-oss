@@ -109,7 +109,7 @@ metadata:
   namespace: warble-system
 spec:
   stack: <span class="str">api</span>
-  image: <span class="str">warbleoss.azurecr.io/sentiment-api:v1.2.0</span>
+  image: <span class="str">&lt;your-registry&gt;/sentiment-api:v1.2.0</span>
   replicas: <span class="num">2</span>
   port: <span class="num">8000</span>          <span class="cm"># FastAPI — not the default 8080</span>
   resources:
@@ -146,7 +146,7 @@ sentiment-api     api     2          Running   2m
   <span class="cm"># ... existing fields ...</span>
   mlServing:
     enabled: <span class="kw">true</span>
-    modelUri: <span class="str">"azureblob://warbleosstate/mlflow-artifacts/sentiment/v2"</span>
+    modelUri: <span class="str">"&lt;artifact-store&gt;/mlflow-artifacts/sentiment/v2"</span>
     runtime: <span class="str">mlserver</span>      <span class="cm"># triton | mlserver | torchserve | ollama</span>
     gpuEnabled: <span class="kw">false</span></code></pre>
 
@@ -195,8 +195,8 @@ Port int32 <span class="str">`json:"port,omitempty"`</span>
 
 <div style="border-top:1px solid #1a2540;padding:40px 24px;text-align:center;background:#080d18">
   <p style="color:#3a4a6a;font-size:12px;font-family:'JetBrains Mono',monospace;margin-bottom:16px">Continue reading</p>
-  <a href="/blog/mlflow-kubernetes.html" style="display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:12px;border:1px solid #1a2540;color:#c8d4f0;font-size:13px;font-weight:600;transition:all .2s" onmouseover="this.style.borderColor='rgba(244,63,94,.6)';this.style.background='rgba(244,63,94,.05)'" onmouseout="this.style.borderColor='#1a2540';this.style.background='transparent'">
-    Next: MLflow on Kubernetes →
+  <a href="/blog/" style="display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:12px;border:1px solid #1a2540;color:#c8d4f0;font-size:13px;font-weight:600;transition:all .2s" onmouseover="this.style.borderColor='rgba(244,63,94,.6)';this.style.background='rgba(244,63,94,.05)'" onmouseout="this.style.borderColor='#1a2540';this.style.background='transparent'">
+    All posts →
   </a>
 </div>
 

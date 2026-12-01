@@ -136,7 +136,7 @@ footer{padding:28px 24px;border-top:1px solid #1a2540;background:#080d18}
 version: <span class="str">"1.0"</span>
 functions:
   llm-router:
-    image: <span class="str">warbleoss.azurecr.io/fn-llm-router:latest</span>
+    image: <span class="str">&lt;your-registry&gt;/fn-llm-router:latest</span>
     environment:
       GROQ_API_KEY_FILE:   <span class="str">/var/openfaas/secrets/groq-api-key</span>
       OLLAMA_HOST:         <span class="str">http://ollama.warble-system.svc.cluster.local:11434</span>

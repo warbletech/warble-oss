@@ -150,7 +150,7 @@ footer{padding:28px 24px;border-top:1px solid #1a2540;background:#080d18}
       <span class="proof-item"><span style="color:#3ddc84">●</span> <span>KServe</span></span>
       <span class="proof-item"><span style="color:#f43f5e">●</span> <span>MLflow</span></span>
       <span class="proof-item"><span style="color:#fbbf24">●</span> <span>Airflow</span></span>
-      <span class="proof-item"><span style="color:#4f8ef7">●</span> <span>AKS &amp; GKE</span></span>
+      <span class="proof-item"><span style="color:#4f8ef7">●</span> <span>GKE</span></span>
       <span class="proof-item"><span style="color:#3ddc84">●</span> <span>Reflexion AI</span></span>
     </div>
   </div>
@@ -173,13 +173,13 @@ footer{padding:28px 24px;border-top:1px solid #1a2540;background:#080d18}
         <div class="plan-name">Starter</div>
         <div class="plan-price">$5,000<span>/mo</span></div>
         <div class="plan-cycle">billed monthly · cancel any time</div>
-        <div class="plan-desc">Full FRAKMA stack deployed on your AKS or GKE cluster. Ideal for teams moving from notebook-driven ML to production pipelines.</div>
+        <div class="plan-desc">Full FRAKMA stack deployed on your GKE cluster. Ideal for teams moving from notebook-driven ML to production pipelines.</div>
         <div class="plan-divider"></div>
         <ul class="plan-features">
           <li>FRAKMA platform deployment &amp; configuration</li>
           <li>Up to 3 WarbleApp agent deployments</li>
           <li>Airflow DAG setup (up to 5 DAGs)</li>
-          <li>MLflow experiment tracking + Azure Blob artifacts</li>
+          <li>MLflow experiment tracking + artifact store</li>
           <li>Wildcard TLS + NGINX ingress + cert-manager</li>
           <li>Prometheus + Grafana dashboards</li>
           <li>Monthly architecture review call</li>
@@ -232,8 +232,8 @@ footer{padding:28px 24px;border-top:1px solid #1a2540;background:#080d18}
         <div class="plan-divider"></div>
         <ul class="plan-features">
           <li>Everything in Growth</li>
-          <li>Dedicated AKS/GKE cluster or on-premises</li>
-          <li>HIPAA / GDPR advisory support · SOC 2 compliance is provided by the underlying OSS and cloud providers, not certified by FRAKMA</li>
+          <li>Dedicated GKE cluster or on-premises</li>
+          <li>HIPAA / GDPR advisory support</li>
           <li>Multi-cluster and multi-region setup</li>
           <li>Custom SLA — including 24/7 on-call</li>
           <li>Staff augmentation (platform engineer embed)</li>
@@ -283,7 +283,7 @@ footer{padding:28px 24px;border-top:1px solid #1a2540;background:#080d18}
         <div class="step-num" style="background:#f9731618;color:#f97316">03</div>
         <div class="step-body">
           <h3>Cluster &amp; infrastructure assessment</h3>
-          <p>We review your AKS/GKE cluster, node pool topology, existing namespaces, networking, and secrets management. You get a written assessment with recommendations before we touch anything.</p>
+          <p>We review your GKE cluster, node pool topology, existing namespaces, networking, and secrets management. You get a written assessment with recommendations before we touch anything.</p>
         </div>
       </div>
 
@@ -352,7 +352,7 @@ footer{padding:28px 24px;border-top:1px solid #1a2540;background:#080d18}
       <div style="border:1px solid #1a2540;border-radius:16px;padding:24px;background:#0c1120">
         <div style="font-size:20px;margin-bottom:12px">📦</div>
         <div style="font-size:14px;font-weight:700;color:#fff;margin-bottom:8px">Image registry &amp; CI/CD</div>
-        <p style="font-size:13px;color:#3a4a6a;margin:0;line-height:1.7">ACR setup, GitHub Actions workflows for image build and guided manual deploy. Build matrix, image tag strategy, and production approval gates configured.</p>
+        <p style="font-size:13px;color:#3a4a6a;margin:0;line-height:1.7">Container registry setup, GitHub Actions workflows for image build and guided manual deploy. Build matrix, image tag strategy, and production approval gates configured.</p>
       </div>
     </div>
   </div>
@@ -377,7 +377,7 @@ footer{padding:28px 24px;border-top:1px solid #1a2540;background:#080d18}
         If you're evaluating FRAKMA for production, I'm the right person to talk to — whether that's a 20-minute intro call or a detailed technical deep-dive.
       </p>
       <div class="contact-actions">
-        <a href="mailto:avinash@warblecloud.com?subject=FRAKMA Enterprise Enquiry&body=Hi Avinash,%0A%0AI'm interested in deploying FRAKMA for [describe your use case].%0A%0AOur cluster target is [AKS / GKE / on-prem].%0A%0ALooking forward to connecting.%0A" class="contact-btn-email">
+        <a href="mailto:avinash@warblecloud.com?subject=FRAKMA Enterprise Enquiry&body=Hi Avinash,%0A%0AI'm interested in deploying FRAKMA for [describe your use case].%0A%0AOur cluster target is [GKE / on-prem].%0A%0ALooking forward to connecting.%0A" class="contact-btn-email">
           ✉ avinash@warblecloud.com
         </a>
         <a href="https://cal.com/frakma.io" target="_blank" rel="noopener noreferrer" class="contact-btn-cal">
@@ -406,7 +406,7 @@ footer{padding:28px 24px;border-top:1px solid #1a2540;background:#080d18}
       </div>
       <div class="faq-item">
         <p class="faq-q">Can we use our existing PostgreSQL or artifact store?</p>
-        <p class="faq-a">Absolutely. Airflow and MLflow both support external PostgreSQL — we configure them to point at your existing instance. For artifact storage we support Azure Blob, GCS, and S3. We document the configuration in your Helm values files so it's reproducible.</p>
+        <p class="faq-a">Absolutely. Airflow and MLflow both support external PostgreSQL — we configure them to point at your existing instance. For artifact storage we support GCS and S3. We document the configuration in your Helm values files so it's reproducible.</p>
       </div>
       <div class="faq-item">
         <p class="faq-q">What if we want to switch LLM providers?</p>
