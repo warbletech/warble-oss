@@ -5,8 +5,10 @@ Triggered by the Warble operator (RAGPipelineReconciler) with DAG-run conf:
     ragPipeline, namespace, kbName, sourceType, uri, chunkSize, chunkOverlap,
     vectorStore, collection, embeddingDim, embedderEndpoint
 
-The operator polls this run and reads a JSON note, {"indexed_documents": N},
-when state is success. N is the number of chunks written to the vector store.
+The operator polls this run. N, the number of chunks written, is the task
+return value (XCom `return_value`). A JSON note {"indexed_documents": N} is
+still accepted when present. Airflow 3 does not allow the task to write
+that note through the metadata ORM.
 
 URI: https only. azureblob:// is not a scheme the fetcher or KServe's
 storage initializer understands. For Azure Blob use
@@ -117,6 +119,48 @@ def embed_kserve(chunks: Sequence[str], conf: dict, timeout: int = 120) -> list[
     return vectors
 
 
+def safe_kb_prefix(kb: str) -> str:
+    """Identifier used as the row-id prefix so one knowledge base can be replaced."""
+    cleaned = re.sub(r"[^A-Za-z0-9_]", "_", (kb or "kb").strip()) or "kb"
+    if cleaned[0].isdigit():
+        cleaned = "kb_" + cleaned
+    return cleaned[:48]
+
+
+def chunk_row_ids(kb: str, count: int) -> tuple[str, list[str]]:
+    prefix = safe_kb_prefix(kb)
+    return prefix, [f"{prefix}-{i}" for i in range(count)]
+
+
+def like_prefix(prefix: str) -> str:
+    escaped = prefix.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return escaped + "-%"
+
+
+def stale_chunk_delete(collection: str, prefix: str, keep: Sequence[str]) -> tuple[str, list]:
+    """SQL that drops this knowledge base's rows that are not in the new set."""
+    like = like_prefix(prefix)
+    if keep:
+        placeholders = ", ".join(["%s"] * len(keep))
+        sql = (
+            f"DELETE FROM {collection} WHERE id LIKE %s ESCAPE '\\' "
+            f"AND id NOT IN ({placeholders})"
+        )
+        return sql, [like, *keep]
+    return f"DELETE FROM {collection} WHERE id LIKE %s ESCAPE '\\'", [like]
+
+
+def embedding_insert_sql(collection: str) -> str:
+    # ::vector casts the bound text. Without it PostgreSQL treats the
+    # parameter as text and the INSERT fails.
+    return (
+        f"INSERT INTO {collection} (id, content, source, embedding) "
+        "VALUES (%s, %s, %s, %s::vector) "
+        "ON CONFLICT (id) DO UPDATE SET content = EXCLUDED.content, "
+        "source = EXCLUDED.source, embedding = EXCLUDED.embedding"
+    )
+
+
 def upsert_pgvector(chunks: Sequence[str], vectors: Sequence[Sequence[float]], conf: dict) -> None:
     """Insert chunks into pgvector. Fails closed when DATABASE_URL is unset."""
     dsn = os.environ.get("DATABASE_URL", "").strip()
@@ -128,30 +172,26 @@ def upsert_pgvector(chunks: Sequence[str], vectors: Sequence[Sequence[float]], c
         raise RuntimeError("chunk and embedding counts differ")
     collection = safe_ident(str(conf.get("collection") or "documents"))
     dim = int(conf.get("embeddingDim") or (len(vectors[0]) if vectors else 0))
-    if dim <= 0:
-        raise RuntimeError("embeddingDim is not set")
+    prefix, ids = chunk_row_ids(str(conf.get("kbName") or "kb"), len(chunks))
     # Imported here so unit tests of chunking do not need a database driver.
     import psycopg2  # type: ignore
 
     source = str(conf.get("uri") or "")
-    kb = str(conf.get("kbName") or "kb")
     with psycopg2.connect(dsn) as conn:
         with conn.cursor() as cur:
-            cur.execute("CREATE EXTENSION IF NOT EXISTS vector")
-            cur.execute(
-                f"CREATE TABLE IF NOT EXISTS {collection} ("
-                "id text PRIMARY KEY, content text NOT NULL, source text, "
-                f"embedding vector({int(dim)}))"
-            )
-            for i, (text, vec) in enumerate(zip(chunks, vectors)):
-                literal = "[" + ",".join(str(float(x)) for x in vec) + "]"
+            if dim > 0:
+                cur.execute("CREATE EXTENSION IF NOT EXISTS vector")
                 cur.execute(
-                    f"INSERT INTO {collection} (id, content, source, embedding) "
-                    "VALUES (%s, %s, %s, %s) "
-                    "ON CONFLICT (id) DO UPDATE SET content = EXCLUDED.content, "
-                    "source = EXCLUDED.source, embedding = EXCLUDED.embedding",
-                    (f"{kb}-{i}", text, source, literal),
+                    f"CREATE TABLE IF NOT EXISTS {collection} ("
+                    "id text PRIMARY KEY, content text NOT NULL, source text, "
+                    f"embedding vector({int(dim)}))"
                 )
+            delete_sql, delete_params = stale_chunk_delete(collection, prefix, ids)
+            cur.execute(delete_sql, delete_params)
+            insert_sql = embedding_insert_sql(collection)
+            for row_id, text, vec in zip(ids, chunks, vectors):
+                literal = "[" + ",".join(str(float(x)) for x in vec) + "]"
+                cur.execute(insert_sql, (row_id, text, source, literal))
         conn.commit()
 
 
@@ -167,33 +207,12 @@ def ingest_documents(
     overlap = int(conf.get("chunkOverlap") or 64)
     parts = chunk_text(fetch(uri), size, overlap)
     if not parts:
+        # Still call the store so a shorter re-ingest can delete stale rows.
+        store([], [], conf)
         return 0
     vectors = embed(parts, conf)
     store(parts, vectors, conf)
     return len(parts)
-
-
-def record_indexed_documents(context: dict, count: int) -> None:
-    """Persist the note the operator polls off the Airflow DAG run."""
-    note = indexed_documents_note(count)
-    dag_run = context.get("dag_run")
-    if dag_run is None:
-        raise RuntimeError("dag_run missing from task context")
-    try:
-        from airflow.models.dagrun import DagRun
-    except ImportError:  # Airflow 2.x
-        from airflow.models import DagRun
-    from airflow.utils.session import create_session
-
-    with create_session() as session:
-        row = (
-            session.query(DagRun)
-            .filter(DagRun.dag_id == dag_run.dag_id, DagRun.run_id == dag_run.run_id)
-            .one()
-        )
-        row.note = note
-        session.add(row)
-        session.commit()
 
 
 @dag(
@@ -218,9 +237,9 @@ def rag_ingest():
         conf = {}
         if dag_run is not None and getattr(dag_run, "conf", None):
             conf = dict(dag_run.conf)
-        count = ingest_documents(conf)
-        record_indexed_documents(context, count)
-        return count
+        # The return value is the XCom the operator reads. Airflow 3 forbids
+        # writing DagRun.note from the task ORM.
+        return ingest_documents(conf)
 
     ingest()
 

@@ -1,47 +1,44 @@
 package controllers
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
 
-func TestShouldTriggerIngestion(t *testing.T) {
+	warblev1alpha1 "github.com/warble-tech/warble-oss/operator/api/v1alpha1"
+)
+
+func TestPendingKnowledgeBasesSkipsAlreadyTriggered(t *testing.T) {
 	t.Parallel()
-	const key = ingestionGenerationAnnotation
+	kbs := []warblev1alpha1.KnowledgeBaseRef{{Name: "handbook"}, {Name: "faq"}}
+	annotations := map[string]string{
+		kbIngestionAnnotation("handbook"): "2",
+	}
+	pending := pendingKnowledgeBases(annotations, 2, kbs)
+	if len(pending) != 1 || pending[0].Name != "faq" {
+		t.Fatalf("pending = %#v, want only faq", pending)
+	}
+	if again := pendingKnowledgeBases(annotations, 3, kbs); len(again) != 2 {
+		t.Fatalf("new generation should retry both, got %d", len(again))
+	}
+}
+
+func TestParseXComCount(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
-		name        string
-		annotations map[string]string
-		generation  int64
-		lastRun     string
-		want        bool
+		raw  string
+		want int64
+		ok   bool
 	}{
-		{name: "first run", generation: 1, want: true},
-		{
-			name:        "poll of the same generation",
-			annotations: map[string]string{key: "2"},
-			generation:  2,
-			lastRun:     "warble-1",
-			want:        false,
-		},
-		{
-			name:        "spec changed",
-			annotations: map[string]string{key: "2"},
-			generation:  3,
-			lastRun:     "warble-1",
-			want:        true,
-		},
-		{
-			name:        "annotation without a run id still triggers",
-			annotations: map[string]string{key: "4"},
-			generation:  4,
-			want:        true,
-		},
+		{raw: "3", want: 3, ok: true},
+		{raw: "3.0", want: 3, ok: true},
+		{raw: `"4"`, want: 4, ok: true},
+		{raw: `{"indexed_documents": 5}`, want: 5, ok: true},
+		{raw: "null", ok: false},
 	}
 	for _, tc := range cases {
-		tc := tc
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			got := shouldTriggerIngestion(tc.annotations, tc.generation, tc.lastRun)
-			if got != tc.want {
-				t.Fatalf("shouldTrigger = %v, want %v", got, tc.want)
-			}
-		})
+		got, ok := parseXComCount(json.RawMessage(tc.raw))
+		if ok != tc.ok || got != tc.want {
+			t.Fatalf("raw %s: got (%d, %v), want (%d, %v)", tc.raw, got, ok, tc.want, tc.ok)
+		}
 	}
 }

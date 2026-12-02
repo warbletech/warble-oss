@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -217,6 +218,11 @@ func (r *RAGPipelineReconciler) pollIngestionRun(ctx context.Context, rag *warbl
 	case "success":
 		if docs, ok := parseIndexedDocuments(dagRun.Note); ok {
 			rag.Status.IndexedDocuments = docs
+		} else if raw, err := r.Airflow.GetXComValue(ctx, rag.Status.LastIngestionDAGID, rag.Status.LastIngestionRunID, "ingest", "return_value"); err != nil {
+			log.FromContext(ctx).Error(err, "reading ingestion xcom (non-fatal)",
+				"dagId", rag.Status.LastIngestionDAGID, "runId", rag.Status.LastIngestionRunID)
+		} else if n, ok := parseXComCount(raw); ok {
+			rag.Status.IndexedDocuments = n
 		}
 		apimeta.SetStatusCondition(&rag.Status.Conditions, metav1.Condition{
 			Type:               "Progressing",
@@ -235,6 +241,36 @@ func (r *RAGPipelineReconciler) pollIngestionRun(ctx context.Context, rag *warbl
 		})
 	}
 	return nil, nil
+}
+
+// parseXComCount reads the ingest task return value. Airflow may JSON-encode
+// it as a number or as a string. A note-shaped object is accepted too.
+func parseXComCount(raw json.RawMessage) (int64, bool) {
+	if len(raw) == 0 || string(raw) == "null" {
+		return 0, false
+	}
+	var n int64
+	if err := json.Unmarshal(raw, &n); err == nil {
+		return n, true
+	}
+	var f float64
+	if err := json.Unmarshal(raw, &f); err == nil {
+		return int64(f), true
+	}
+	var s string
+	if err := json.Unmarshal(raw, &s); err == nil {
+		if docs, ok := parseIndexedDocuments(s); ok {
+			return docs, true
+		}
+		v, err := strconv.ParseInt(strings.TrimSpace(s), 10, 64)
+		if err == nil {
+			return v, true
+		}
+	}
+	if docs, ok := parseIndexedDocuments(string(raw)); ok {
+		return docs, true
+	}
+	return 0, false
 }
 
 // parseIndexedDocuments tries to extract an indexed_documents integer from a
@@ -409,41 +445,67 @@ func modelEnv(prefix string, m *warblev1alpha1.ModelRef) []warblev1alpha1.EnvVar
 	return out
 }
 
-// ingestionGenerationAnnotation records the RAGPipeline generation whose
-// knowledge bases were successfully handed to Airflow. A later reconcile of
-// the same generation must not start another DAG run on every poll.
-const ingestionGenerationAnnotation = "warble.io/ingestion-generation"
+// ingestionKBAnnotationPrefix marks a knowledge base whose DAG run was
+// accepted for a given metadata generation. Retries skip bases that already
+// have this generation recorded, so a later failure does not start a second
+// run for the ones that succeeded.
+const ingestionKBAnnotationPrefix = "warble.io/ingested-kb."
 
-// shouldTriggerIngestion reports whether this reconcile should start DAG runs.
-// An empty last run always triggers. Otherwise a trigger is due only when the
-// generation annotation does not match, so polling an in-flight run does not
-// enqueue a new one.
-func shouldTriggerIngestion(annotations map[string]string, generation int64, lastRunID string) bool {
-	if lastRunID == "" {
-		return true
+func kbIngestionAnnotation(name string) string {
+	var b strings.Builder
+	b.WriteString(ingestionKBAnnotationPrefix)
+	for _, r := range name {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '-', r == '_', r == '.':
+			b.WriteRune(r)
+		default:
+			b.WriteByte('-')
+		}
 	}
-	got := ""
-	if annotations != nil {
-		got = annotations[ingestionGenerationAnnotation]
+	if b.Len() == len(ingestionKBAnnotationPrefix) {
+		b.WriteString("kb")
 	}
-	return got != strconv.FormatInt(generation, 10)
+	return b.String()
 }
 
-// triggerIngestion starts one DAG run per knowledge base. The Airflow client
-// is nil unless AIRFLOW_BASE_URL is set (see SetupWithManager); in that case
-// ingestion is skipped and the pipeline can still become Ready.
+// pendingKnowledgeBases returns knowledge bases that do not yet have a
+// successful trigger recorded for this generation.
+func pendingKnowledgeBases(annotations map[string]string, generation int64, kbs []warblev1alpha1.KnowledgeBaseRef) []warblev1alpha1.KnowledgeBaseRef {
+	want := strconv.FormatInt(generation, 10)
+	pending := make([]warblev1alpha1.KnowledgeBaseRef, 0)
+	for _, kb := range kbs {
+		got := ""
+		if annotations != nil {
+			got = annotations[kbIngestionAnnotation(kb.Name)]
+		}
+		if got != want {
+			pending = append(pending, kb)
+		}
+	}
+	return pending
+}
+
+// triggerIngestion starts one DAG run per knowledge base that has not yet
+// been triggered for this generation. The Airflow client is nil unless
+// AIRFLOW_BASE_URL is set (see SetupWithManager); ingestion is then skipped
+// and the pipeline can still become Ready.
 // The bool is true when at least one trigger failed. Callers must not mark
 // the pipeline Ready in that case.
 func (r *RAGPipelineReconciler) triggerIngestion(ctx context.Context, rag *warblev1alpha1.RAGPipeline) (bool, error) {
 	if r.Airflow == nil || len(rag.Spec.KnowledgeBases) == 0 {
 		return false, nil
 	}
-	if !shouldTriggerIngestion(rag.Annotations, rag.Generation, rag.Status.LastIngestionRunID) {
+	pending := pendingKnowledgeBases(rag.Annotations, rag.Generation, rag.Spec.KnowledgeBases)
+	if len(pending) == 0 {
 		return false, nil
 	}
 	logger := log.FromContext(ctx)
 	degraded := false
-	for _, kb := range rag.Spec.KnowledgeBases {
+	type triggeredKB struct {
+		name string
+	}
+	var done []triggeredKB
+	for _, kb := range pending {
 		dag := kb.AirflowDAG
 		if dag == "" {
 			dag = "rag_ingest"
@@ -483,21 +545,27 @@ func (r *RAGPipelineReconciler) triggerIngestion(ctx context.Context, rag *warbl
 		}
 		rag.Status.LastIngestionRunID = run.DagRunID
 		rag.Status.LastIngestionDAGID = dag
+		done = append(done, triggeredKB{name: kb.Name})
 	}
-	if degraded {
-		return true, nil
+	if len(done) == 0 {
+		return degraded, nil
 	}
-	// Annotation patch only. Status was already updated on rag; copying first
-	// keeps the merge patch from trying to write status on the main resource.
+	// Snapshot after status updates and before the annotation-only patch.
+	// Patch copies the API response back onto rag and would drop the run id
+	// that has not been written to status yet.
 	original := rag.DeepCopy()
 	if rag.Annotations == nil {
 		rag.Annotations = map[string]string{}
 	}
-	rag.Annotations[ingestionGenerationAnnotation] = strconv.FormatInt(rag.Generation, 10)
-	if err := r.Patch(ctx, rag, client.MergeFrom(original)); err != nil {
-		return false, err
+	generation := strconv.FormatInt(rag.Generation, 10)
+	for _, kb := range done {
+		rag.Annotations[kbIngestionAnnotation(kb.name)] = generation
 	}
-	return false, nil
+	if err := r.Patch(ctx, rag, client.MergeFrom(original)); err != nil {
+		return degraded, err
+	}
+	rag.Status = original.Status
+	return degraded, nil
 }
 
 func (r *RAGPipelineReconciler) SetupWithManager(mgr ctrl.Manager) error {

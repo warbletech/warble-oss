@@ -109,6 +109,44 @@ class RagIngestHelpersTest(unittest.TestCase):
         self.assertGreater(count, 0)
         self.assertEqual(stored["collection"], "warble_docs")
 
+    def test_embedding_insert_casts_to_vector(self):
+        sql = rag_ingest.embedding_insert_sql("warble_docs")
+        self.assertIn("%s::vector", sql)
+        self.assertIn("warble_docs", sql)
+
+    def test_stale_rows_are_deleted_by_prefix(self):
+        prefix, ids = rag_ingest.chunk_row_ids("handbook", 2)
+        self.assertEqual(ids, [f"{prefix}-0", f"{prefix}-1"])
+        sql, params = rag_ingest.stale_chunk_delete("warble_docs", prefix, ids)
+        self.assertIn("DELETE FROM warble_docs", sql)
+        self.assertIn("NOT IN", sql)
+        self.assertEqual(params[0], rag_ingest.like_prefix(prefix))
+        self.assertEqual(params[1:], ids)
+
+    def test_empty_ingest_still_calls_store(self):
+        called = {}
+
+        def fetch(_uri: str) -> str:
+            return "   "
+
+        def store(chunks, vectors, conf):
+            called["chunks"] = list(chunks)
+            called["kb"] = conf["kbName"]
+
+        count = rag_ingest.ingest_documents(
+            {
+                "uri": "https://example.blob.core.windows.net/kb/doc.txt",
+                "kbName": "handbook",
+                "chunkSize": 8,
+            },
+            fetch=fetch,
+            embed=lambda chunks, conf: [],
+            store=store,
+        )
+        self.assertEqual(count, 0)
+        self.assertEqual(called["chunks"], [])
+        self.assertEqual(called["kb"], "handbook")
+
     def test_missing_database_url_does_not_count_as_indexed(self):
         prev = os_environ_pop()
         try:
