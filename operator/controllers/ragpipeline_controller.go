@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
+	"strconv"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -129,39 +131,19 @@ func (r *RAGPipelineReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 		rag.Status.GatewayRef = rag.Name + "-gateway"
 	}
 
-	if r.Airflow != nil {
-		for _, kb := range rag.Spec.KnowledgeBases {
-			dag := kb.AirflowDAG
-			if dag == "" {
-				dag = "rag_ingest"
-			}
-			run, err := r.Airflow.TriggerDAG(ctx, dag, map[string]interface{}{
-				"ragPipeline":      rag.Name,
-				"namespace":        rag.Namespace,
-				"kbName":           kb.Name,
-				"sourceType":       kb.SourceType,
-				"uri":              kb.URI,
-				"chunkSize":        kb.ChunkSize,
-				"chunkOverlap":     kb.ChunkOverlap,
-				"vectorStore":      rag.Spec.VectorStore.Provider,
-				"collection":       rag.Spec.VectorStore.Collection,
-				"embeddingDim":     rag.Spec.VectorStore.EmbeddingDim,
-				"embedderEndpoint": rag.Status.EmbedderRef,
-			})
-			if err != nil {
-				logger.Error(err, "ingestion DAG trigger failed", "kb", kb.Name)
-				apimeta.SetStatusCondition(&rag.Status.Conditions, metav1.Condition{
-					Type:               "Degraded",
-					Status:             metav1.ConditionTrue,
-					Reason:             "AirflowTriggerFailed",
-					Message:            fmt.Sprintf("kb %s: %s", kb.Name, err),
-					ObservedGeneration: rag.Generation,
-				})
-				continue
-			}
-			rag.Status.LastIngestionRunID = run.DagRunID
-			rag.Status.LastIngestionDAGID = dag
+	ingestionDegraded, err := r.triggerIngestion(ctx, rag)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	if ingestionDegraded {
+		// Do not fall through to Ready. A failed trigger used to be overwritten
+		// by the PipelineReady condition at the end of this function.
+		rag.Status.Phase = "Degraded"
+		rag.Status.ObservedGeneration = rag.Generation
+		if err := r.Status().Update(ctx, rag); err != nil {
+			return ctrl.Result{}, err
 		}
+		return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
 	}
 
 	// Poll the last ingestion run to populate status.indexedDocuments.
@@ -427,7 +409,107 @@ func modelEnv(prefix string, m *warblev1alpha1.ModelRef) []warblev1alpha1.EnvVar
 	return out
 }
 
+// ingestionGenerationAnnotation records the RAGPipeline generation whose
+// knowledge bases were successfully handed to Airflow. A later reconcile of
+// the same generation must not start another DAG run on every poll.
+const ingestionGenerationAnnotation = "warble.io/ingestion-generation"
+
+// shouldTriggerIngestion reports whether this reconcile should start DAG runs.
+// An empty last run always triggers. Otherwise a trigger is due only when the
+// generation annotation does not match, so polling an in-flight run does not
+// enqueue a new one.
+func shouldTriggerIngestion(annotations map[string]string, generation int64, lastRunID string) bool {
+	if lastRunID == "" {
+		return true
+	}
+	got := ""
+	if annotations != nil {
+		got = annotations[ingestionGenerationAnnotation]
+	}
+	return got != strconv.FormatInt(generation, 10)
+}
+
+// triggerIngestion starts one DAG run per knowledge base. The Airflow client
+// is nil unless AIRFLOW_BASE_URL is set (see SetupWithManager); in that case
+// ingestion is skipped and the pipeline can still become Ready.
+// The bool is true when at least one trigger failed. Callers must not mark
+// the pipeline Ready in that case.
+func (r *RAGPipelineReconciler) triggerIngestion(ctx context.Context, rag *warblev1alpha1.RAGPipeline) (bool, error) {
+	if r.Airflow == nil || len(rag.Spec.KnowledgeBases) == 0 {
+		return false, nil
+	}
+	if !shouldTriggerIngestion(rag.Annotations, rag.Generation, rag.Status.LastIngestionRunID) {
+		return false, nil
+	}
+	logger := log.FromContext(ctx)
+	degraded := false
+	for _, kb := range rag.Spec.KnowledgeBases {
+		dag := kb.AirflowDAG
+		if dag == "" {
+			dag = "rag_ingest"
+		}
+		run, err := r.Airflow.TriggerDAG(ctx, dag, map[string]interface{}{
+			"ragPipeline":      rag.Name,
+			"namespace":        rag.Namespace,
+			"kbName":           kb.Name,
+			"sourceType":       kb.SourceType,
+			"uri":              kb.URI,
+			"chunkSize":        kb.ChunkSize,
+			"chunkOverlap":     kb.ChunkOverlap,
+			"vectorStore":      rag.Spec.VectorStore.Provider,
+			"collection":       rag.Spec.VectorStore.Collection,
+			"embeddingDim":     rag.Spec.VectorStore.EmbeddingDim,
+			"embedderEndpoint": rag.Status.EmbedderRef,
+		})
+		if err != nil {
+			logger.Error(err, "ingestion DAG trigger failed", "kb", kb.Name)
+			msg := fmt.Sprintf("kb %s: %s", kb.Name, err)
+			apimeta.SetStatusCondition(&rag.Status.Conditions, metav1.Condition{
+				Type:               "Degraded",
+				Status:             metav1.ConditionTrue,
+				Reason:             "AirflowTriggerFailed",
+				Message:            msg,
+				ObservedGeneration: rag.Generation,
+			})
+			apimeta.SetStatusCondition(&rag.Status.Conditions, metav1.Condition{
+				Type:               "Ready",
+				Status:             metav1.ConditionFalse,
+				Reason:             "AirflowTriggerFailed",
+				Message:            msg,
+				ObservedGeneration: rag.Generation,
+			})
+			degraded = true
+			continue
+		}
+		rag.Status.LastIngestionRunID = run.DagRunID
+		rag.Status.LastIngestionDAGID = dag
+	}
+	if degraded {
+		return true, nil
+	}
+	// Annotation patch only. Status was already updated on rag; copying first
+	// keeps the merge patch from trying to write status on the main resource.
+	original := rag.DeepCopy()
+	if rag.Annotations == nil {
+		rag.Annotations = map[string]string{}
+	}
+	rag.Annotations[ingestionGenerationAnnotation] = strconv.FormatInt(rag.Generation, 10)
+	if err := r.Patch(ctx, rag, client.MergeFrom(original)); err != nil {
+		return false, err
+	}
+	return false, nil
+}
+
 func (r *RAGPipelineReconciler) SetupWithManager(mgr ctrl.Manager) error {
+	// Same env contract as WarbleAppReconciler. Without this, RAGPipeline
+	// knowledge bases never start rag_ingest even when Airflow is configured.
+	if r.Airflow == nil && os.Getenv("AIRFLOW_BASE_URL") != "" {
+		r.Airflow = airflow.New(
+			os.Getenv("AIRFLOW_BASE_URL"),
+			os.Getenv("AIRFLOW_USERNAME"),
+			os.Getenv("AIRFLOW_PASSWORD"),
+		)
+	}
 	return ctrl.NewControllerManagedBy(mgr).
 		For(&warblev1alpha1.RAGPipeline{}).
 		Owns(&warblev1alpha1.WarbleApp{}).

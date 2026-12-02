@@ -65,9 +65,13 @@ runtime image looks up the gateway service by name in the same namespace.
 - **External vector store.** Provider + collection + dim are spec'd; the
   connection lives in a Secret. Operator validates the secret exists; it
   does not provision databases. Bring your own pgvector / qdrant / weaviate.
-- **Airflow drives ingestion, not the controller.** The reconciler triggers
-  `rag_ingest` (or per-KB override) and stores `lastIngestionRunId`. The DAG
-  is responsible for chunking, embedding, upserting.
+- **Airflow drives ingestion, not the controller.** `RAGPipelineReconciler`
+  builds an Airflow client from `AIRFLOW_BASE_URL` (same variables as
+  `WarbleAppReconciler`). It triggers `rag_ingest` (or a per-KB override)
+  once per metadata generation, stores `lastIngestionRunId`, and does not
+  mark the pipeline Ready when the trigger fails. The DAG in `dags/rag_ingest.py`
+  chunks an `https://` source, embeds via the KServe predictor, and upserts
+  into pgvector. `azureblob://` URIs are rejected.
 - **Memory is a Secret-backed URL.** `MEMORY_URL` is injected via
   `secretKeyRef.key=url`. The agent runtime owns schema.
 - **Ray runtime is reserved.** `runtime: rayservice` falls back to

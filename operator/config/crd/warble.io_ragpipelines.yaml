@@ -191,7 +191,7 @@ spec:
                           - git
                         type: string
                       uri:
-                        description: URI of the source (e.g. azureblob://kb/docs, https://example.com/docs.zip).
+                        description: URI of the source. Use https. For Azure Blob that is https://<account>.blob.core.windows.net/<container>/<path>. rag_ingest does not fetch the azureblob:// scheme.
                         type: string
                     required:
                       - name
