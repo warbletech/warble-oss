@@ -91,9 +91,12 @@ kubectl apply -f config/crd/
 kubectl apply -f config/rbac/role.yaml
 kubectl apply -f config/manager/manager.yaml
 
-# 2. Create the vector store secret (out of band)
+# 2. Create the vector store secret (out of band).
+# The gateway reads env DATABASE_URL. The controller copies that env from
+# the Secret key DATABASE_URL, and also accepts the legacy key "url" when
+# DATABASE_URL is absent.
 kubectl -n warble-system create secret generic pgvector-connection \
-  --from-literal=url='postgres://user:pass@pg.svc:5432/warble?sslmode=require'
+  --from-literal=DATABASE_URL='postgres://user:pass@pg.svc:5432/warble?sslmode=require'
 
 # 3. Create the API key secret
 kubectl -n warble-system create secret generic warble-secrets \

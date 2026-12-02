@@ -123,7 +123,11 @@ func (r *RAGPipelineReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 	}
 
 	if rag.Spec.ServeAs != nil {
-		if err := r.reconcileGateway(ctx, rag); err != nil {
+		dsnKey, err := r.vectorStoreDSNKey(ctx, rag)
+		if err != nil {
+			return ctrl.Result{}, r.failWith(ctx, rag, "GatewayFailed", fmt.Sprintf("gateway: %s", err))
+		}
+		if err := r.reconcileGateway(ctx, rag, dsnKey); err != nil {
 			return ctrl.Result{}, r.failWith(ctx, rag, "GatewayFailed", fmt.Sprintf("gateway: %s", err))
 		}
 		rag.Status.GatewayRef = rag.Name + "-gateway"
@@ -332,7 +336,7 @@ func (r *RAGPipelineReconciler) reconcileModel(ctx context.Context, rag *warblev
 	return kserve.Apply(ctx, r.Client, isvc)
 }
 
-func (r *RAGPipelineReconciler) reconcileGateway(ctx context.Context, rag *warblev1alpha1.RAGPipeline) error {
+func (r *RAGPipelineReconciler) reconcileGateway(ctx context.Context, rag *warblev1alpha1.RAGPipeline, dsnKey string) error {
 	app := &warblev1alpha1.WarbleApp{}
 	app.Name = rag.Name + "-gateway"
 	app.Namespace = rag.Namespace
@@ -342,7 +346,7 @@ func (r *RAGPipelineReconciler) reconcileGateway(ctx context.Context, rag *warbl
 		Replicas: rag.Spec.ServeAs.Replicas,
 		Port:     rag.Spec.ServeAs.Port,
 		Ingress:  rag.Spec.ServeAs.Ingress,
-		Env:      buildGatewayEnv(rag),
+		Env:      buildGatewayEnv(rag, dsnKey),
 	}
 	if err := ctrl.SetControllerReference(rag, app, r.Scheme); err != nil {
 		return err
@@ -359,10 +363,48 @@ func (r *RAGPipelineReconciler) reconcileGateway(ctx context.Context, rag *warbl
 	return r.Update(ctx, existing)
 }
 
+// Canonical and legacy keys for the pgvector DSN. The gateway reads the
+// DATABASE_URL environment variable. The baking guide used to create the
+// connection Secret with key "url", so both keys are accepted. DATABASE_URL
+// wins when both are present.
+const (
+	vectorStoreKeyDatabaseURL = "DATABASE_URL"
+	vectorStoreKeyURL         = "url"
+)
+
+// vectorStoreDSNKey picks the Secret key that holds the pgvector DSN.
+// Non-pgvector providers do not inject DATABASE_URL, so the key is irrelevant.
+func (r *RAGPipelineReconciler) vectorStoreDSNKey(ctx context.Context, rag *warblev1alpha1.RAGPipeline) (string, error) {
+	if rag.Spec.VectorStore.Provider != "pgvector" || rag.Spec.VectorStore.ConnectionSecretRef.Name == "" {
+		return vectorStoreKeyDatabaseURL, nil
+	}
+	sec := &corev1.Secret{}
+	if err := r.Get(ctx, types.NamespacedName{
+		Name:      rag.Spec.VectorStore.ConnectionSecretRef.Name,
+		Namespace: rag.Namespace,
+	}, sec); err != nil {
+		return "", err
+	}
+	return selectVectorStoreDSNKey(sec), nil
+}
+
+// selectVectorStoreDSNKey chooses DATABASE_URL, then url, then DATABASE_URL
+// so a missing key surfaces as the canonical name.
+func selectVectorStoreDSNKey(sec *corev1.Secret) string {
+	if sec != nil && len(sec.Data[vectorStoreKeyDatabaseURL]) > 0 {
+		return vectorStoreKeyDatabaseURL
+	}
+	if sec != nil && len(sec.Data[vectorStoreKeyURL]) > 0 {
+		return vectorStoreKeyURL
+	}
+	return vectorStoreKeyDatabaseURL
+}
+
 // buildGatewayEnv assembles the environment for the RAG gateway pod.
 // Covers KServe + external (Anthropic/OpenAI) embedder/generator dispatch,
-// optional reranker, and pgvector connectivity.
-func buildGatewayEnv(rag *warblev1alpha1.RAGPipeline) []warblev1alpha1.EnvVar {
+// optional reranker, and pgvector connectivity. dsnKey is the connection
+// Secret key copied into DATABASE_URL.
+func buildGatewayEnv(rag *warblev1alpha1.RAGPipeline, dsnKey string) []warblev1alpha1.EnvVar {
 	env := []warblev1alpha1.EnvVar{
 		{Name: "RAG_NAME", Value: rag.Name},
 		{Name: "VECTOR_STORE_PROVIDER", Value: rag.Spec.VectorStore.Provider},
@@ -383,15 +425,18 @@ func buildGatewayEnv(rag *warblev1alpha1.RAGPipeline) []warblev1alpha1.EnvVar {
 		})
 		env = append(env, modelEnv("RERANKER", rag.Spec.Retriever.Reranker)...)
 	}
-	// pgvector reads DATABASE_URL from the connection secret. Convention: the
-	// secret has a key named DATABASE_URL. Other providers ignore this.
+	// pgvector reads the DATABASE_URL environment variable. The Secret key may
+	// be DATABASE_URL or the legacy "url" key. Other providers ignore this.
 	if rag.Spec.VectorStore.Provider == "pgvector" && rag.Spec.VectorStore.ConnectionSecretRef.Name != "" {
+		if dsnKey == "" {
+			dsnKey = vectorStoreKeyDatabaseURL
+		}
 		env = append(env, warblev1alpha1.EnvVar{
 			Name: "DATABASE_URL",
 			ValueFrom: &warblev1alpha1.EnvVarSource{
 				SecretKeyRef: &warblev1alpha1.SecretKeySelector{
 					Name: rag.Spec.VectorStore.ConnectionSecretRef.Name,
-					Key:  "DATABASE_URL",
+					Key:  dsnKey,
 				},
 			},
 		})
