@@ -5,7 +5,7 @@
 # underlying Deployment + Service are created by warble-operator from
 # the WarbleApp CR.
 #
-# Source of truth: warble-tech/warble-oss @ platform/reflexion-frontend
+# Source of truth: warbletech/warble-oss @ platform/reflexion-frontend
 #
 # Image source: warble-tech/reflexion-ai is built and pushed to
 # warbleoss.azurecr.io/reflexion-frontend:latest by the build-push-acr
@@ -23,7 +23,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/warble-tech/warble-oss.git
+    repoURL: https://github.com/warbletech/warble-oss.git
     targetRevision: main
     path: platform/reflexion-frontend
     directory:

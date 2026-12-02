@@ -12,7 +12,7 @@ executor: KubernetesExecutor
 dags:
   gitSync:
     enabled: true
-    repo: https://github.com/warble-tech/warble-oss.git
+    repo: https://github.com/warbletech/warble-oss.git
     branch: main
     rev: HEAD
     depth: 1

@@ -33,7 +33,7 @@ spec:
       helm:
         valueFiles:
           - $values/platform/airflow/values.yaml
-    - repoURL: https://github.com/warble-tech/warble-oss.git
+    - repoURL: https://github.com/warbletech/warble-oss.git
       targetRevision: main
       ref: values
   destination:

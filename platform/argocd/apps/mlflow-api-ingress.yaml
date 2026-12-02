@@ -16,7 +16,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/warble-tech/warble-oss.git
+    repoURL: https://github.com/warbletech/warble-oss.git
     path: platform/mlflow
     targetRevision: main
     directory:

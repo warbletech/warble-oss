@@ -24,7 +24,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/warble-tech/warble-oss.git
+    repoURL: https://github.com/warbletech/warble-oss.git
     targetRevision: main
     path: platform/kyverno/policies
     helm:

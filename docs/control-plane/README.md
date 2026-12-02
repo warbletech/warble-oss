@@ -59,8 +59,8 @@ These block the remaining runbooks; see the discussion on
 - Publishing guide for images, charts, Python and Go artifacts, including the
   signature-verify flow (#79/#83).
 - Argo CD `repoURL` values in `platform/argocd/` (and the Airflow git-sync
-  repo in `platform/airflow/values.yaml`) still point at
-  `https://github.com/warble-tech/warble-oss.git`, which redirects. Changing
-  them is a live GitOps change (Argo CD repository credentials are matched by
-  URL), so it belongs in its own PR after the org question above is settled,
-  not in a docs PR.
+  repo in `platform/airflow/values.yaml`) use
+  `https://github.com/warbletech/warble-oss.git`. Argo CD matches repository
+  credentials by URL, so before syncing this change a human must register
+  credentials for that URL. The previous `warble-tech/warble-oss` URL only
+  redirects.
