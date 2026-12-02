@@ -6,14 +6,24 @@ on:
     paths:
       - "k8s/**"
       - "operator/**"
-      - "platform/kyverno/**"
+      - "platform/**"
+      - "dags/**"
+      - "docs/**"
+      - "infra/**"
+      - "README.md"
+      - "CONTRIBUTING.md"
       - ".github/workflows/ci.yml"
   pull_request:
     branches: [main]
     paths:
       - "k8s/**"
       - "operator/**"
-      - "platform/kyverno/**"
+      - "platform/**"
+      - "dags/**"
+      - "docs/**"
+      - "infra/**"
+      - "README.md"
+      - "CONTRIBUTING.md"
       - ".github/workflows/ci.yml"
 
 # Least privilege by default; jobs that need more ask for it themselves (#87).
@@ -80,11 +90,13 @@ jobs:
 
       - name: Lint all charts
         run: |
-          shopt -s nullglob
-          for chart in charts/*/; do
-            echo "── linting $chart"
-            helm lint "$chart"
-          done
+          chart=operator/config/local/chart
+          if [[ ! -f "$chart/Chart.yaml" ]]; then
+            echo "expected Helm chart at $chart" >&2
+            exit 1
+          fi
+          echo "── linting $chart"
+          helm lint "$chart"
           echo "Helm lint complete."
 
   kyverno-policies:
@@ -110,3 +122,18 @@ jobs:
 
       - name: Lint, render, and test policies
         run: platform/kyverno/tests/run.sh
+
+  go-test:
+    name: Operator unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-go@3041bf56c941b39c61721a86cd11f3bb1338122a # v5.2.0
+        with:
+          go-version-file: operator/go.mod
+          cache-dependency-path: operator/go.sum
+
+      - name: Test
+        working-directory: operator
+        run: go test ./... -count=1

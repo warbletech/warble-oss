@@ -70,9 +70,8 @@ runtime image looks up the gateway service by name in the same namespace.
   is responsible for chunking, embedding, upserting.
 - **Memory is a Secret-backed URL.** `MEMORY_URL` is injected via
   `secretKeyRef.key=url`. The agent runtime owns schema.
-- **Ray runtime is reserved.** `runtime: rayservice` falls back to
-  deployment runtime today; the RBAC and CRD shape are ready, but
-  reconciliation against `RayService` is the next milestone.
+- **Ray runtime is reconciled.** `runtime: rayservice` creates a KubeRay
+  `RayService` via `pkg/ray`. It does not fall back to a Deployment.
 
 ---
 
@@ -157,5 +156,6 @@ To add a new capability (e.g. evaluation harness CRD):
 | RAGPipeline status.indexedDocuments | Wired — operator polls Airflow `GET /api/v1/dags/{id}/dagRuns/{runId}` every 30 s; parses `indexed_documents` from run `note` JSON on `state=success`. |
 | ReflexionAgent deployment runtime   | Wired                                  |
 | ReflexionAgent rayservice runtime   | Wired — `pkg/ray` reconciles an unstructured `ray.io/v1 RayService`; RBAC was already present. |
+| ReflexionAgent `tools`, `actor.servingMode`, reflector API key | Not copied into the runtime pod. Actor and evaluator API keys are. |
 | Reranker InferenceService           | Wired — reconciled as `<rag>-reranker` when `spec.retriever.reranker` is set; `RERANKER_REF` injected into gateway env. |
 | Status conditions (typed)           | Wired — all three CRDs use `meta.SetStatusCondition` with `Ready`, `Progressing`, `Degraded` types; Phase is derived from conditions. |

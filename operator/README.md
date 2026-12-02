@@ -74,6 +74,18 @@ spec:
 | `Ingress` | `<name>` | nginx class, cert-manager letsencrypt-prod, TLS secret `<name>-tls` |
 | `InferenceService` | `<name>-serving` | Only when `mlServing.enabled: true` |
 
+### Accepted by the API, not applied
+
+| Input | What the reconciler does |
+|-------|--------------------------|
+| `spec.resources` | Accepted on the CRD. Not copied onto the container. |
+| Service and Ingress updates | Created if missing. A later change to the port or Ingress host is not written back. |
+| `nodeSelector` | Always `warble.io/pool: workload`. Not configurable. |
+| `WATCH_NAMESPACE` | Set on the operator Deployment and chart. `cmd/main.go` does not read it. The manager watches every namespace (controller-runtime's default). An empty value in the manifest matches that behavior; a non-empty value would be ignored. |
+| HorizontalPodAutoscaler | Not created. |
+
+`spec.resources` is left unapplied on purpose in this change: copying it would roll every WarbleApp that set it. The field stays in the CRD so manifests do not need to drop it.
+
 ### Status phases
 
 ```bash
@@ -86,11 +98,13 @@ reflexion-ai-server        api         1          Deploying  30s
 
 | Phase | Meaning |
 |-------|---------|
-| `Pending` | CR created, reconciler not yet processed |
-| `Deploying` | Deployment created, 0 available replicas |
-| `Running` | All desired replicas available |
-| `Degraded` | Partial availability (some pods up) |
-| `Failed` | Reconciler error — check operator logs |
+| `Pending` | Declared on the CRD. This reconciler does not set it. |
+| `Deploying` | The Deployment has zero available replicas |
+| `Running` | Available replicas equal the desired count |
+| `Degraded` | Some but not all replicas are available |
+| `Failed` | Declared on the CRD. This reconciler does not set it. |
+
+When `status.inferenceServiceRef` is set, the reconciler overwrites the Ready condition to True even if the phase is Degraded. Pending and Failed are part of the CRD enum and are not written.
 
 ---
 

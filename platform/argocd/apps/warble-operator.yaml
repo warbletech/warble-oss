@@ -11,6 +11,10 @@ spec:
     repoURL: https://github.com/warble-tech/warble-oss.git
     targetRevision: main
     path: operator/config
+    directory:
+      recurse: true
+      # local/chart is a Helm chart. Its templates are not Kubernetes manifests.
+      exclude: 'local/**'
   destination:
     server: https://kubernetes.default.svc
     namespace: warble-system

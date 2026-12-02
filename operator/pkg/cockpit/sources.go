@@ -16,12 +16,12 @@ func FromReflexionAgent(ag *warblev1alpha1.ReflexionAgent) Source {
 		Name: fmt.Sprintf("reflexion-%s-%s", ag.Namespace, ag.Name),
 		Type: "prometheus",
 		Config: map[string]interface{}{
-			"url":         fmt.Sprintf("http://%s-runtime.%s.svc.cluster.local:%d/metrics", ag.Name, ag.Namespace, defaultPort(ag.Spec.Port, 8080)),
-			"kind":        "ReflexionAgent",
-			"namespace":   ag.Namespace,
-			"crName":      ag.Name,
-			"runtimeRef":  ag.Status.RuntimeRef,
-			"image":       ag.Spec.Image,
+			"url":        fmt.Sprintf("http://%s-runtime.%s.svc.cluster.local:%d/metrics", ag.Name, ag.Namespace, defaultPort(ag.Spec.Port, 8080)),
+			"kind":       "ReflexionAgent",
+			"namespace":  ag.Namespace,
+			"crName":     ag.Name,
+			"runtimeRef": ag.Status.RuntimeRef,
+			"image":      ag.Spec.Image,
 		},
 	}
 }
@@ -32,7 +32,7 @@ func FromWarbleApp(app *warblev1alpha1.WarbleApp) Source {
 		Name: fmt.Sprintf("warbleapp-%s-%s", app.Namespace, app.Name),
 		Type: "prometheus",
 		Config: map[string]interface{}{
-			"url":       fmt.Sprintf("http://%s.%s.svc.cluster.local:8080/metrics", app.Name, app.Namespace),
+			"url":       fmt.Sprintf("http://%s.%s.svc.cluster.local:%d/metrics", app.Name, app.Namespace, defaultPort(app.Spec.Port, 8080)),
 			"kind":      "WarbleApp",
 			"namespace": app.Namespace,
 			"crName":    app.Name,
@@ -43,11 +43,15 @@ func FromWarbleApp(app *warblev1alpha1.WarbleApp) Source {
 
 // FromRAGPipeline renders a Source for a RAGPipeline.
 func FromRAGPipeline(p *warblev1alpha1.RAGPipeline) Source {
+	port := int32(8080)
+	if p.Spec.ServeAs != nil {
+		port = defaultPort(p.Spec.ServeAs.Port, 8080)
+	}
 	return Source{
 		Name: fmt.Sprintf("rag-%s-%s", p.Namespace, p.Name),
 		Type: "prometheus",
 		Config: map[string]interface{}{
-			"url":       fmt.Sprintf("http://%s.%s.svc.cluster.local:8080/metrics", p.Name, p.Namespace),
+			"url":       fmt.Sprintf("http://%s.%s.svc.cluster.local:%d/metrics", p.Name, p.Namespace, port),
 			"kind":      "RAGPipeline",
 			"namespace": p.Namespace,
 			"crName":    p.Name,

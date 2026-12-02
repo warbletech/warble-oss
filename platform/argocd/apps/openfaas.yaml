@@ -1,3 +1,15 @@
+# OpenFaaS CE.
+#
+# Multi-source, same shape as platform/argocd/apps/airflow.yaml:
+#   - source #1: upstream openfaas chart 14.2.136. That chart's default
+#     gateway image is ghcr.io/openfaas/gateway:0.27.13, which is the tag
+#     pinned in platform/openfaas/values.yaml.
+#   - source #2: this repo, as a $values ref
+#
+# The previous source was path: platform/openfaas with helm.valueFiles.
+# That directory is values plus Ingress manifests, not a chart.
+# Ingress and oauth2-proxy manifests in platform/openfaas/ are not applied
+# by this Application.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -7,13 +19,17 @@ metadata:
     - resources-finalizer.argocd.argoproj.io
 spec:
   project: default
-  source:
-    repoURL: https://github.com/warble-tech/warble-oss.git
-    targetRevision: main
-    path: platform/openfaas
-    helm:
-      valueFiles:
-        - values.yaml
+  sources:
+    - repoURL: https://openfaas.github.io/faas-netes/
+      chart: openfaas
+      targetRevision: 14.2.136
+      helm:
+        releaseName: openfaas
+        valueFiles:
+          - $values/platform/openfaas/values.yaml
+    - repoURL: https://github.com/warbletech/warble-oss.git
+      targetRevision: main
+      ref: values
   destination:
     server: https://kubernetes.default.svc
     namespace: openfaas

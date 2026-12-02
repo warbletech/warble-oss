@@ -12,6 +12,7 @@ nodeSelector: {}
 tolerations: []
 affinity: {}
 leaderElect: true
+# Ignored by cmd/main.go. The manager watches all namespaces.
 watchNamespace: ""
 
 # Cockpit datasource registrar — when both URL and tokenSecret are set, the

@@ -1,11 +1,12 @@
 # Reflexion Engine — raw Deployment (Deployment overlay).
 #
-# Why not a WarbleApp CR? The warble.io/v1alpha1 WarbleApp CRD does not expose
-# pod-spec primitives (serviceAccountName, serviceAccountToken, volumes,
-# volumeMounts) and the operator's controller does not consume them, so the
-# AKS→GCP Workload Identity Federation wiring (#173) cannot be expressed via
-# WarbleApp. We manage the engine as a raw Deployment instead. If the CRD +
-# controller later grow these knobs, this can fold back into a WarbleApp.
+# Why not a WarbleApp CR? The CRD now has serviceAccountName, volumes, and
+# volumeMounts, and the controller copies those onto the pod. It still does
+# not copy spec.resources, and it forces nodeSelector warble.io/pool=workload.
+# This Deployment also mounts a projected ServiceAccount token and the GCP
+# WIF credential ConfigMap for AKS→GCP federation (#173). It stays a raw
+# Deployment so that wiring is explicit. Folding it into a WarbleApp is
+# possible once spec.resources is applied and the projected token is expressible.
 #
 # Cross-cloud auth: the pod runs under the dedicated K8s SA `reflexion-engine`
 # (serviceaccount.yaml). A projected SA-token (audience = the aks-oidc WIF

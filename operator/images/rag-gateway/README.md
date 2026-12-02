@@ -29,19 +29,17 @@ Set by `operator/controllers/ragpipeline_controller.go:reconcileGateway`:
 | `VECTOR_STORE_COLLECTION` | table/index name |
 | `EMBEDDER_REF` / `GENERATOR_REF` | KServe isvc names; used to build `http://<ref>-predictor/v1/models/<model>:predict` |
 | `RETRIEVER_TOPK` | default top_k |
-| `RETRIEVER_MODE` | `dense` (current); `sparse`/`hybrid` reserved |
+| `RETRIEVER_MODE` | emitted by the controller. The gateway process still runs dense retrieval; `sparse` and `hybrid` are not applied |
 | `SYSTEM_PROMPT` | system prompt; supports `{context}` `{query}` placeholders |
+| `EMBEDDER_MODE` / `GENERATOR_MODE` / `RERANKER_MODE` | `kserve` (default) or `external` |
+| `EMBEDDER_ENDPOINT` / `GENERATOR_ENDPOINT` / `RERANKER_ENDPOINT` | base URL when mode is `external` |
+| `EMBEDDER_MODEL` / `GENERATOR_MODEL` / `RERANKER_MODEL` | model id |
+| `EMBEDDER_API_KEY` / `GENERATOR_API_KEY` / `RERANKER_API_KEY` | from `apiKeyRef` |
+| `DATABASE_URL` | pgvector DSN, from the connection Secret key `DATABASE_URL` (or legacy key `url`) |
+| `EMBEDDING_DIM` | embedding dimension |
+| `RERANKER_REF` | set when `spec.retriever.reranker` is set |
 
-Additional env the controller does **not** yet emit (must be supplied via `WarbleApp.spec.env` or a follow-up controller patch):
-
-| var | meaning |
-|---|---|
-| `EMBEDDER_MODE` / `GENERATOR_MODE` | `kserve` (default) or `external` |
-| `EMBEDDER_ENDPOINT` / `GENERATOR_ENDPOINT` | base URL for `external` mode (e.g. `https://api.openai.com/v1`, `https://api.anthropic.com`) |
-| `EMBEDDER_MODEL` / `GENERATOR_MODEL` | model id passed to the upstream API |
-| `EMBEDDER_API_KEY` / `GENERATOR_API_KEY` | bearer / `x-api-key` for external APIs |
-| `DATABASE_URL` | libpq DSN for `pgvector` |
-| `EMBEDDING_DIM` | embedding dimension (sanity only) |
+`modelEnv` in the RAGPipeline controller emits the mode, endpoint, model, and API key variables. The gateway image still only implements pgvector; qdrant, weaviate, pinecone, and azure-aisearch adapters are stubs.
 
 ## pgvector schema
 
