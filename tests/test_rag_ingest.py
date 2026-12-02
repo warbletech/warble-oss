@@ -114,14 +114,15 @@ class RagIngestHelpersTest(unittest.TestCase):
         self.assertIn("%s::vector", sql)
         self.assertIn("warble_docs", sql)
 
-    def test_stale_rows_are_deleted_by_prefix(self):
-        prefix, ids = rag_ingest.chunk_row_ids("handbook", 2)
-        self.assertEqual(ids, [f"{prefix}-0", f"{prefix}-1"])
-        sql, params = rag_ingest.stale_chunk_delete("warble_docs", prefix, ids)
-        self.assertIn("DELETE FROM warble_docs", sql)
-        self.assertIn("NOT IN", sql)
-        self.assertEqual(params[0], rag_ingest.like_prefix(prefix))
-        self.assertEqual(params[1:], ids)
+    def test_stale_rows_are_deleted_by_exact_kb(self):
+        docs = rag_ingest.chunk_row_ids("my-docs", 1)
+        underscored = rag_ingest.chunk_row_ids("my_docs", 1)
+        self.assertNotEqual(docs, underscored)
+        sql, params = rag_ingest.stale_chunk_delete("warble_docs", "my-docs", docs)
+        self.assertIn("kb = %s", sql)
+        self.assertNotIn("LIKE", sql)
+        self.assertEqual(params[0], "my-docs")
+        self.assertEqual(params[1:], docs)
 
     def test_empty_ingest_still_calls_store(self):
         called = {}

@@ -445,44 +445,78 @@ func modelEnv(prefix string, m *warblev1alpha1.ModelRef) []warblev1alpha1.EnvVar
 	return out
 }
 
-// ingestionKBAnnotationPrefix marks a knowledge base whose DAG run was
-// accepted for a given metadata generation. Retries skip bases that already
-// have this generation recorded, so a later failure does not start a second
-// run for the ones that succeeded.
-const ingestionKBAnnotationPrefix = "warble.io/ingested-kb."
+// ingestionRunsAnnotation is one valid annotation key. Its value is JSON
+// keyed by the exact knowledge-base name, so names are not rewritten into
+// annotation keys (those are limited to 63 characters and must start and
+// end with an alphanumeric). Each entry stores the generation and the DAG
+// run id. A marker without a run id is not done: status can be lost after
+// the annotation patch, and the run id has to be recoverable from here.
+const ingestionRunsAnnotation = "warble.io/ingestion-runs"
 
-func kbIngestionAnnotation(name string) string {
-	var b strings.Builder
-	b.WriteString(ingestionKBAnnotationPrefix)
-	for _, r := range name {
-		switch {
-		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '-', r == '_', r == '.':
-			b.WriteRune(r)
-		default:
-			b.WriteByte('-')
-		}
-	}
-	if b.Len() == len(ingestionKBAnnotationPrefix) {
-		b.WriteString("kb")
-	}
-	return b.String()
+type ingestionMark struct {
+	Generation int64  `json:"g"`
+	RunID      string `json:"run"`
+	DAG        string `json:"dag"`
 }
 
-// pendingKnowledgeBases returns knowledge bases that do not yet have a
-// successful trigger recorded for this generation.
+func parseIngestionMarks(annotations map[string]string) map[string]ingestionMark {
+	out := map[string]ingestionMark{}
+	if annotations == nil {
+		return out
+	}
+	raw := annotations[ingestionRunsAnnotation]
+	if raw == "" {
+		return out
+	}
+	_ = json.Unmarshal([]byte(raw), &out)
+	return out
+}
+
+func writeIngestionMarks(annotations map[string]string, marks map[string]ingestionMark) map[string]string {
+	if annotations == nil {
+		annotations = map[string]string{}
+	}
+	encoded, err := json.Marshal(marks)
+	if err != nil {
+		return annotations
+	}
+	annotations[ingestionRunsAnnotation] = string(encoded)
+	return annotations
+}
+
+func markDone(mark ingestionMark, generation int64) bool {
+	return mark.Generation == generation && mark.RunID != ""
+}
+
+// pendingKnowledgeBases returns knowledge bases that do not yet have a run
+// id recorded for this generation.
 func pendingKnowledgeBases(annotations map[string]string, generation int64, kbs []warblev1alpha1.KnowledgeBaseRef) []warblev1alpha1.KnowledgeBaseRef {
-	want := strconv.FormatInt(generation, 10)
+	marks := parseIngestionMarks(annotations)
 	pending := make([]warblev1alpha1.KnowledgeBaseRef, 0)
 	for _, kb := range kbs {
-		got := ""
-		if annotations != nil {
-			got = annotations[kbIngestionAnnotation(kb.Name)]
-		}
-		if got != want {
+		if !markDone(marks[kb.Name], generation) {
 			pending = append(pending, kb)
 		}
 	}
 	return pending
+}
+
+// restoreIngestionStatus copies a recorded run id back onto status when the
+// status write was lost. Polling then continues instead of treating the
+// pipeline as finished with no run to watch.
+func restoreIngestionStatus(rag *warblev1alpha1.RAGPipeline, marks map[string]ingestionMark) {
+	if rag.Status.LastIngestionRunID != "" {
+		return
+	}
+	for _, kb := range rag.Spec.KnowledgeBases {
+		mark := marks[kb.Name]
+		if !markDone(mark, rag.Generation) {
+			continue
+		}
+		rag.Status.LastIngestionRunID = mark.RunID
+		rag.Status.LastIngestionDAGID = mark.DAG
+		return
+	}
 }
 
 // triggerIngestion starts one DAG run per knowledge base that has not yet
@@ -495,6 +529,8 @@ func (r *RAGPipelineReconciler) triggerIngestion(ctx context.Context, rag *warbl
 	if r.Airflow == nil || len(rag.Spec.KnowledgeBases) == 0 {
 		return false, nil
 	}
+	marks := parseIngestionMarks(rag.Annotations)
+	restoreIngestionStatus(rag, marks)
 	pending := pendingKnowledgeBases(rag.Annotations, rag.Generation, rag.Spec.KnowledgeBases)
 	if len(pending) == 0 {
 		return false, nil
@@ -502,7 +538,9 @@ func (r *RAGPipelineReconciler) triggerIngestion(ctx context.Context, rag *warbl
 	logger := log.FromContext(ctx)
 	degraded := false
 	type triggeredKB struct {
-		name string
+		name  string
+		runID string
+		dag   string
 	}
 	var done []triggeredKB
 	for _, kb := range pending {
@@ -545,22 +583,18 @@ func (r *RAGPipelineReconciler) triggerIngestion(ctx context.Context, rag *warbl
 		}
 		rag.Status.LastIngestionRunID = run.DagRunID
 		rag.Status.LastIngestionDAGID = dag
-		done = append(done, triggeredKB{name: kb.Name})
+		marks[kb.Name] = ingestionMark{Generation: rag.Generation, RunID: run.DagRunID, DAG: dag}
+		done = append(done, triggeredKB{name: kb.Name, runID: run.DagRunID, dag: dag})
 	}
 	if len(done) == 0 {
 		return degraded, nil
 	}
 	// Snapshot after status updates and before the annotation-only patch.
 	// Patch copies the API response back onto rag and would drop the run id
-	// that has not been written to status yet.
+	// that has not been written to status yet. The run id is also stored in
+	// the annotation so a later status-write failure can be repaired.
 	original := rag.DeepCopy()
-	if rag.Annotations == nil {
-		rag.Annotations = map[string]string{}
-	}
-	generation := strconv.FormatInt(rag.Generation, 10)
-	for _, kb := range done {
-		rag.Annotations[kbIngestionAnnotation(kb.name)] = generation
-	}
+	rag.Annotations = writeIngestionMarks(rag.Annotations, marks)
 	if err := r.Patch(ctx, rag, client.MergeFrom(original)); err != nil {
 		return degraded, err
 	}
