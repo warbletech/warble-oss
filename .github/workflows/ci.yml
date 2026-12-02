@@ -6,14 +6,24 @@ on:
     paths:
       - "k8s/**"
       - "operator/**"
-      - "platform/kyverno/**"
+      - "platform/**"
+      - "dags/**"
+      - "docs/**"
+      - "infra/**"
+      - "README.md"
+      - "CONTRIBUTING.md"
       - ".github/workflows/ci.yml"
   pull_request:
     branches: [main]
     paths:
       - "k8s/**"
       - "operator/**"
-      - "platform/kyverno/**"
+      - "platform/**"
+      - "dags/**"
+      - "docs/**"
+      - "infra/**"
+      - "README.md"
+      - "CONTRIBUTING.md"
       - ".github/workflows/ci.yml"
 
 # Least privilege by default; jobs that need more ask for it themselves (#87).

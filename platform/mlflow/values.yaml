@@ -1,6 +1,8 @@
 # MLflow — experiment tracking + model registry
 # helm repo add community-charts https://community-charts.github.io/helm-charts
 # helm install mlflow community-charts/mlflow -n mlflow --create-namespace -f values.yaml
+# Values match community-charts/mlflow 1.8.1 (appVersion 3.7.0).
+# Database credentials come from Secret mlflow-postgres-secret, not from this file.
 
 replicaCount: 1
 
@@ -17,8 +19,19 @@ backendStore:
     host: postgresql.warble-system.svc.cluster.local
     port: 5432
     database: mlflow
-    user: warble
-    password: warble
+    # Username and password are not stored in git. Create Secret
+    # mlflow-postgres-secret (keys: username, password) in namespace mlflow
+    # before install or upgrade. See postgres-secret.example.yaml.
+    # The password previously committed in this file is still in git history
+    # and must be rotated by a human. Do not copy it back here.
+
+  # Chart community-charts/mlflow (1.8.1, appVersion 3.7.0) reads these keys
+  # into PGUSER and PGPASSWORD via secretKeyRef. When name is set, the chart
+  # does not render postgres.user or postgres.password into a Secret.
+  existingDatabaseSecret:
+    name: mlflow-postgres-secret
+    usernameKey: username
+    passwordKey: password
 
 artifactRoot:
   proxiedArtifactStorage: true
