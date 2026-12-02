@@ -13,8 +13,11 @@ spec:
     path: operator/config
     directory:
       recurse: true
-      # local/chart is a Helm chart. Its templates are not Kubernetes manifests.
-      exclude: 'local/**'
+      # Only the generated CRDs (warble.io_*.yaml), RBAC, and the manager.
+      # crd/*-crd.yaml are older handwritten copies of the same CRDs and
+      # must not be applied: warbleapp-crd.yaml omits serviceAccountName,
+      # volumes, and volumeMounts. local/chart is a Helm chart, not manifests.
+      include: '{crd/warble.io_*.yaml,rbac/*.yaml,manager/manager.yaml}'
   destination:
     server: https://kubernetes.default.svc
     namespace: warble-system

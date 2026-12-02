@@ -8,6 +8,7 @@ rules:
       - apps
     resources:
       - deployments
+      - replicasets
     verbs:
       - create
       - delete
@@ -39,6 +40,9 @@ rules:
       - ""
     resources:
       - services
+      - configmaps
+      - secrets
+      - serviceaccounts
     verbs:
       - create
       - delete
@@ -63,6 +67,7 @@ rules:
       - ray.io
     resources:
       - rayservices
+      - rayclusters
     verbs:
       - create
       - delete
@@ -138,9 +143,23 @@ rules:
   - apiGroups:
       - warble.io
     resources:
+      - ragpipelines/finalizers
+      - reflexionagents/finalizers
       - warbleapps/finalizers
     verbs:
       - update
+  - apiGroups:
+      - autoscaling
+    resources:
+      - horizontalpodautoscalers
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
   - apiGroups:
       - warble.io
     resources:
