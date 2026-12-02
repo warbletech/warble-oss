@@ -40,9 +40,11 @@ spec:
     server: https://kubernetes.default.svc
     namespace: airflow
   syncPolicy:
-    automated:
-      prune: true
-      selfHeal: false   # manual sync for Airflow DB migrations
+    # Manual until repository credentials exist for
+    # https://github.com/warbletech/warble-oss.git. Argo matches
+    # credentials by exact URL. Restore automated with prune: true and
+    # selfHeal: false (Airflow DB migrations stay manual) after one
+    # successful manual sync.
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true

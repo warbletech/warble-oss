@@ -60,7 +60,9 @@ These block the remaining runbooks; see the discussion on
   signature-verify flow (#79/#83).
 - Argo CD `repoURL` values in `platform/argocd/` (and the Airflow git-sync
   repo in `platform/airflow/values.yaml`) use
-  `https://github.com/warbletech/warble-oss.git`. Argo CD matches repository
-  credentials by URL, so before syncing this change a human must register
-  credentials for that URL. The previous `warble-tech/warble-oss` URL only
-  redirects.
+  `https://github.com/warbletech/warble-oss.git`. Those Applications are
+  manual: `syncPolicy.automated` is omitted until a human registers
+  repository credentials for that exact URL and completes one sync.
+  Argo matches credentials by URL. The previous `warble-tech/warble-oss`
+  URL only redirects. Chart-only apps (cert-manager, Dex, ingress-nginx,
+  and the others) keep automated sync.

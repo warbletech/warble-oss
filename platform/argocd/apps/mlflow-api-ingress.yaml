@@ -28,9 +28,11 @@ spec:
     server: https://kubernetes.default.svc
     namespace: mlflow
   syncPolicy:
-    automated:
-      prune: true
-      selfHeal: true
+    # Manual until repository credentials exist for
+    # https://github.com/warbletech/warble-oss.git. Argo matches
+    # credentials by exact URL, and the previous warble-tech URL only
+    # redirects. Auto-sync would mark the app Unknown and stop GitOps.
+    # Restore automated after one successful manual sync.
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true
