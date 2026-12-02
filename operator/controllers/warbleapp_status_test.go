@@ -134,8 +134,17 @@ func TestRunningDeploymentWaitsForInferenceService(t *testing.T) {
 	if ready.Phase != "Running" || ready.Ready.Status != metav1.ConditionTrue {
 		t.Fatalf("both ready: phase=%s ready=%s", ready.Phase, ready.Ready.Status)
 	}
-	if ready.Requeue {
-		t.Fatal("healthy workload should not requeue")
+	if !ready.Requeue {
+		t.Fatal("serving health must keep requeueing; InferenceService is not watched")
+	}
+
+	inProgress := foldInferenceService(base, inferenceService("False", "NewObservedGenFailure", "new generation"), true, 1)
+	if inProgress.Phase == "Failed" || inProgress.Ready.Status != metav1.ConditionFalse {
+		t.Fatalf("in-progress serving: phase=%s ready=%s", inProgress.Phase, inProgress.Ready.Status)
+	}
+	unknown := foldInferenceService(base, inferenceService("Unknown", "ModelLoadFailed", "not settled"), true, 1)
+	if unknown.Phase == "Failed" {
+		t.Fatal("Unknown Ready status must not be Failed")
 	}
 }
 

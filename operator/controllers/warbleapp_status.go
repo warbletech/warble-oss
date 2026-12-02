@@ -151,7 +151,11 @@ func foldInferenceService(base workloadAssessment, obj *unstructured.Unstructure
 	base.Ready = condition("Ready", metav1.ConditionTrue, "WorkloadReady", msg, generation)
 	base.Progressing = condition("Progressing", metav1.ConditionFalse, "WorkloadReady", msg, generation)
 	base.Degraded = condition("Degraded", metav1.ConditionFalse, "WorkloadReady", "no degraded conditions", generation)
-	base.Requeue = false
+	// Keep polling. SetupWithManager does not watch InferenceService: the
+	// KServe CRD may be absent, and a watch would stop the manager from
+	// starting. Owner refs are set, but a later Ready=False is only
+	// observed on the next reconcile.
+	base.Requeue = true
 	return base
 }
 
@@ -206,7 +210,7 @@ func inferenceServiceReadiness(obj *unstructured.Unstructured) (ready, failed bo
 			}
 			return true, false, reason, message
 		default:
-			if inferenceServiceFailure(reason) {
+			if inferenceServiceFailure(status, reason) {
 				return false, true, reason, message
 			}
 			if reason == "" {
@@ -218,10 +222,18 @@ func inferenceServiceReadiness(obj *unstructured.Unstructured) (ready, failed bo
 	return false, false, "InferenceServicePending", "InferenceService Ready condition is not set"
 }
 
-func inferenceServiceFailure(reason string) bool {
+// inferenceServiceFailure reports a terminal serving failure. Status Unknown
+// is still a rollout. A reason is terminal only when it ends in "failed" or
+// names an error, an invalid spec, or a deadline. Substring "fail" is not
+// enough: Knative uses NewObservedGenFailure while a new generation is
+// still coming up.
+func inferenceServiceFailure(status, reason string) bool {
+	if !strings.EqualFold(status, string(corev1.ConditionFalse)) {
+		return false
+	}
 	r := strings.ToLower(reason)
 	switch {
-	case strings.Contains(r, "fail"):
+	case strings.HasSuffix(r, "failed"):
 		return true
 	case strings.Contains(r, "error"):
 		return true
