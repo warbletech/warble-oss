@@ -502,21 +502,28 @@ func pendingKnowledgeBases(annotations map[string]string, generation int64, kbs 
 }
 
 // restoreIngestionStatus copies a recorded run id back onto status when the
-// status write was lost. Polling then continues instead of treating the
-// pipeline as finished with no run to watch.
+// status write was lost. The trigger loop overwrites LastIngestionRunID on
+// every success, so the value that was lost is the last current-generation
+// mark in spec order, not the first.
 func restoreIngestionStatus(rag *warblev1alpha1.RAGPipeline, marks map[string]ingestionMark) {
 	if rag.Status.LastIngestionRunID != "" {
 		return
 	}
-	for _, kb := range rag.Spec.KnowledgeBases {
-		mark := marks[kb.Name]
+	var chosen ingestionMark
+	found := false
+	for i := range rag.Spec.KnowledgeBases {
+		mark := marks[rag.Spec.KnowledgeBases[i].Name]
 		if !markDone(mark, rag.Generation) {
 			continue
 		}
-		rag.Status.LastIngestionRunID = mark.RunID
-		rag.Status.LastIngestionDAGID = mark.DAG
+		chosen = mark
+		found = true
+	}
+	if !found {
 		return
 	}
+	rag.Status.LastIngestionRunID = chosen.RunID
+	rag.Status.LastIngestionDAGID = chosen.DAG
 }
 
 // triggerIngestion starts one DAG run per knowledge base that has not yet

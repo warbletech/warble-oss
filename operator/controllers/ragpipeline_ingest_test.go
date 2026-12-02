@@ -35,13 +35,14 @@ func TestRestoreIngestionStatusFromAnnotation(t *testing.T) {
 	t.Parallel()
 	rag := &warblev1alpha1.RAGPipeline{}
 	rag.Generation = 4
-	rag.Spec.KnowledgeBases = []warblev1alpha1.KnowledgeBaseRef{{Name: "handbook"}}
+	rag.Spec.KnowledgeBases = []warblev1alpha1.KnowledgeBaseRef{{Name: "handbook"}, {Name: "faq"}}
 	marks := map[string]ingestionMark{
 		"handbook": {Generation: 4, RunID: "warble-9", DAG: "rag_ingest"},
+		"faq":      {Generation: 4, RunID: "warble-10", DAG: "rag_ingest"},
 	}
 	restoreIngestionStatus(rag, marks)
-	if rag.Status.LastIngestionRunID != "warble-9" || rag.Status.LastIngestionDAGID != "rag_ingest" {
-		t.Fatalf("status not restored: %#v", rag.Status)
+	if rag.Status.LastIngestionRunID != "warble-10" || rag.Status.LastIngestionDAGID != "rag_ingest" {
+		t.Fatalf("status not restored from the last run: %#v", rag.Status)
 	}
 	rag.Status.LastIngestionRunID = "keep"
 	restoreIngestionStatus(rag, marks)
