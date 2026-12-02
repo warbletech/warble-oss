@@ -86,11 +86,13 @@ reflexion-ai-server        api         1          Deploying  30s
 
 | Phase | Meaning |
 |-------|---------|
-| `Pending` | CR created, reconciler not yet processed |
-| `Deploying` | Deployment created, 0 available replicas |
-| `Running` | All desired replicas available |
-| `Degraded` | Partial availability (some pods up) |
-| `Failed` | Reconciler error — check operator logs |
+| `Pending` | Deployment exists but has not reported status, or ML serving is enabled and the InferenceService has no status yet |
+| `Deploying` | Deployment is rolling out (0 available replicas), or it is up and the InferenceService is not Ready yet |
+| `Running` | All desired replicas are available. When `mlServing.enabled` is true, the InferenceService Ready condition is True as well |
+| `Degraded` | Some but not all replicas are available. Ready stays False even if an InferenceService object exists |
+| `Failed` | The Deployment hit ReplicaFailure or ProgressDeadlineExceeded, or the InferenceService reported a failure |
+
+Creating an InferenceService does not by itself set Ready. Ready is True only when the Deployment is fully available and, if ML serving is enabled, the InferenceService is Ready.
 
 ---
 
