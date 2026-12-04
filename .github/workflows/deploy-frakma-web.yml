@@ -139,21 +139,40 @@ jobs:
             --zone "$GKE_LOCATION" \
             --project "$GAR_PROJECT"
 
-      - name: Apply namespace + manifests
-        run: |
-          kubectl apply -f k8s/frakma-web/namespace.yaml
-          kubectl apply -f k8s/frakma-web/deployment.yaml
-          kubectl apply -f k8s/frakma-web/ingress.yaml
-
-      - name: Roll out the immutable image
+      - name: Apply namespace + manifests with the immutable image
         env:
           IMAGE: ${{ needs.publish.outputs.image }}
         run: |
           set -euo pipefail
-          kubectl set image "deployment/${K8S_DEPLOYMENT}" \
-            "${K8S_CONTAINER}=${IMAGE}" -n "$K8S_NAMESPACE"
+          tmp="$(mktemp)"
+          bash .github/scripts/render-frakma-web-deploy.sh "$IMAGE" \
+            k8s/frakma-web/deployment.yaml "$tmp"
+          kubectl apply -f k8s/frakma-web/namespace.yaml
+          kubectl apply -f "$tmp"
+          kubectl apply -f k8s/frakma-web/ingress.yaml
+
+      - name: Wait for the rollout
+        env:
+          IMAGE: ${{ needs.publish.outputs.image }}
+        run: |
+          set -euo pipefail
           kubectl rollout status "deployment/${K8S_DEPLOYMENT}" \
             -n "$K8S_NAMESPACE" --timeout=5m
           kubectl get pods -n "$K8S_NAMESPACE" -l app="$K8S_DEPLOYMENT" -o wide
+          ready="$(kubectl get deploy "$K8S_DEPLOYMENT" -n "$K8S_NAMESPACE" -o jsonpath='{.status.readyReplicas}')"
+          desired="$(kubectl get deploy "$K8S_DEPLOYMENT" -n "$K8S_NAMESPACE" -o jsonpath='{.spec.replicas}')"
+          actual="$(kubectl get deploy "$K8S_DEPLOYMENT" -n "$K8S_NAMESPACE" -o jsonpath='{.spec.template.spec.containers[0].image}')"
           echo "### Deployed to GKE ${GKE_CLUSTER}" >> "$GITHUB_STEP_SUMMARY"
-          echo "Image: \`${IMAGE}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Image: \`${actual}\`" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$ready" != "$desired" ] || [ -z "$ready" ] || [ "$actual" != "$IMAGE" ]; then
+            echo "rollout check failed ready=${ready} desired=${desired} actual=${actual} expected=${IMAGE}"
+            exit 1
+          fi
+
+      - name: Diagnose a failed rollout
+        if: failure()
+        run: |
+          kubectl -n "$K8S_NAMESPACE" get deploy,rs,pods,events -o wide || true
+          kubectl -n "$K8S_NAMESPACE" describe deploy "$K8S_DEPLOYMENT" || true
+          kubectl -n "$K8S_NAMESPACE" describe pods -l "app=$K8S_DEPLOYMENT" || true
+          kubectl -n "$K8S_NAMESPACE" logs -l "app=$K8S_DEPLOYMENT" --tail=80 --all-containers=true || true

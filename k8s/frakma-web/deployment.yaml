@@ -5,6 +5,15 @@ metadata:
   namespace: frakma
 spec:
   replicas: 2
+  # Default maxUnavailable rounds down to 0 at 2 replicas, so a not-ready
+  # new pod (or a mistaken roll to an unpublished :latest tag) stalls at
+  # "1 out of 2 new replicas have been updated".
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 1
+  progressDeadlineSeconds: 300
   selector:
     matchLabels:
       app: frakma-web
@@ -15,7 +24,11 @@ spec:
     spec:
       containers:
         - name: frakma-web
+          # Placeholder only. The deploy workflow substitutes the immutable
+          # SHA tag before apply. The publish job does not push :latest.
+          # Do not apply this file over a live Deployment as-is.
           image: us-central1-docker.pkg.dev/green-device-505513-k4/warble/frakma-web:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80
           resources:
