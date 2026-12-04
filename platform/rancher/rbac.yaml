@@ -1,24 +1,32 @@
 # Rancher RBAC — Dex group → role bindings (#75, epic #73).
 #
-# ⚠️  TEMPLATE — apply only AFTER the OIDC provider is activated
-# (README "Activate OIDC"). Two things can't be confirmed until a real
-# Dex login has happened once, so treat the values below as provisional:
+# ⚠️  TEMPLATE — do not apply this file as-is. Two values are unknown
+# until a real Dex login has happened once:
 #
 #   1. Group principal format. Rancher prefixes OIDC groups with the
 #      provider id: `keycloakoidc_group://<group>`. With our Dex+Google
-#      setup the <group> is the Google Workspace group EMAIL surfaced in
-#      the `groups` claim (e.g. platform-admins@warblecloud.com). Confirm
-#      the exact string from a test login: `kubectl -n local get
-#      clusterroletemplatebindings -o yaml` after binding one user, or
-#      read the user's principalIDs in the Rancher UI.
-#   2. The group names themselves — replace the placeholders below with
-#      the real Workspace groups.
+#      setup the <group> is usually the Google Workspace group email
+#      surfaced in the `groups` claim, but that is unconfirmed. Read the
+#      exact string from a test login (user's principalIDs in the Rancher
+#      UI, or `kubectl get users.management.cattle.io -o yaml`).
+#   2. The group names themselves. This file uses obvious placeholders
+#      (`__DEX_GROUP_ADMINS__`, `__DEX_GROUP_ENGINEERING__`,
+#      `__DEX_GROUP_READONLY__`) rather than invented Workspace emails.
+#      Copy `groups.env.example` to `groups.env`, fill in the confirmed
+#      strings, and run `./render-rbac.sh` to produce an applyable
+#      manifest. The render script refuses to emit leftover placeholders.
+#
+# If the AuthConfig is ever switched from Keycloak (OIDC) to Generic
+# OIDC, the principal prefix changes (`genericoidc_group://`) and the
+# bindings must be re-rendered. See README.md.
 #
 # These ARE plain `kubectl apply` resources (unlike authconfig.yaml) —
 # Rancher reconciles the downstream RBAC from them. They target the
 # `local` cluster (Rancher's own management cluster). For downstream
-# clusters imported under #76, repeat with that cluster's id as both
-# `clusterName` and the binding namespace.
+# clusters imported under #76, repeat the ClusterRoleTemplateBindings
+# with that cluster's id as both `clusterName` and the binding namespace.
+# Do not invent a project id for project-scoped bindings; look up
+# `projects.management.cattle.io` in the cluster namespace first.
 #
 # Built-in roles used:
 #   GlobalRole `admin`  — full Rancher global admin.
@@ -26,17 +34,42 @@
 #                         cluster access comes from the bindings below.
 #   RoleTemplate `cluster-owner`  — full control of a cluster.
 #   RoleTemplate `cluster-member` — use a cluster, create own projects.
-#   RoleTemplate `read-only`      — PROJECT-scoped view. Rancher ships no
-#                         cluster-wide read-only RoleTemplate; for that,
-#                         create a custom RoleTemplate (cluster context,
-#                         rules = get/list/watch) and reference it here.
+#   RoleTemplate `dex-cluster-read-only` — custom, defined in this file.
+#                         Rancher ships no cluster-wide read-only
+#                         RoleTemplate; the built-in `read-only` is
+#                         project-scoped only.
 ---
-# --- platform-admins → global admin + cluster-owner on local ---
+# Cluster-wide get/list/watch for Dex-mapped read-only groups.
+# Apply with the bindings (after OIDC is activated and CRDs exist).
+apiVersion: management.cattle.io/v3
+kind: RoleTemplate
+metadata:
+  name: dex-cluster-read-only
+context: cluster
+builtin: false
+external: false
+hidden: false
+locked: false
+clusterCreatorDefault: false
+projectCreatorDefault: false
+displayName: Dex cluster read-only
+description: Cluster-wide get/list/watch for Dex-mapped read-only groups.
+rules:
+  - apiGroups:
+      - '*'
+    resources:
+      - '*'
+    verbs:
+      - get
+      - list
+      - watch
+---
+# --- admins → global admin + cluster-owner on local ---
 apiVersion: management.cattle.io/v3
 kind: GlobalRoleBinding
 metadata:
   name: dex-platform-admins-global-admin
-groupPrincipalName: keycloakoidc_group://platform-admins@warblecloud.com
+groupPrincipalName: keycloakoidc_group://__DEX_GROUP_ADMINS__
 globalRoleName: admin
 ---
 apiVersion: management.cattle.io/v3
@@ -45,15 +78,15 @@ metadata:
   name: dex-platform-admins-cluster-owner
   namespace: local
 clusterName: local
-groupPrincipalName: keycloakoidc_group://platform-admins@warblecloud.com
+groupPrincipalName: keycloakoidc_group://__DEX_GROUP_ADMINS__
 roleTemplateName: cluster-owner
 ---
-# --- platform-engineering → standard user + cluster-member on local ---
+# --- engineering → standard user + cluster-member on local ---
 apiVersion: management.cattle.io/v3
 kind: GlobalRoleBinding
 metadata:
   name: dex-platform-engineering-user
-groupPrincipalName: keycloakoidc_group://platform-engineering@warblecloud.com
+groupPrincipalName: keycloakoidc_group://__DEX_GROUP_ENGINEERING__
 globalRoleName: user
 ---
 apiVersion: management.cattle.io/v3
@@ -62,16 +95,22 @@ metadata:
   name: dex-platform-engineering-cluster-member
   namespace: local
 clusterName: local
-groupPrincipalName: keycloakoidc_group://platform-engineering@warblecloud.com
+groupPrincipalName: keycloakoidc_group://__DEX_GROUP_ENGINEERING__
 roleTemplateName: cluster-member
 ---
-# --- platform-readonly → standard user + read-only (project) on local ---
-# NOTE: read-only is PROJECT-scoped. This binds the System project as an
-# example; for cluster-wide read-only, swap to a custom cluster-context
-# RoleTemplate (see header) via a ClusterRoleTemplateBinding instead.
+# --- readonly → standard user + cluster-wide read-only on local ---
 apiVersion: management.cattle.io/v3
 kind: GlobalRoleBinding
 metadata:
   name: dex-platform-readonly-user
-groupPrincipalName: keycloakoidc_group://platform-readonly@warblecloud.com
+groupPrincipalName: keycloakoidc_group://__DEX_GROUP_READONLY__
 globalRoleName: user
+---
+apiVersion: management.cattle.io/v3
+kind: ClusterRoleTemplateBinding
+metadata:
+  name: dex-platform-readonly-cluster-read-only
+  namespace: local
+clusterName: local
+groupPrincipalName: keycloakoidc_group://__DEX_GROUP_READONLY__
+roleTemplateName: dex-cluster-read-only

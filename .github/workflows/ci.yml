@@ -6,6 +6,11 @@ on:
     paths:
       - "k8s/**"
       - "operator/**"
+      - "platform/rancher/**"
+      - "platform/argocd/apps/rancher.yaml"
+      - "platform/argocd/apps/rancher-secrets.yaml"
+      - "platform/argocd/apps/dex.yaml"
+      - "platform/dex/external-secret.yaml"
       - "platform/kyverno/**"
       - ".github/workflows/ci.yml"
   pull_request:
@@ -13,6 +18,11 @@ on:
     paths:
       - "k8s/**"
       - "operator/**"
+      - "platform/rancher/**"
+      - "platform/argocd/apps/rancher.yaml"
+      - "platform/argocd/apps/rancher-secrets.yaml"
+      - "platform/argocd/apps/dex.yaml"
+      - "platform/dex/external-secret.yaml"
       - "platform/kyverno/**"
       - ".github/workflows/ci.yml"
 
@@ -86,6 +96,25 @@ jobs:
             helm lint "$chart"
           done
           echo "Helm lint complete."
+
+  rancher-oidc-template:
+    name: Rancher Dex OIDC template (#75)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install yamllint
+        run: pip install yamllint
+
+      - name: Install kubeconform
+        run: |
+          curl -sSL -o kubeconform.tar.gz \
+            https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz
+          tar -xzf kubeconform.tar.gz
+          sudo mv kubeconform /usr/local/bin/
+
+      - name: Check the #75 template (no cluster access)
+        run: platform/rancher/tests/run.sh
 
   kyverno-policies:
     name: Kyverno image-verify policies

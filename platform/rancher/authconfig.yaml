@@ -50,3 +50,16 @@ scope: openid profile email groups
 # Map the Dex `groups` claim onto Rancher group principals so the
 # bindings in rbac.yaml (keycloakoidc_group://<name>) resolve.
 groupsClaim: groups
+# groupSearchEnabled is a post-activation tweak (kubectl edit), not a
+# field on the Rancher UI "Keycloak (OIDC)" form. Leave it unset here.
+# If a test login has groups in the token but the user shows none in
+# Rancher, set `groupSearchEnabled: true` on this AuthConfig. If that
+# makes Rancher call a Keycloak-style group API that Dex does not
+# expose, revert it: exact-principal bindings in rbac.yaml still work
+# from the token `groups` claim alone.
+#
+# Provider choice: this record stays on keycloakoidc (the #92 decision)
+# so existing principal prefixes stay valid. Generic OIDC is the more
+# literal fit for Dex, but switching changes principals to
+# `genericoidc_group://…` and requires a new testAndApply + re-render
+# of the bindings. Do not flip it in git without that live step.

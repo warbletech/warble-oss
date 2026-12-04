@@ -15,7 +15,7 @@ Docs work for this page is tracked in
 | Area | Issue | State in this repo | Runbook |
 |---|---|---|---|
 | Rancher Manager at `rancher.frakma.io` | [#74](https://github.com/warbletech/warble-oss/issues/74) | Argo CD apps merged (`platform/argocd/apps/rancher*.yaml`) | [`platform/rancher/README.md`](../../platform/rancher/README.md) |
-| Rancher login through Dex OIDC | [#75](https://github.com/warbletech/warble-oss/issues/75) | GitOps half merged (Dex `rancher` client, client-secret ExternalSecret, `authconfig.yaml`, `rbac.yaml`). Activation and group bindings need `rancher.frakma.io` DNS and cluster access | [`platform/rancher/README.md` → SSO](../../platform/rancher/README.md#sso--dex-oidc-75) |
+| Rancher login through Dex OIDC | [#75](https://github.com/warbletech/warble-oss/issues/75) | GitOps template in repo (Dex `rancher` client, client-secret ExternalSecret, `authconfig.yaml`, parameterized `rbac.yaml` + `dex-cluster-read-only` RoleTemplate). Activation, group-name confirmation, and login verification need `rancher.frakma.io` DNS and cluster access | [`platform/rancher/README.md` → SSO](../../platform/rancher/README.md#sso--dex-oidc-75) |
 | Import clusters into Rancher | [#76](https://github.com/warbletech/warble-oss/issues/76) | Not started; needs cluster access | — |
 | Container images → GHCR (build, sign, SBOM, attest) | [#79](https://github.com/warbletech/warble-oss/issues/79) | Not started; **signing strategy undecided** | — |
 | Helm charts as OCI on GHCR | [#78](https://github.com/warbletech/warble-oss/issues/78) | Not started; inherits #79 signing choice | — |
