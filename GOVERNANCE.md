@@ -40,6 +40,15 @@ All commits carry a Developer Certificate of Origin sign-off
 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) applies in all project spaces.
 Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
+
+## Separation from commercial products
+
+This repository's in-scope open-source project is the WarbleApp operator and CRD (and the community-edition material that supports it). Commercial products and hosted services sold by Warblecloud, LLC — including FRAKMA-X and other Warble Cloud offerings — are **not** part of this project, are not governed by this document, and are not proposed to a foundation.
+
+Project decisions are made in public issues and pull requests in this repository. Roadmap items for commercial products do not belong here. Maintainers who work for Warblecloud, LLC act on this project in their capacity as open-source maintainers; employment by Warblecloud, LLC is not a requirement to contribute or to become a maintainer.
+
+Trademarks, domains, and accounts for the open-source project would transfer to the Linux Foundation only if an application is accepted and a Contribution Agreement is signed. Until then this project is not a CNCF or LF project, and nothing has been donated or accepted.
+
 ## Changing this document
 
 Open a PR. It needs approval from a majority of the maintainers listed in

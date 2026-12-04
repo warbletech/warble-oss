@@ -117,7 +117,7 @@ func (r *WarbleAppReconciler) reconcileDeployment(ctx context.Context, app *warb
 						Env:          buildEnv(app.Spec.Env),
 						VolumeMounts: app.Spec.VolumeMounts,
 					}},
-					NodeSelector:       map[string]string{"warble.io/pool": "workload"},
+					NodeSelector:       nodeSelectorFor(app),
 					ServiceAccountName: app.Spec.ServiceAccountName,
 					Volumes:            app.Spec.Volumes,
 				},
@@ -142,6 +142,7 @@ func (r *WarbleAppReconciler) reconcileDeployment(ctx context.Context, app *warb
 	existing.Spec.Template.Spec.Containers[0].VolumeMounts = app.Spec.VolumeMounts
 	existing.Spec.Template.Spec.ServiceAccountName = app.Spec.ServiceAccountName
 	existing.Spec.Template.Spec.Volumes = app.Spec.Volumes
+	existing.Spec.Template.Spec.NodeSelector = nodeSelectorFor(app)
 	return r.Update(ctx, existing)
 }
 
@@ -170,19 +171,16 @@ func (r *WarbleAppReconciler) reconcileService(ctx context.Context, app *warblev
 }
 
 func (r *WarbleAppReconciler) reconcileIngress(ctx context.Context, app *warblev1alpha1.WarbleApp) error {
-	ingressClass := "nginx"
 	pathType := networkingv1.PathTypePrefix
 	ing := &networkingv1.Ingress{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:      app.Name,
-			Namespace: app.Namespace,
-			Labels:    labelsFor(app),
-			Annotations: map[string]string{
-				"cert-manager.io/cluster-issuer": "letsencrypt-prod",
-			},
+			Name:        app.Name,
+			Namespace:   app.Namespace,
+			Labels:      labelsFor(app),
+			Annotations: ingressAnnotationsFor(app),
 		},
 		Spec: networkingv1.IngressSpec{
-			IngressClassName: &ingressClass,
+			IngressClassName: ingressClassNameFor(app),
 			Rules: []networkingv1.IngressRule{{
 				Host: app.Spec.Ingress.Host,
 				IngressRuleValue: networkingv1.IngressRuleValue{
@@ -358,6 +356,34 @@ func (r *WarbleAppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Owns(&corev1.Service{}).
 		Owns(&networkingv1.Ingress{}).
 		Complete(r)
+}
+
+func nodeSelectorFor(app *warblev1alpha1.WarbleApp) map[string]string {
+	if len(app.Spec.NodeSelector) == 0 {
+		return nil
+	}
+	out := make(map[string]string, len(app.Spec.NodeSelector))
+	for k, v := range app.Spec.NodeSelector {
+		out[k] = v
+	}
+	return out
+}
+
+func ingressAnnotationsFor(app *warblev1alpha1.WarbleApp) map[string]string {
+	if app.Spec.Ingress == nil || app.Spec.Ingress.ClusterIssuer == "" {
+		return nil
+	}
+	return map[string]string{
+		"cert-manager.io/cluster-issuer": app.Spec.Ingress.ClusterIssuer,
+	}
+}
+
+func ingressClassNameFor(app *warblev1alpha1.WarbleApp) *string {
+	if app.Spec.Ingress == nil || app.Spec.Ingress.IngressClassName == "" {
+		return nil
+	}
+	name := app.Spec.Ingress.IngressClassName
+	return &name
 }
 
 func labelsFor(app *warblev1alpha1.WarbleApp) map[string]string {

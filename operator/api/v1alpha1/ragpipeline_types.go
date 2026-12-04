@@ -6,11 +6,11 @@ import metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 // of an embedder, a vector store, a retriever, optional knowledge bases for
 // scheduled ingestion, and a generation model.
 type RAGPipelineSpec struct {
-	Embedder    ModelRef           `json:"embedder"`
-	VectorStore VectorStoreRef     `json:"vectorStore"`
-	Retriever   RetrieverSpec      `json:"retriever,omitempty"`
+	Embedder       ModelRef           `json:"embedder"`
+	VectorStore    VectorStoreRef     `json:"vectorStore"`
+	Retriever      RetrieverSpec      `json:"retriever,omitempty"`
 	KnowledgeBases []KnowledgeBaseRef `json:"knowledgeBases,omitempty"`
-	Generator   ModelRef           `json:"generator"`
+	Generator      ModelRef           `json:"generator"`
 
 	// SystemPrompt for the generator (templated with {context} {query}).
 	SystemPrompt string `json:"systemPrompt,omitempty"`

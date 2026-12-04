@@ -1,6 +1,12 @@
-# WarbleApp CRD Operator
+# WarbleApp operator
 
-The `warble-operator` watches `WarbleApp` custom resources and reconciles them into a `Deployment + Service + Ingress` trio on your cluster. It is the deployment primitive for every component in the Reflexion AI stack.
+The `warble-operator` is a reusable Kubernetes operator. It watches `WarbleApp` custom resources and reconciles each one into a `Deployment`, `Service`, and (optionally) an `Ingress`. When `spec.mlServing.enabled` is set, it can also create a KServe `InferenceService`.
+
+It is designed to run on a generic cluster: you provide the container image, and you can set scheduling and ingress options on the CR. You do not need the rest of the FRAKMA / warble-oss GitOps stack (`k8s/`, `platform/`, and similar paths in this repository). Those trees are example and integration material, not a required dependency of the operator.
+
+The same operator binary also contains experimental `RAGPipeline` and `ReflexionAgent` controllers. They are not required to use `WarbleApp`.
+
+**Breaking change for existing WarbleApp objects:** earlier operator versions always set `nodeSelector: warble.io/pool=workload` on application pods and always annotated Ingresses with `cert-manager.io/cluster-issuer: letsencrypt-prod`. Those defaults have been removed so the operator can be used outside Warble's clusters. If you still need them, set `spec.nodeSelector` and `spec.ingress.clusterIssuer` (and `spec.ingress.ingressClassName` if you want a specific IngressClass) on each `WarbleApp`.
 
 ---
 
@@ -13,12 +19,12 @@ metadata:
   name: my-app
   namespace: warble-system
 spec:
-  # Stack identity — controls label warble.io/stack
-  # Enum: reflexion | kestrel | frontend | api | custom
-  stack: reflexion
+  # Label warble.io/stack. Use "custom" for a generic application.
+  # Historical enum values also include reflexion, kestrel, frontend, api.
+  stack: custom
 
   # Container image (required)
-  image: warbleoss.azurecr.io/my-app:v1.2.3
+  image: example.registry.example/my-app:v1.2.3
 
   # Number of pod replicas (default: 2, min: 1, max: 50)
   replicas: 2
@@ -35,11 +41,17 @@ spec:
       cpu: "1"
       memory: 512Mi
 
-  # Creates an nginx Ingress + cert-manager TLS certificate
+  # Optional. If omitted, no nodeSelector is set.
+  # nodeSelector:
+  #   disktype: ssd
+
+  # Optional Ingress. Class and cert-manager issuer are unset unless you set them.
   ingress:
     enabled: true
-    host: my-app.frakma.io
-    tlsEnabled: true          # uses letsencrypt-prod ClusterIssuer
+    host: my-app.example.com
+    tlsEnabled: true
+    ingressClassName: nginx     # optional
+    clusterIssuer: letsencrypt-prod  # optional; omitted means no cert-manager annotation
 
   # Optional: create a KServe InferenceService alongside the Deployment
   mlServing:
@@ -69,9 +81,9 @@ spec:
 
 | Resource | Name | Notes |
 |----------|------|-------|
-| `Deployment` | `<name>` | Image, replicas, env, containerPort, nodeSelector `warble.io/pool=workload` |
+| `Deployment` | `<name>` | Image, replicas, env, containerPort; `nodeSelector` only if `spec.nodeSelector` is set |
 | `Service` | `<name>` | ClusterIP, port → `spec.port` (default 8080) |
-| `Ingress` | `<name>` | nginx class, cert-manager letsencrypt-prod, TLS secret `<name>-tls` |
+| `Ingress` | `<name>` | Optional. IngressClass and cert-manager issuer only if you set them; TLS secret `<name>-tls` when `tlsEnabled` is true |
 | `InferenceService` | `<name>-serving` | Only when `mlServing.enabled: true` |
 
 ### Status phases
@@ -94,22 +106,18 @@ reflexion-ai-server        api         1          Deploying  30s
 
 ---
 
-## Build the Operator Image
+## Build the operator
+
+The operator is a Go module in this directory. It builds without the rest of the repository.
 
 ```bash
 cd operator/
+go test ./...
+go build -o bin/manager ./cmd
 
-# Build locally
-docker build -t warbleoss.azurecr.io/warble-operator:latest .
-
-# Push to ACR
-az acr login --name warbleoss
-docker push warbleoss.azurecr.io/warble-operator:latest
-
-# Tag a release
-docker tag warbleoss.azurecr.io/warble-operator:latest \
-           warbleoss.azurecr.io/warble-operator:v0.1.0
-docker push warbleoss.azurecr.io/warble-operator:v0.1.0
+# Container image (use any registry you control)
+docker build -t <registry>/warble-operator:v0.1.0 .
+docker push <registry>/warble-operator:v0.1.0
 ```
 
 ---
@@ -132,7 +140,7 @@ kubectl apply -f operator/config/rbac/role.yaml
 ### 3. Deploy the operator
 
 ```bash
-# Edit operator/config/manager/manager.yaml to set the correct image tag first
+# Edit operator/config/manager/manager.yaml and set image to the image you pushed
 kubectl apply -f operator/config/manager/manager.yaml
 
 # Verify
@@ -151,13 +159,13 @@ kubectl api-resources --api-group=warble.io
 ### Upgrade the operator
 
 ```bash
-# Build + push new image
-docker build -t warbleoss.azurecr.io/warble-operator:v0.2.0 .
-docker push warbleoss.azurecr.io/warble-operator:v0.2.0
+# Build + push a new image to your registry
+docker build -t <registry>/warble-operator:v0.2.0 .
+docker push <registry>/warble-operator:v0.2.0
 
 # Patch the manager deployment
 kubectl set image deployment/warble-operator \
-  manager=warbleoss.azurecr.io/warble-operator:v0.2.0 \
+  manager=<registry>/warble-operator:v0.2.0 \
   -n warble-system
 
 kubectl rollout status deployment/warble-operator -n warble-system

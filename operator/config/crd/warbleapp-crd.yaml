@@ -43,7 +43,7 @@ spec:
               properties:
                 stack:
                   type: string
-                  description: "Warble product stack identifier (e.g. reflexion, kestrel, frontend)"
+                  description: "Short label stored as warble.io/stack. Use custom for a generic app."
                   enum:
                     - reflexion
                     - kestrel
@@ -96,6 +96,16 @@ spec:
                     tlsEnabled:
                       type: boolean
                       default: true
+                    ingressClassName:
+                      type: string
+                    clusterIssuer:
+                      type: string
+                      description: "Optional cert-manager ClusterIssuer name."
+                nodeSelector:
+                  type: object
+                  additionalProperties:
+                    type: string
+                  description: "Optional pod nodeSelector. If empty, none is set."
                 mlServing:
                   type: object
                   description: "Optional ML serving config — creates a KServe InferenceService"
