@@ -9,7 +9,9 @@ import (
 
 // WarbleAppSpec defines the desired state of a WarbleApp.
 type WarbleAppSpec struct {
-	// Stack is the Warble product identifier.
+	// Stack is a short label recorded on child objects (warble.io/stack).
+	// Historical values include Warble product names; use "custom" for a
+	// generic application that is not part of those products.
 	// +kubebuilder:validation:Enum=reflexion;kestrel;frontend;api;custom
 	Stack string `json:"stack"`
 
@@ -46,6 +48,12 @@ type WarbleAppSpec struct {
 	// ServiceAccountName is the name of the ServiceAccount to use to run this pod.
 	ServiceAccountName string `json:"serviceAccountName,omitempty"`
 
+	// NodeSelector is an optional pod nodeSelector for the application
+	// Deployment. If empty, no nodeSelector is set, so the pod can schedule
+	// on a generic cluster. (Earlier operator versions always set
+	// warble.io/pool=workload; set that here if you still need it.)
+	NodeSelector map[string]string `json:"nodeSelector,omitempty"`
+
 	// Volumes allows specifying extra volumes for the pod.
 	// +kubebuilder:pruning:PreserveUnknownFields
 	Volumes []corev1.Volume `json:"volumes,omitempty"`
@@ -70,6 +78,11 @@ type IngressSpec struct {
 	Enabled    bool   `json:"enabled,omitempty"`
 	Host       string `json:"host,omitempty"`
 	TLSEnabled bool   `json:"tlsEnabled,omitempty"`
+	// IngressClassName selects an IngressClass. If empty, the cluster default is used.
+	IngressClassName string `json:"ingressClassName,omitempty"`
+	// ClusterIssuer, if set, is written as the cert-manager.io/cluster-issuer
+	// annotation. If empty, no cert-manager annotation is added.
+	ClusterIssuer string `json:"clusterIssuer,omitempty"`
 }
 
 type MLServingSpec struct {

@@ -1,51 +1,28 @@
-# FRAKMA Roadmap
+# WarbleApp operator roadmap
 
-A living document. Items move between sections as they ship, slip, or get rethought. If something on this list matters to you, comment on the linked issue — priority is informed by community signal.
+A living document for the reusable Kubernetes operator in [`operator/`](operator/) (the `WarbleApp` CRD and controller). Items move between sections as they ship. If something here matters to you, open an issue.
 
-Last reviewed: 2026-04-30.
+Last reviewed: 2026-12-04.
 
----
+The GitOps platform stack under `k8s/`, `platform/`, and similar paths is example and integration material. It is not the subject of this roadmap.
 
-## Now (in flight — 0–6 weeks)
+## Now
 
-- **Reflexion Engine A2A loop hardening** — Critic agent rejection rate is currently above target. Tightening the precedent-citation contract and adding richer rejection telemetry. ([reflexion-ai#tracking](https://github.com/warble-tech/reflexion-ai))
-- **`WarbleApp` CRD v1alpha2** — split `mlServing` into a discrete sub-resource so KServe and bring-your-own-runtime workloads stop fighting over the same fields.
-- **GPU spot resilience** — Knative + KubeRay handlers for AKS spot eviction events, including in-flight request draining.
-- **One-command local stack** — `frakma up` script that wraps `k3d` + Argo CD bootstrap so first-time contributors get a working cluster in < 5 minutes.
-- **Unified control plane + artifact supply chain** — Rancher with Dex IAM, signed images and charts on GHCR, scanning and admission verification, Velero backups. Epic [#73](https://github.com/warbletech/warble-oss/issues/73); status in [`docs/control-plane/README.md`](docs/control-plane/README.md).
+- Keep the operator independently buildable, testable, and installable (Makefile, Helm chart, and the Operator CI workflow).
+- Finish documenting portable install: any container registry, optional `spec.nodeSelector`, optional IngressClass and cert-manager ClusterIssuer. Callers who still need the old `warble.io/pool=workload` selector or a `letsencrypt-prod` issuer must set those on the `WarbleApp`.
+- Add more controller tests beyond the current unit tests and the KServe helper tests.
+- Publish a versioned Helm chart and operator image to a public registry (planned; not done yet).
 
-## Next (committed — 6–16 weeks)
+## Next
 
-- **EKS reference IaC** — pair to the existing AKS module under `infra/aws/eks/`. Nodepool layout, IAM roles, IRSA wiring.
-- **GKE reference IaC** — same shape, GCP-flavoured.
-- **Helm chart for the operator** — replacing the raw kustomize-style manifests in `operator/config/` with a versioned chart on `oci://ghcr.io/warble-tech/charts/warble-operator`.
-- **Hosted MLflow alternative path** — pluggable backend so teams can swap MLflow for Weights & Biases without forking the platform.
-- **Policy gate** — OPA Gatekeeper bundle that enforces "every WarbleApp must declare resource requests, ingress TLS, and an owner label."
-- **Starling MCP integration** — make Reflexion's incident memory queryable over MCP from any compatible LLM client. Tracked in [warble-marketing#7](https://github.com/warble-tech/warble-marketing/issues/7).
+- Helm chart release process and tagged operator releases on a predictable cadence.
+- Optional, documented integration with KServe `InferenceService` and Airflow (already in the API; needs clearer examples that do not assume Warble-internal infrastructure).
+- Multi-namespace examples and a tightening of RBAC defaults.
 
-## Later (under consideration — no commitment yet)
+## Later (under consideration, no commitment)
 
-- **Multi-cluster federation** — Argo CD ApplicationSets across cluster fleets, with WarbleApp CRs reconciling per-cluster.
-- **Air-gapped install profile** — fully offline bundle with mirrored container images and Helm charts for regulated environments.
-- **Vertex AI / SageMaker bridge connectors** — for teams migrating off proprietary stacks who need to dual-run during the cutover window.
-- **Built-in feature store** — likely Feast-based, behind a feature flag while we see if the demand is real.
-- **Web console** — a thin operator dashboard so SREs can observe `WarbleApp` reconciliation without `kubectl get wapp`. Currently unconvinced this beats Argo CD's existing UI.
-- **Native vLLM serving runtime** — KServe `InferenceService` predictor that targets vLLM directly, for teams running open-weight LLMs in-cluster.
+- Wider workload types if users ask for them, without turning the operator into a bundled platform.
 
-## Recently shipped
+## Not in this roadmap
 
-- **RAGPipeline + ReflexionAgent CRDs** ([47efc85](../../commit/47efc85), [c95bedd](../../commit/c95bedd))
-- **Operator deepcopy + leader election** ([5924fa6](../../commit/5924fa6), [47efc85](../../commit/47efc85))
-- **Blog paywall gate + index page** ([97ed36b](../../commit/97ed36b))
-
----
-
-## How priorities are set
-
-We weight three signals roughly equally:
-
-1. **Community demand** — issue 👍 reactions, discussion threads, and direct asks from teams running FRAKMA in production.
-2. **Warble Cloud's commercial roadmap** — features needed by the hosted product. We try not to let this dominate the OSS roadmap, but it does keep development funded.
-3. **Platform health** — reliability, security, and reducing the time-to-first-success for new adopters. This is the bucket that gets prioritised when there's any conflict.
-
-If you'd like to argue for moving something between sections, open a discussion thread or a PR against this file. Both are read.
+Commercial Warble products and hosted services (including FRAKMA-X, hosted Warble Cloud, and commercial Reflexion offerings) are out of scope. They are not part of this open-source project.

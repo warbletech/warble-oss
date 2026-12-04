@@ -93,9 +93,15 @@ spec:
                 ingress:
                   description: Ingress config — creates an nginx Ingress if enabled.
                   properties:
+                    clusterIssuer:
+                      description: ClusterIssuer, if set, is written as the cert-manager.io/cluster-issuer annotation. If empty, no cert-manager annotation is added.
+                      type: string
                     enabled:
                       type: boolean
                     host:
+                      type: string
+                    ingressClassName:
+                      description: IngressClassName selects an IngressClass. If empty, the cluster default is used.
                       type: string
                     tlsEnabled:
                       type: boolean
@@ -163,8 +169,13 @@ spec:
                 serviceAccountName:
                   description: ServiceAccountName is the name of the ServiceAccount to use to run this pod.
                   type: string
+                nodeSelector:
+                  additionalProperties:
+                    type: string
+                  description: NodeSelector is an optional pod nodeSelector for the application Deployment. If empty, no nodeSelector is set.
+                  type: object
                 stack:
-                  description: Stack is the Warble product identifier.
+                  description: Stack is a short label recorded on child objects (warble.io/stack). Historical values include Warble product names; use custom for a generic application.
                   enum:
                     - reflexion
                     - kestrel

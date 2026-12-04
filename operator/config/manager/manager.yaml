@@ -25,10 +25,10 @@ spec:
     spec:
       serviceAccountName: warble-operator
       terminationGracePeriodSeconds: 30
-      nodeSelector:
-        warble.io/pool: workload
+      # No default nodeSelector; schedule on a generic cluster.
       containers:
         - name: manager
+          # Replace this image with one you built and pushed.
           image: warbleoss.azurecr.io/warble-operator:latest
           imagePullPolicy: Always
           command:

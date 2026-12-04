@@ -1,0 +1,13 @@
+# Minimal WarbleApp that does not assume Warble-internal infrastructure.
+apiVersion: warble.io/v1alpha1
+kind: WarbleApp
+metadata:
+  name: example-app
+  namespace: default
+spec:
+  stack: custom
+  image: ghcr.io/example/app:1.0.0
+  replicas: 2
+  port: 8080
+  ingress:
+    enabled: false
