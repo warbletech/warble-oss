@@ -1,0 +1,42 @@
+# ReflexionAgent for the local Rancher Desktop / k3s stack (warble-harness bootstrap.sh).
+#
+# Actor and evaluator both use the in-cluster Ollama that warble-harness
+# deploys in warble-system (model avirka-en:latest). The runtime image is
+# the same reflexion engine image the harness runs as reflexion-engine-ollama.
+# No secrets, Redis, MLflow or ingress are needed.
+#
+#   kubectl apply -f operator/config/crd/warble.io_reflexionagents.yaml \
+#                 -f operator/config/crd/warble.io_warbleapps.yaml
+#   (cd operator && make run)          # or the operator chart
+#   kubectl apply -f operator/examples/reflexion-agent-local.yaml
+#   kubectl get ragent -n warble-system reflexion-local   # PHASE Ready
+#
+# See operator/examples/README.md.
+apiVersion: warble.io/v1alpha1
+kind: ReflexionAgent
+metadata:
+  name: reflexion-local
+  namespace: warble-system
+  labels:
+    warble.io/env: local
+spec:
+  policy: self-critique-v2
+  maxIterations: 3
+  successThreshold: "0.85"
+  actor:
+    servingMode: external
+    runtime: ollama
+    endpoint: "http://ollama.warble-system.svc.cluster.local:11434"
+    model: "avirka-en:latest"
+  evaluator:
+    servingMode: external
+    runtime: ollama
+    endpoint: "http://ollama.warble-system.svc.cluster.local:11434"
+    model: "avirka-en:latest"
+  memory:
+    backend: in-memory
+  traceSink: none
+  runtime: deployment
+  image: warbleoss.azurecr.io/reflexion-engine:latest
+  replicas: 1
+  port: 8080

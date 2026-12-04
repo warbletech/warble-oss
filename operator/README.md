@@ -213,6 +213,8 @@ go run ./cmd/main.go
 go test ./...
 ```
 
+For a local end-to-end check on the warble-harness Rancher Desktop / k3s stack, apply [`examples/reflexion-agent-local.yaml`](examples/reflexion-agent-local.yaml). [`examples/README.md`](examples/README.md) has the steps and the reconcile flow diagram.
+
 ---
 
 ## Troubleshooting
