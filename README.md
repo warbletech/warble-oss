@@ -282,6 +282,14 @@ Rancher, Dex IAM, the artifact supply chain and backups are tracked in [#73](htt
 
 ---
 
+## Foundation
+
+A CNCF Sandbox application for this repository was submitted on 4 December 2026:
+
+https://github.com/cncf/sandbox/issues/562
+
+This is **not** a CNCF project and **not** an LF AI & Data project. An automated pre-review on that issue applied the `Postponed` label, citing the reference-architecture concern disclosed in the application. The TOC has not voted to accept it, and no Contribution Agreement has been signed. Do not describe it as donated, contributed, or hosted by the CNCF or LF AI & Data.
+
 ## Built by Warble Cloud
 
 FRAKMA is the open-source foundation of [Warble Cloud's](https://warblecloud.com) commercial MLOps and AIOps platform.
