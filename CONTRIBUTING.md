@@ -54,9 +54,30 @@ Maintainers aim to triage new PRs within 3 business days. Larger changes (new co
 
 Be excellent. Disagree about technical decisions, never about people. We follow the [Contributor Covenant 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/).
 
+
+## Developer Certificate of Origin (DCO)
+
+Contributions are accepted under the
+[Developer Certificate of Origin 1.1](https://developercertificate.org/).
+Sign off every commit to certify it:
+
+```bash
+git commit -s -m "docs: describe the change"
+# adds: Signed-off-by: Your Name <you@example.com>
+```
+
+If you forgot, run `git commit --amend -s` (or `git rebase --signoff main`) and
+force-push your branch. There is no CLA. Sign-off is separate from commit
+*signing* (GPG/SSH). Automated sign-off checks may not be enabled in every
+repository yet; maintainers will still ask for it in review.
+
+## Governance
+
+See [GOVERNANCE.md](GOVERNANCE.md), [MAINTAINERS.md](MAINTAINERS.md) and [ROADMAP.md](ROADMAP.md).
+
 ## License
 
-By submitting a contribution you agree it will be released under the [Apache License 2.0](LICENSE) that covers the rest of the repository.
+By submitting a contribution you certify the DCO above and agree it will be released under the [Apache License 2.0](LICENSE) that covers the rest of the repository.
 
 ## Where to find us
 
