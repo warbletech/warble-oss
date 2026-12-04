@@ -174,9 +174,9 @@ func (r *WarbleAppReconciler) reconcileIngress(ctx context.Context, app *warblev
 	pathType := networkingv1.PathTypePrefix
 	ing := &networkingv1.Ingress{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:      app.Name,
-			Namespace: app.Namespace,
-			Labels:    labelsFor(app),
+			Name:        app.Name,
+			Namespace:   app.Namespace,
+			Labels:      labelsFor(app),
 			Annotations: ingressAnnotationsFor(app),
 		},
 		Spec: networkingv1.IngressSpec{
@@ -357,7 +357,6 @@ func (r *WarbleAppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Owns(&networkingv1.Ingress{}).
 		Complete(r)
 }
-
 
 func nodeSelectorFor(app *warblev1alpha1.WarbleApp) map[string]string {
 	if len(app.Spec.NodeSelector) == 0 {

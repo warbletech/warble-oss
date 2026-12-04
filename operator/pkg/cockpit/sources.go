@@ -16,12 +16,12 @@ func FromReflexionAgent(ag *warblev1alpha1.ReflexionAgent) Source {
 		Name: fmt.Sprintf("reflexion-%s-%s", ag.Namespace, ag.Name),
 		Type: "prometheus",
 		Config: map[string]interface{}{
-			"url":         fmt.Sprintf("http://%s-runtime.%s.svc.cluster.local:%d/metrics", ag.Name, ag.Namespace, defaultPort(ag.Spec.Port, 8080)),
-			"kind":        "ReflexionAgent",
-			"namespace":   ag.Namespace,
-			"crName":      ag.Name,
-			"runtimeRef":  ag.Status.RuntimeRef,
-			"image":       ag.Spec.Image,
+			"url":        fmt.Sprintf("http://%s-runtime.%s.svc.cluster.local:%d/metrics", ag.Name, ag.Namespace, defaultPort(ag.Spec.Port, 8080)),
+			"kind":       "ReflexionAgent",
+			"namespace":  ag.Namespace,
+			"crName":     ag.Name,
+			"runtimeRef": ag.Status.RuntimeRef,
+			"image":      ag.Spec.Image,
 		},
 	}
 }
