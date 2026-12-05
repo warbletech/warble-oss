@@ -1,3 +1,17 @@
+# KubeRay operator.
+#
+# Multi-source, same shape as platform/argocd/apps/airflow.yaml:
+#   - source #1: upstream kuberay-operator chart 1.1.1, which matches
+#     image.tag v1.1.1 in platform/kuberay/values.yaml
+#   - source #2: this repo, as a $values ref
+#
+# The previous source was path: platform/kuberay with helm.valueFiles.
+# That directory has values.yaml and raycluster.yaml and no Chart.yaml,
+# so Argo looked for a chart that is not there.
+#
+# raycluster.yaml is not part of this Application. Apply it with
+# platform/kuberay/deploy-tiny-kuberay.sh. releaseName matches the
+# documented `helm install kuberay-operator` so a second release is not created.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -7,13 +21,17 @@ metadata:
     - resources-finalizer.argocd.argoproj.io
 spec:
   project: default
-  source:
-    repoURL: https://github.com/warble-tech/warble-oss.git
-    targetRevision: main
-    path: platform/kuberay
-    helm:
-      valueFiles:
-        - values.yaml
+  sources:
+    - repoURL: https://ray-project.github.io/kuberay-helm/
+      chart: kuberay-operator
+      targetRevision: 1.1.1
+      helm:
+        releaseName: kuberay-operator
+        valueFiles:
+          - $values/platform/kuberay/values.yaml
+    - repoURL: https://github.com/warbletech/warble-oss.git
+      targetRevision: main
+      ref: values
   destination:
     server: https://kubernetes.default.svc
     namespace: kuberay

@@ -1,0 +1,35 @@
+# KServe raw manifests that are safe to apply as-is.
+#
+# Not included:
+#   - values.yaml is prose, not Helm values. The controller chart is still
+#     installed with the helm command in platform/kserve/README.md.
+#   - storage-azure.yaml has a placeholder workload-identity client id.
+#     Fill that in and apply it by hand.
+#   - smoke-test-nomic-embed.yaml and sample-inference-service.yaml are
+#     examples, not platform installs.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kserve-manifests
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/warbletech/warble-oss.git
+    targetRevision: main
+    path: platform/kserve
+    directory:
+      recurse: false
+      include: '{inferenceservice-config-patch.yaml,serving-runtimes.yaml}'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kserve
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

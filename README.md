@@ -163,11 +163,13 @@ spec:
     tlsEnabled: true
   mlServing:
     enabled: true
-    modelUri: "azureblob://artifacts/mlflow/..."
+    modelUri: "https://warbleosstate.blob.core.windows.net/mlflow-artifacts/my-model/v1/"
     runtime: mlserver
 ```
 
-The operator reconciles: `Deployment → Service → Ingress → InferenceService → HPA → status`
+The operator reconciles: `Deployment → Service → Ingress → InferenceService → status`
+
+It does not create an HPA. `spec.resources` is stored on the CRD and is not copied onto the container. Service and Ingress are created once; later port or host edits are not written back. Every pod gets `nodeSelector: warble.io/pool: workload`.
 
 ---
 
@@ -209,8 +211,8 @@ warble-oss/
 
 | Pool | VM | Count | Purpose |
 |------|----|-------|---------|
-| `system` | Standard_D4s_v5 | 3 (fixed) | kube-system, cert-manager, ingress |
-| `workload` | Standard_D8s_v5 | 2–10 (autoscale) | Argo CD, Airflow, MLflow, OpenFaaS |
+| `system` | Standard_DC4as_v5 | 3 (fixed) | kube-system, cert-manager, ingress |
+| `workload` | Standard_DC8as_v5 | 2–10 (autoscale) | Argo CD, Airflow, MLflow, OpenFaaS |
 | `gpu` | Standard_NC4as_T4_v3 | 0–4 (spot) | KServe, Ollama, KubeRay — scales to zero |
 
 GPU spot cost: ~$0.52/hr per node when active.
@@ -268,11 +270,11 @@ Drop DAG files in `dags/` — Airflow GitSync picks them up within 60s, no resta
 
 ```
 dags/
-├── data_ingest.py
-├── feature_pipeline.py
-├── model_train.py
-└── model_promote.py
+├── avirka_finops_train.py
+└── finops_ingest.py
 ```
+
+GitSync loads every Python file in that directory. Those two are the DAGs in the tree today.
 
 ---
 

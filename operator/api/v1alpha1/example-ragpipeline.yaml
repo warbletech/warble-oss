@@ -23,7 +23,7 @@ spec:
   knowledgeBases:
     - name: warble-handbook
       sourceType: azureblob
-      uri: "azureblob://warblecontent/handbook/"
+      uri: "https://warbleosstate.blob.core.windows.net/warblecontent/handbook/"
       airflowDag: rag_ingest
       chunkSize: 512
       chunkOverlap: 64

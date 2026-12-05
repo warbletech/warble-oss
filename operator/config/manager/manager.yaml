@@ -39,7 +39,9 @@ spec:
             - --metrics-bind-address=:8080
           env:
             - name: WATCH_NAMESPACE
-              value: ""   # empty = cluster-scoped
+              # Not read by cmd/main.go. The manager watches all namespaces.
+              # Empty matches that behavior; a non-empty value is ignored.
+              value: ""
           ports:
             - name: metrics
               containerPort: 8080

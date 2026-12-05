@@ -1,3 +1,18 @@
+# MLflow tracking server.
+#
+# Multi-source, same shape as platform/argocd/apps/airflow.yaml:
+#   - source #1: community-charts/mlflow 1.8.1 (appVersion 3.7.0), which
+#     matches image.tag in platform/mlflow/values.yaml
+#   - source #2: this repo, as a $values ref
+#
+# The previous source was path: platform/mlflow with helm.valueFiles.
+# That directory has no Chart.yaml. Raw manifests in the directory are
+# applied by mlflow-api-ingress and mlflow-oauth2-proxy-manifests, not here.
+#
+# Sync is manual. values.yaml on main still contained a database password
+# until the secret-reference change. Do not sync until that change is
+# merged, Secret mlflow-postgres-secret exists in namespace mlflow, and
+# the old password has been rotated. Argo CD will not auto-apply this app.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -7,19 +22,21 @@ metadata:
     - resources-finalizer.argocd.argoproj.io
 spec:
   project: default
-  source:
-    repoURL: https://github.com/warble-tech/warble-oss.git
-    targetRevision: main
-    path: platform/mlflow
-    helm:
-      valueFiles:
-        - values.yaml
+  sources:
+    - repoURL: https://community-charts.github.io/helm-charts
+      chart: mlflow
+      targetRevision: 1.8.1
+      helm:
+        releaseName: mlflow
+        valueFiles:
+          - $values/platform/mlflow/values.yaml
+    - repoURL: https://github.com/warbletech/warble-oss.git
+      targetRevision: main
+      ref: values
   destination:
     server: https://kubernetes.default.svc
     namespace: mlflow
   syncPolicy:
-    automated:
-      prune: true
-      selfHeal: true
     syncOptions:
       - CreateNamespace=true
+      - ServerSideApply=true

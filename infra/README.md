@@ -36,8 +36,10 @@ doesn't care which cloud it ran on:
 
 1. `tofu apply` in the chosen cloud module → cluster + registry up.
 2. Run `kubeconfig_command` from output → kubectl context set.
-3. From repo root: `helmfile -f infra/shared/k8s-bootstrap/helmfile.yaml sync`
-   → CRDs + warble-operator + reflexion-ai installed.
+3. From `infra/shared/k8s-bootstrap`: `helmfile sync`
+   → ingress-nginx, Argo CD, kube-prometheus-stack, and Loki. The helmfile
+   does not install the warble-operator or reflexion-ai. Those are applied
+   from `operator/` and `k8s/reflexion/` (or Argo CD) after this bootstrap.
 4. ArgoCD takes over for app-level syncs (warble-brain agents).
 
 ## Module maturity

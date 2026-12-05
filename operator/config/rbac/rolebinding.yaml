@@ -1,0 +1,16 @@
+---
+# Binds the operator ServiceAccount to the ClusterRole.
+# config/rbac/role.yaml is the ClusterRole; the Helm chart already shipped
+# this binding, and kubectl apply of config/rbac did not.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: warble-operator-rolebinding
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: warble-operator-role
+subjects:
+  - kind: ServiceAccount
+    name: warble-operator
+    namespace: warble-system
