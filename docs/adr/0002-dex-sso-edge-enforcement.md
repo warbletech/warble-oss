@@ -3,7 +3,7 @@
 - **Status:** Proposed
 - **Date:** 2026-06-10
 - **Deciders:** Platform / warblecloud.ai
-- **Implementing PRs:** warble-tech/warble-oss#82 (redirect-URI groundwork); mesh enforcement pending
+- **Implementing PRs:** warbletech/warble-oss#82 (redirect-URI groundwork); mesh enforcement pending
 
 ## Context
 

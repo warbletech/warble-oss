@@ -5,7 +5,7 @@
 # CR because the WarbleApp CRD/controller can't express the WIF pod-spec
 # primitives (custom SA, projected token, volumes) — see deployment.yaml.
 #
-# Source of truth: warble-tech/warble-oss @ platform/reflexion-engine
+# Source of truth: warbletech/warble-oss @ platform/reflexion-engine
 #
 # Cross-cloud auth: pod runs on AKS, impersonates a GCP service account
 # via Workload Identity Federation. See platform/reflexion-engine/README.md
@@ -27,7 +27,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/warble-tech/warble-oss.git
+    repoURL: https://github.com/warbletech/warble-oss.git
     targetRevision: main
     path: platform/reflexion-engine
     directory:
@@ -39,9 +39,11 @@ spec:
     server: https://kubernetes.default.svc
     namespace: warble-system
   syncPolicy:
-    automated:
-      prune: true
-      selfHeal: true
+    # Manual until repository credentials exist for
+    # https://github.com/warbletech/warble-oss.git. Argo matches
+    # credentials by exact URL, and the previous warble-tech URL only
+    # redirects. Auto-sync would mark the app Unknown and stop GitOps.
+    # Restore automated after one successful manual sync.
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true

@@ -59,8 +59,10 @@ These block the remaining runbooks; see the discussion on
 - Publishing guide for images, charts, Python and Go artifacts, including the
   signature-verify flow (#79/#83).
 - Argo CD `repoURL` values in `platform/argocd/` (and the Airflow git-sync
-  repo in `platform/airflow/values.yaml`) still point at
-  `https://github.com/warble-tech/warble-oss.git`, which redirects. Changing
-  them is a live GitOps change (Argo CD repository credentials are matched by
-  URL), so it belongs in its own PR after the org question above is settled,
-  not in a docs PR.
+  repo in `platform/airflow/values.yaml`) use
+  `https://github.com/warbletech/warble-oss.git`. Those Applications are
+  manual: `syncPolicy.automated` is omitted until a human registers
+  repository credentials for that exact URL and completes one sync.
+  Argo matches credentials by URL. The previous `warble-tech/warble-oss`
+  URL only redirects. Chart-only apps (cert-manager, Dex, ingress-nginx,
+  and the others) keep automated sync.
