@@ -59,7 +59,9 @@ type KnowledgeBaseRef struct {
 	// +kubebuilder:validation:Enum=s3;azureblob;gcs;http;git
 	SourceType string `json:"sourceType"`
 
-	// URI of the source (e.g. azureblob://kb/docs, https://example.com/docs.zip).
+	// URI of the source. Use https. For Azure Blob that is
+	// https://<account>.blob.core.windows.net/<container>/<path>.
+	// rag_ingest does not fetch the azureblob:// scheme.
 	URI string `json:"uri"`
 
 	// AirflowDAG to trigger for ingestion (defaults to "rag_ingest").

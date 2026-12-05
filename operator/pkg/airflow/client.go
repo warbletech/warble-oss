@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"time"
 )
@@ -97,4 +98,52 @@ func (c *Client) GetDagRun(ctx context.Context, dagID, runID string) (*DagRunRes
 		return nil, err
 	}
 	return &out, nil
+}
+
+// GetXComValue reads one XCom entry. Airflow 3.1 serves /api/v2; older
+// servers still use /api/v1. A 404 on v2 falls through to v1. The ingest
+// task returns the indexed document count as return_value because Airflow 3
+// forbids task code from writing DagRun.note through the ORM.
+func (c *Client) GetXComValue(ctx context.Context, dagID, runID, taskID, key string) (json.RawMessage, error) {
+	paths := []string{
+		fmt.Sprintf("%s/api/v2/dags/%s/dagRuns/%s/taskInstances/%s/xcomEntries/%s", c.BaseURL, dagID, runID, taskID, key),
+		fmt.Sprintf("%s/api/v1/dags/%s/dagRuns/%s/taskInstances/%s/xcomEntries/%s", c.BaseURL, dagID, runID, taskID, key),
+	}
+	var last error
+	for i, url := range paths {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+		if err != nil {
+			return nil, err
+		}
+		if c.Username != "" {
+			req.SetBasicAuth(c.Username, c.Password)
+		}
+		resp, err := c.HTTP.Do(req)
+		if err != nil {
+			return nil, err
+		}
+		body, readErr := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if readErr != nil {
+			return nil, readErr
+		}
+		if resp.StatusCode == http.StatusNotFound && i == 0 {
+			last = fmt.Errorf("airflow xcom %s: status %d", key, resp.StatusCode)
+			continue
+		}
+		if resp.StatusCode >= 400 {
+			return nil, fmt.Errorf("airflow xcom %s: status %d", key, resp.StatusCode)
+		}
+		var payload struct {
+			Value json.RawMessage `json:"value"`
+		}
+		if err := json.Unmarshal(body, &payload); err != nil {
+			return nil, err
+		}
+		return payload.Value, nil
+	}
+	if last == nil {
+		last = fmt.Errorf("airflow xcom %s: not found", key)
+	}
+	return nil, last
 }
