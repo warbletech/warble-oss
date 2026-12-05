@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -12,6 +13,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/errors"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/intstr"
@@ -247,89 +249,19 @@ func (r *WarbleAppReconciler) updateStatus(ctx context.Context, app *warblev1alp
 	if desired == 0 {
 		desired = 2
 	}
-
-	switch {
-	case deploy.Status.AvailableReplicas == desired:
-		app.Status.Phase = "Running"
-		apimeta.SetStatusCondition(&app.Status.Conditions, metav1.Condition{
-			Type:               "Ready",
-			Status:             metav1.ConditionTrue,
-			Reason:             "DeploymentAvailable",
-			Message:            fmt.Sprintf("all %d replicas are available", desired),
-			ObservedGeneration: app.Generation,
-		})
-		apimeta.SetStatusCondition(&app.Status.Conditions, metav1.Condition{
-			Type:               "Progressing",
-			Status:             metav1.ConditionFalse,
-			Reason:             "DeploymentAvailable",
-			Message:            "deployment is fully available",
-			ObservedGeneration: app.Generation,
-		})
-		apimeta.SetStatusCondition(&app.Status.Conditions, metav1.Condition{
-			Type:               "Degraded",
-			Status:             metav1.ConditionFalse,
-			Reason:             "DeploymentAvailable",
-			Message:            "no degraded conditions",
-			ObservedGeneration: app.Generation,
-		})
-	case deploy.Status.AvailableReplicas == 0:
-		app.Status.Phase = "Deploying"
-		apimeta.SetStatusCondition(&app.Status.Conditions, metav1.Condition{
-			Type:               "Ready",
-			Status:             metav1.ConditionFalse,
-			Reason:             "DeploymentUnavailable",
-			Message:            "no replicas are available yet",
-			ObservedGeneration: app.Generation,
-		})
-		apimeta.SetStatusCondition(&app.Status.Conditions, metav1.Condition{
-			Type:               "Progressing",
-			Status:             metav1.ConditionTrue,
-			Reason:             "WaitingForDeployment",
-			Message:            fmt.Sprintf("waiting for deployment to roll out (%d/%d)", deploy.Status.AvailableReplicas, desired),
-			ObservedGeneration: app.Generation,
-		})
-		apimeta.SetStatusCondition(&app.Status.Conditions, metav1.Condition{
-			Type:               "Degraded",
-			Status:             metav1.ConditionFalse,
-			Reason:             "WaitingForDeployment",
-			Message:            "deployment is starting",
-			ObservedGeneration: app.Generation,
-		})
-	default:
-		app.Status.Phase = "Degraded"
-		apimeta.SetStatusCondition(&app.Status.Conditions, metav1.Condition{
-			Type:               "Ready",
-			Status:             metav1.ConditionFalse,
-			Reason:             "InsufficientReplicas",
-			Message:            fmt.Sprintf("%d/%d replicas available", deploy.Status.AvailableReplicas, desired),
-			ObservedGeneration: app.Generation,
-		})
-		apimeta.SetStatusCondition(&app.Status.Conditions, metav1.Condition{
-			Type:               "Progressing",
-			Status:             metav1.ConditionFalse,
-			Reason:             "InsufficientReplicas",
-			Message:            "deployment has insufficient replicas",
-			ObservedGeneration: app.Generation,
-		})
-		apimeta.SetStatusCondition(&app.Status.Conditions, metav1.Condition{
-			Type:               "Degraded",
-			Status:             metav1.ConditionTrue,
-			Reason:             "InsufficientReplicas",
-			Message:            fmt.Sprintf("%d/%d replicas available", deploy.Status.AvailableReplicas, desired),
-			ObservedGeneration: app.Generation,
-		})
+	assessment := assessDeployment(deploy, desired, app.Generation)
+	if app.Spec.MLServing != nil && app.Spec.MLServing.Enabled {
+		folded, err := r.foldServingStatus(ctx, app, assessment)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+		assessment = folded
 	}
 
-	// If an InferenceService was also reconciled, annotate it in conditions.
-	if app.Status.InferenceServiceRef != "" {
-		apimeta.SetStatusCondition(&app.Status.Conditions, metav1.Condition{
-			Type:               "Ready",
-			Status:             metav1.ConditionTrue,
-			Reason:             "InferenceServiceCreated",
-			Message:            fmt.Sprintf("InferenceService %s reconciled", app.Status.InferenceServiceRef),
-			ObservedGeneration: app.Generation,
-		})
-	}
+	app.Status.Phase = assessment.Phase
+	apimeta.SetStatusCondition(&app.Status.Conditions, assessment.Ready)
+	apimeta.SetStatusCondition(&app.Status.Conditions, assessment.Progressing)
+	apimeta.SetStatusCondition(&app.Status.Conditions, assessment.Degraded)
 
 	if err := r.Status().Update(ctx, app); err != nil {
 		return ctrl.Result{}, err
@@ -339,7 +271,30 @@ func (r *WarbleAppReconciler) updateStatus(ctx context.Context, app *warblev1alp
 			log.FromContext(ctx).Info("cockpit register failed (non-fatal)", "err", err)
 		}
 	}
+	if assessment.Requeue {
+		return ctrl.Result{RequeueAfter: 20 * time.Second}, nil
+	}
 	return ctrl.Result{}, nil
+}
+
+// foldServingStatus reads the InferenceService and refuses to report Ready
+// unless that service is actually Ready. A missing service is not an error:
+// the Deployment may exist before KServe has observed the object.
+func (r *WarbleAppReconciler) foldServingStatus(ctx context.Context, app *warblev1alpha1.WarbleApp, base workloadAssessment) (workloadAssessment, error) {
+	name := app.Status.InferenceServiceRef
+	if name == "" {
+		name = app.Name + "-serving"
+	}
+	isvc := &unstructured.Unstructured{}
+	isvc.SetGroupVersionKind(kserve.GVK)
+	err := r.Get(ctx, types.NamespacedName{Name: name, Namespace: app.Namespace}, isvc)
+	if errors.IsNotFound(err) {
+		return foldInferenceService(base, nil, false, app.Generation), nil
+	}
+	if err != nil {
+		return workloadAssessment{}, err
+	}
+	return foldInferenceService(base, isvc, true, app.Generation), nil
 }
 
 func (r *WarbleAppReconciler) SetupWithManager(mgr ctrl.Manager) error {
