@@ -42,8 +42,9 @@ type VectorStoreRef struct {
 	// +kubebuilder:validation:Minimum=64
 	EmbeddingDim int32 `json:"embeddingDim"`
 
-	// ConnectionSecretRef points to a Secret with provider-specific keys
-	// (e.g. URL, API_KEY, DATABASE_URL).
+	// ConnectionSecretRef points to a Secret with provider-specific keys.
+	// pgvector reads key DATABASE_URL, or the legacy key "url" when
+	// DATABASE_URL is absent. The gateway always receives env DATABASE_URL.
 	ConnectionSecretRef SecretRef `json:"connectionSecretRef"`
 }
 
